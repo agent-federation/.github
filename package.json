@@ -14,6 +14,7 @@
     "format": "biome format --write .",
     "format:check": "biome format .",
     "check:pins": "bun scripts/check-pins.ts",
+    "validate:specs": "bun scripts/validate-specs.ts",
     "verify:all": "bun scripts/verify-federation.ts",
     "verify:federation": "bun scripts/verify-federation.ts",
     "verify:full": "bun run check:pins --strict && bun run verify:all"

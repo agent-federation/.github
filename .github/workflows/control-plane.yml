@@ -44,6 +44,9 @@ jobs:
       - name: Pin verification (non-strict)
         run: bun run check:pins
 
+      - name: Validate discovery specs
+        run: bun run validate:specs
+
       - name: Typecheck
         run: bun run typecheck
 

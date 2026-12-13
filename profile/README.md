@@ -40,6 +40,16 @@ flowchart LR
   GW -->|MCP endpoint| MCP["POST https://zae.life"]
 ```
 
+## Domain topology
+
+| Node | Origin | Status | Role |
+|---|---|---|---|
+| root witness (`zae.life`) | https://zae.life | live | observer-map (telemetry-only) |
+| `node:gateway` | https://gateway.zae.life | live | runtime enforcement |
+| `node:verify` | https://zae.life | planned | stateless offline PAP v0.1 verification |
+| `node:registry` | https://zae.life | planned | public index of compat-spec and assessor keys |
+| `node:spec` | https://zae.life | planned | normative specs and `/llms.txt` |
+
 ## Repository index
 
 | Repository | Role | Status | Link |

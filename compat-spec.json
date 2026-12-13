@@ -48,7 +48,7 @@
       "slug": "agent-federation/trust-aware-agent-gateway",
       "role": "Runtime Enforcement",
       "checkout": "../trust-aware-agent-gateway",
-      "pinnedSha": "91533dfd326b0f1c74eceab89fb652fc91241b57",
+      "pinnedSha": "108b9b40f5ea4ded130e3a88ef697c944ce25faa",
       "contractVersion": "MCP evaluate_delegation / discover_agents, demo.strict@0.1",
       "provides": [
         "MCP evaluate_delegation",
@@ -113,5 +113,47 @@
   "links": {
     "demo": "https://gateway.zae.life",
     "mcp": "POST https://zae.life"
+  },
+  "topology": {
+    "rootWitness": {
+      "url": "https://zae.life",
+      "role": "observer-map",
+      "trustLevel": "telemetry-only"
+    },
+    "federationNodes": [
+      {
+        "id": "node:gateway",
+        "origin": "https://gateway.zae.life",
+        "status": "live",
+        "repo": "agent-federation/trust-aware-agent-gateway",
+        "endpoints": [
+          "/mcp",
+          "/.well-known/agent-card.json",
+          "/.well-known/agent-federation.json",
+          "/healthz"
+        ]
+      },
+      {
+        "id": "node:verify",
+        "origin": "https://zae.life",
+        "status": "planned",
+        "repo": "agent-federation/pap-verifier",
+        "description": "Stateless offline PAP v0.1 verification sandbox."
+      },
+      {
+        "id": "node:registry",
+        "origin": "https://zae.life",
+        "status": "planned",
+        "repo": "agent-federation/.github",
+        "description": "Public index of compat-spec.json, task contracts, and static assessor public keys."
+      },
+      {
+        "id": "node:spec",
+        "origin": "https://zae.life",
+        "status": "planned",
+        "repo": "agent-federation/.github",
+        "description": "Normative specs (CORE-000, UIA-CORE-001, PAP RFC) and /llms.txt."
+      }
+    ]
   }
 }

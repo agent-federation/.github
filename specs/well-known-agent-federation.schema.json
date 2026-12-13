@@ -1,0 +1,109 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://zae.life/specs/well-known-agent-federation.schema.json",
+  "title": "agent-federation well-known manifest",
+  "type": "object",
+  "required": [
+    "federation",
+    "specVersion",
+    "node",
+    "pinnedContracts",
+    "surfaces",
+    "epistemicBoundary"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "federation": {
+      "const": "agent-federation"
+    },
+    "specVersion": {
+      "const": "0.1.0"
+    },
+    "node": {
+      "type": "object",
+      "required": ["id", "role", "origin", "repository"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "role": {
+          "type": "string",
+          "minLength": 1
+        },
+        "origin": {
+          "type": "string",
+          "format": "uri"
+        },
+        "repository": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "pinnedContracts": {
+      "type": "object",
+      "required": ["compatSpecDigest", "engine", "identityCore", "assuranceFormat"],
+      "additionalProperties": false,
+      "properties": {
+        "compatSpecDigest": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        },
+        "engine": {
+          "type": "string",
+          "minLength": 1
+        },
+        "identityCore": {
+          "type": "string",
+          "minLength": 1
+        },
+        "assuranceFormat": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "surfaces": {
+      "type": "object",
+      "required": ["mcp", "agentCard", "llmsTxt", "registry"],
+      "additionalProperties": false,
+      "properties": {
+        "mcp": {
+          "type": "string",
+          "format": "uri"
+        },
+        "agentCard": {
+          "type": "string",
+          "format": "uri"
+        },
+        "llmsTxt": {
+          "type": "string",
+          "format": "uri"
+        },
+        "registry": {
+          "type": "string",
+          "format": "uri"
+        }
+      }
+    },
+    "epistemicBoundary": {
+      "type": "object",
+      "required": ["selfAsserted", "grantsAuthority", "verificationNote"],
+      "additionalProperties": false,
+      "properties": {
+        "selfAsserted": {
+          "const": true
+        },
+        "grantsAuthority": {
+          "const": false
+        },
+        "verificationNote": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  }
+}
