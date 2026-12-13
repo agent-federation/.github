@@ -1,9 +1,11 @@
 #!/usr/bin/env bun
-import { execFileSync, execSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync } from "node:fs";
+import { execFileSync, spawnSync } from "node:child_process";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { resolve } from "node:path";
 
 const ROOT = resolve(import.meta.dir, "..");
+const SPEC_PATH = resolve(ROOT, "compat-spec.json");
 
 function sibling(name: string): string {
   const candidates = [resolve(ROOT, "..", name), resolve(ROOT, name)];
@@ -11,58 +13,77 @@ function sibling(name: string): string {
   return candidates[0]!;
 }
 
-type Gate = {
-  id: string;
-  name: string;
-  command: string;
-  repos: string[];
-  env?: Record<string, string>;
-};
+type Gate = { id: string; name: string; command: string; repos: string[] };
 
-const GATES: Gate[] = [
-  {
-    id: "GATE-1",
-    name: "UIA CORE-001 check",
-    command: `cd ${sibling("uia")} && bun run core001:check`,
-    repos: ["uia", "contract-builder"],
-    env: { UIA_ENGINE_ROOT: "__ENGINE_WORKTREE__" },
-  },
-  {
-    id: "GATE-2",
-    name: "CB->PAP pack & verify roundtrip",
-    command: `rm -rf /tmp/cb-pap-package && cd ${sibling("contract-builder")} && bun run pack:core000 --out /tmp/cb-pap-package && cd ${sibling("pap-verifier")} && bun run pap verify /tmp/cb-pap-package`,
-    repos: ["contract-builder", "pap-verifier"],
-  },
-  {
-    id: "GATE-3",
-    name: "Gateway end-to-end demo",
-    command: `cd ${sibling("trust-aware-agent-gateway")} && GATEWAY_CB_ROOT=${sibling("contract-builder")} GATEWAY_UIA_ROOT=${sibling("uia")} GATEWAY_ENVIRONMENT=demo bun run demo`,
-    repos: ["trust-aware-agent-gateway", "contract-builder", "uia"],
-  },
-];
-
-const REPO_PATHS: Record<string, string> = {
-  "contract-builder": sibling("contract-builder"),
-  uia: sibling("uia"),
-  "pap-verifier": sibling("pap-verifier"),
-  "contract-builder-independent": sibling("contract-builder-independent"),
-  "trust-aware-agent-gateway": sibling("trust-aware-agent-gateway"),
-};
-
-function ensureCheckouts(): void {
-  const missing: string[] = [];
-  for (const [name, dir] of Object.entries(REPO_PATHS)) {
-    if (!existsSync(dir)) missing.push(name);
-  }
-  // Only require repos used by gates.
-  const needed = new Set<string>();
-  for (const g of GATES) for (const r of g.repos) needed.add(r);
-  const missingNeeded = [...needed].filter((r) => !existsSync(REPO_PATHS[r]!));
-  if (missingNeeded.length > 0) {
-    console.error("verify-federation: missing sibling checkouts:");
-    for (const r of missingNeeded) console.error(`  - ${r} (${REPO_PATHS[r]})`);
+function loadSpec(): { repositories: Record<string, unknown>; integrationGates: Gate[] } {
+  if (!existsSync(SPEC_PATH)) {
+    console.error("compat-spec.json not found");
     process.exit(1);
   }
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(readFileSync(SPEC_PATH, "utf8"));
+  } catch (err) {
+    console.error(`compat-spec.json is invalid JSON: ${(err as Error).message}`);
+    process.exit(1);
+  }
+  const spec = parsed as { repositories?: unknown; integrationGates?: unknown };
+  if (!spec.repositories || typeof spec.repositories !== "object") {
+    console.error("compat-spec.json: repositories must be an object");
+    process.exit(1);
+  }
+  if (!Array.isArray(spec.integrationGates)) {
+    console.error("compat-spec.json: integrationGates must be an array");
+    process.exit(1);
+  }
+  const repos = spec.repositories as Record<string, unknown>;
+  const gates: Gate[] = [];
+  const ids = new Set<string>();
+  for (const [index, raw] of spec.integrationGates.entries()) {
+    if (!raw || typeof raw !== "object") {
+      console.error(`integrationGates[${index}] must be an object`);
+      process.exit(1);
+    }
+    const gate = raw as Record<string, unknown>;
+    if (typeof gate.id !== "string" || gate.id.length === 0) {
+      console.error(`integrationGates[${index}].id must be a non-empty string`);
+      process.exit(1);
+    }
+    if (ids.has(gate.id)) {
+      console.error(`duplicate integration gate id: ${gate.id}`);
+      process.exit(1);
+    }
+    ids.add(gate.id);
+    if (typeof gate.name !== "string" || gate.name.length === 0) {
+      console.error(`${gate.id}: name must be a non-empty string`);
+      process.exit(1);
+    }
+    if (typeof gate.command !== "string" || gate.command.length === 0) {
+      console.error(`${gate.id}: command must be a non-empty string`);
+      process.exit(1);
+    }
+    if (!Array.isArray(gate.repos) || gate.repos.some((r) => typeof r !== "string")) {
+      console.error(`${gate.id}: repos must be an array of strings`);
+      process.exit(1);
+    }
+    for (const repo of gate.repos as string[]) {
+      if (!(repo in repos)) {
+        console.error(`${gate.id}: unknown repository dependency ${repo}`);
+        process.exit(1);
+      }
+    }
+    gates.push({
+      id: gate.id,
+      name: gate.name,
+      command: gate.command,
+      repos: gate.repos as string[],
+    });
+  }
+  if (gates.length === 0) {
+    console.error("compat-spec.json: integrationGates must not be empty");
+    process.exit(1);
+  }
+  return { repositories: repos, integrationGates: gates };
 }
 
 function ensureEngineWorktree(): string {
@@ -71,9 +92,10 @@ function ensureEngineWorktree(): string {
   const lock = JSON.parse(readFileSync(lockPath, "utf8")) as { commit: string };
   const commit = lock.commit;
   const cbRoot = sibling("contract-builder");
-  const worktreePath = resolve(cbRoot, "..", ".cb-engine-worktrees", commit.slice(0, 12));
+  const worktreeRoot = resolve(cbRoot, "..", ".cb-engine-worktrees");
+  mkdirSync(worktreeRoot, { recursive: true });
+  const worktreePath = resolve(worktreeRoot, commit.slice(0, 12));
   if (!existsSync(worktreePath)) {
-    mkdirSync(resolve(cbRoot, "..", ".cb-engine-worktrees"), { recursive: true });
     execFileSync("git", ["-C", cbRoot, "worktree", "add", worktreePath, commit], {
       stdio: "inherit",
     });
@@ -84,43 +106,88 @@ function ensureEngineWorktree(): string {
   return worktreePath;
 }
 
-function runGate(gate: Gate): void {
-  console.log(`\n=== ${gate.id}: ${gate.name} ===`);
-  const env: NodeJS.ProcessEnv = { ...process.env };
-  if (gate.env) {
-    for (const [k, v] of Object.entries(gate.env)) {
-      env[k] = v === "__ENGINE_WORKTREE__" ? ensureEngineWorktree() : v;
-    }
+function resolveCommand(command: string, repos: Record<string, unknown>): string {
+  let resolved = command;
+  const repoNames = Object.keys(repos).sort((a, b) => b.length - a.length);
+  for (const repo of repoNames) {
+    const path = sibling(repo);
+    resolved = resolved.replaceAll(`$PWD/../${repo}`, path);
+    resolved = resolved.replaceAll(`../${repo}`, path);
   }
-  try {
-    const out = execSync(gate.command, {
-      cwd: ROOT,
-      encoding: "utf8",
-      env,
-      stdio: ["inherit", "pipe", "pipe"],
-      timeout: 10 * 60 * 1000,
-      shell: "/bin/bash",
-    });
-    process.stdout.write(out);
-    // Fail closed on any skip signal in output.
-    if (/\bskip(ped)?\b/i.test(out)) {
-      console.error(`${gate.id}: output contains 'skip'; failing closed`);
-      process.exit(1);
-    }
-    console.log(`${gate.id}: PASS`);
-  } catch (err) {
-    const e = err as { stdout?: string; stderr?: string; status?: number };
-    if (e.stdout) process.stdout.write(e.stdout);
-    if (e.stderr) process.stderr.write(e.stderr);
-    console.error(`${gate.id}: FAIL (exit ${e.status ?? "unknown"})`);
+  const temp = process.env.CB_PAP_PACKAGE;
+  if (temp) resolved = resolved.replaceAll("/tmp/cb-pap-package", temp);
+  return resolved;
+}
+
+function ensureCheckouts(gates: Gate[]): void {
+  const needed = new Set<string>();
+  for (const gate of gates) for (const repo of gate.repos) needed.add(repo);
+  const missing = [...needed].filter((repo) => !existsSync(sibling(repo as string)));
+  if (missing.length > 0) {
+    console.error("verify-federation: missing sibling checkouts:");
+    for (const repo of missing) console.error(`  - ${repo} (${sibling(repo)})`);
     process.exit(1);
   }
 }
 
 function main(): void {
-  ensureCheckouts();
-  for (const gate of GATES) runGate(gate);
-  console.log("\nverify-federation: ALL GATES PASS");
+  const { repositories, integrationGates } = loadSpec();
+  ensureCheckouts(integrationGates);
+
+  const tempPackageDir = mkdtempSync(resolve(tmpdir(), "agent-federation-cb-pap-"));
+  process.env.CB_PAP_PACKAGE = tempPackageDir;
+
+  const env: NodeJS.ProcessEnv = { ...process.env };
+  env.GATEWAY_CB_ROOT = sibling("contract-builder");
+  env.GATEWAY_UIA_ROOT = sibling("uia");
+  env.CB_ROOT = sibling("contract-builder");
+  env.UIA_ROOT = sibling("uia");
+  env.GATEWAY_ROOT = sibling("trust-aware-agent-gateway");
+
+  let success = true;
+  try {
+    for (const gate of integrationGates) {
+      console.log(`\n=== ${gate.id}: ${gate.name} ===`);
+      if (gate.repos.includes("uia")) {
+        env.UIA_ENGINE_ROOT = ensureEngineWorktree();
+      }
+
+      const result = spawnSync("/bin/bash", ["-c", resolveCommand(gate.command, repositories)], {
+        cwd: ROOT,
+        env,
+        encoding: "utf8",
+        timeout: 10 * 60 * 1000,
+      });
+
+      const stdout = result.stdout ?? "";
+      const stderr = result.stderr ?? "";
+      if (stdout.length > 0) process.stdout.write(stdout);
+      if (stderr.length > 0) process.stderr.write(stderr);
+
+      const skipSignal = /\bskip(ped)?\b/i.test(stdout) || /\bskip(ped)?\b/i.test(stderr);
+      if (result.status !== 0) {
+        console.error(`${gate.id}: FAIL (exit ${result.status ?? "unknown"})`);
+        success = false;
+        break;
+      }
+      if (skipSignal) {
+        console.error(`${gate.id}: output contains 'skip'; failing closed`);
+        success = false;
+        break;
+      }
+      console.log(`${gate.id}: PASS`);
+    }
+
+    if (success) {
+      console.log("\nverify-federation: ALL GATES PASS");
+    } else {
+      process.exitCode = 1;
+    }
+  } finally {
+    rmSync(tempPackageDir, { recursive: true, force: true });
+  }
+
+  if (!success) process.exit(1);
 }
 
 main();

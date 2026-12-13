@@ -33,6 +33,9 @@ jobs:
           set -euo pipefail
           bun -e 'const s = await Bun.file("compat-spec.json").json(); console.log("compat-spec.json valid:", s.version);'
 
+      - name: Pin verification (non-strict)
+        run: bun run check:pins
+
       - name: Typecheck
         run: bun run typecheck
 

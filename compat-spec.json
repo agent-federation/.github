@@ -11,7 +11,8 @@
       "contractVersion": "0.1.0",
       "papVersion": "0.1",
       "provides": ["CORE-000 spec", "PAP v0.1 packer (pack:core000)", "trust policy + gate"],
-      "consumes": []
+      "consumes": [],
+      "trackingRef": "main"
     },
     "uia": {
       "slug": "agent-federation/uia",
@@ -20,31 +21,34 @@
       "pinnedSha": "ffe2e91c033100c84ecf6414ab180a45b32ed058",
       "contractVersion": "UIA-CORE-001@0.3.3",
       "provides": ["UIA-CORE-001 reference implementation", "engine lock for CORE-001 build"],
-      "consumes": ["contract-builder engine (d44f585481bdbfcea9852d45f1b7eacb05baf750)"]
+      "consumes": ["contract-builder engine (d44f585481bdbfcea9852d45f1b7eacb05baf750)"],
+      "trackingRef": "main"
     },
     "pap-verifier": {
       "slug": "agent-federation/pap-verifier",
       "role": "Offline Assurance",
       "checkout": "../pap-verifier",
-      "pinnedSha": "main",
+      "pinnedSha": "03e47a588849e8a42b8a1249d63a74911a3cd898",
       "contractVersion": "PAP v0.1 Tier B verifier",
       "provides": ["offline PAP v0.1 verification (pap verify)"],
-      "consumes": ["contract-builder PAP v0.1 packages"]
+      "consumes": ["contract-builder PAP v0.1 packages"],
+      "trackingRef": "main"
     },
     "contract-builder-independent": {
       "slug": "agent-federation/contract-builder-independent",
       "role": "Offline Assurance",
       "checkout": "../contract-builder-independent",
-      "pinnedSha": "main",
+      "pinnedSha": "c568051f6a4b8feaf8c0b5fabfd5e3e735e2af98",
       "contractVersion": "Phase 2a blind interop harness",
       "provides": ["blind interop harness (prepare_blind_run / verify_snapshot)"],
-      "consumes": ["contract-builder PAP v0.1 packages", "pap-verifier"]
+      "consumes": ["contract-builder PAP v0.1 packages", "pap-verifier"],
+      "trackingRef": "main"
     },
     "trust-aware-agent-gateway": {
       "slug": "agent-federation/trust-aware-agent-gateway",
       "role": "Runtime Enforcement",
       "checkout": "../trust-aware-agent-gateway",
-      "pinnedSha": "main",
+      "pinnedSha": "91533dfd326b0f1c74eceab89fb652fc91241b57",
       "contractVersion": "MCP evaluate_delegation / discover_agents, demo.strict@0.1",
       "provides": [
         "MCP evaluate_delegation",
@@ -54,7 +58,8 @@
       "consumes": [
         "contract-builder (feafdfd3b41b7b0c67bf1410fadf3ad38f18ef33)",
         "uia (ffe2e91c033100c84ecf6414ab180a45b32ed058)"
-      ]
+      ],
+      "trackingRef": "main"
     }
   },
   "enginePins": {
@@ -95,14 +100,14 @@
       "name": "CB->PAP pack & verify roundtrip",
       "description": "Pack a CORE-000 PAP v0.1 package with contract-builder and verify it with pap-verifier.",
       "repos": ["contract-builder", "pap-verifier"],
-      "command": "cd ../contract-builder && bun run pack:core000 --out /tmp/cb-pap-package && cd ../pap-verifier && bun run pap verify /tmp/cb-pap-package"
+      "command": "rm -rf \"$CB_PAP_PACKAGE\" && cd ../contract-builder && bun run pack:core000 --out \"$CB_PAP_PACKAGE\" && cd ../pap-verifier && bun run pap verify \"$CB_PAP_PACKAGE\""
     },
     {
       "id": "GATE-3",
       "name": "Gateway end-to-end demo",
       "description": "Run the trust-aware-agent-gateway demo against real pinned CB and UIA checkouts.",
       "repos": ["trust-aware-agent-gateway", "contract-builder", "uia"],
-      "command": "cd ../trust-aware-agent-gateway && GATEWAY_CB_ROOT=$PWD/../contract-builder GATEWAY_UIA_ROOT=$PWD/../uia GATEWAY_ENVIRONMENT=demo bun run demo"
+      "command": "cd ../trust-aware-agent-gateway && GATEWAY_CB_ROOT=\"$GATEWAY_CB_ROOT\" GATEWAY_UIA_ROOT=\"$GATEWAY_UIA_ROOT\" GATEWAY_ENVIRONMENT=demo bun run demo"
     }
   ],
   "links": {
