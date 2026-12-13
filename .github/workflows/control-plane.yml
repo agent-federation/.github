@@ -21,7 +21,7 @@ jobs:
           CHECKOUT_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
           set -euo pipefail
-          if ! [[ "$CHECKOUT_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+          if ! [[ "$CHECKOUT_SHA" =~ ^[0-9a-f]{40}([0-9a-f]{24})?$ ]]; then
             echo "::error::CHECKOUT_SHA must be a 40-character hexadecimal SHA"
             exit 1
           fi
