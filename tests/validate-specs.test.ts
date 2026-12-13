@@ -141,6 +141,15 @@ test("implements structural equality for const and enum", () => {
   ).toBeGreaterThan(0);
 });
 
+test("required checks own properties only", () => {
+  const schema = { type: "object", required: ["toString"] };
+  expect(
+    validateJsonSchema(schema, {}).some((error: string) =>
+      error.includes("missing required property toString"),
+    ),
+  ).toBe(true);
+});
+
 test("rejects non-HTTP URI values", () => {
   const schema = { type: "string", format: "uri" };
   expect(

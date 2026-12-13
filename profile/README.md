@@ -37,7 +37,7 @@ flowchart LR
   UIA -->|CORE-001 engine| GW
   CB -->|pinned revision| GW
   GW -->|hosted demo| DEMO["https://gateway.zae.life"]
-  GW -->|MCP endpoint| MCP["POST https://zae.life"]
+  GW -->|MCP endpoint| MCP["POST https://gateway.zae.life/mcp"]
 ```
 
 ## Domain topology
@@ -63,7 +63,7 @@ flowchart LR
 ## Live demo
 
 - Hosted demo: [https://gateway.zae.life](https://gateway.zae.life)
-- MCP endpoint: `POST https://zae.life`
+- MCP endpoint: `POST https://gateway.zae.life/mcp`
 
 ## Control plane
 

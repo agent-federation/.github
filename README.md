@@ -27,4 +27,4 @@ bun run verify:full   # strict pins + GATE-1/GATE-2/GATE-3
 ## Links
 
 - Hosted demo: https://gateway.zae.life
-- MCP endpoint: `POST https://zae.life`
+- MCP endpoint: `POST https://gateway.zae.life/mcp`

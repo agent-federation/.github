@@ -3,6 +3,16 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
+/**
+ * Supported JSON Schema profile (intentionally limited, not full Draft 2020-12):
+ * supported keywords: $schema, $id, title, description, type, required,
+ * additionalProperties, properties, const, enum, minLength, pattern, format,
+ * items, minItems.
+ * intentionally unsupported: $ref, allOf/anyOf/oneOf/not, if/then/else,
+ * dependentSchemas, unevaluatedProperties, contains, prefixItems, and other
+ * Draft 2020-12 features. Schemas using unsupported keywords are rejected.
+ * URI format accepts only HTTP(S) URLs.
+ */
 const ROOT = resolve(import.meta.dir, "..");
 const COMPAT_SPEC_PATH = resolve(ROOT, "compat-spec.json");
 const SCHEMA_PATH = resolve(ROOT, "specs/well-known-agent-federation.schema.json");
@@ -252,7 +262,7 @@ export function validateJsonSchema(schema: unknown, data: unknown, path = "$"): 
     const object = data as Record<string, unknown>;
     if (Array.isArray(schema.required)) {
       for (const key of schema.required) {
-        if (typeof key === "string" && !(key in object))
+        if (typeof key === "string" && !Object.hasOwn(object, key))
           errors.push(`${path}: missing required property ${key}`);
       }
     }
