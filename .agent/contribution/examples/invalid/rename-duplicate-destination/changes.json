@@ -1,0 +1,24 @@
+{
+  "changes": [
+    {
+      "operation": "renamed",
+      "path": ".agent/contribution/a.json",
+      "previousPath": ".agent/contribution/b.json"
+    },
+    {
+      "operation": "renamed",
+      "path": ".agent/contribution/a.json",
+      "previousPath": ".agent/contribution/c.json"
+    }
+  ],
+  "document": "changes",
+  "epistemicBoundary": {
+    "grantsAuthority": false,
+    "selfAsserted": true,
+    "verificationNote": "Contributor claims only; this package is not independent verification, trust, or approval."
+  },
+  "format": "agent-federation-contribution-evidence",
+  "formatVersion": "0.1.0",
+  "scopeDeviations": [],
+  "taskId": "REPORT-REPOSITORY-STRUCTURE"
+}

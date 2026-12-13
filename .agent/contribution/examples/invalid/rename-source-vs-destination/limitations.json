@@ -1,0 +1,20 @@
+{
+  "document": "limitations",
+  "epistemicBoundary": {
+    "grantsAuthority": false,
+    "selfAsserted": true,
+    "verificationNote": "Contributor claims only; this package is not independent verification, trust, or approval."
+  },
+  "format": "agent-federation-contribution-evidence",
+  "formatVersion": "0.1.0",
+  "limitations": [
+    {
+      "description": "The human-reviewed acceptance criterion AC-REPORT has no independent review result in this package.",
+      "id": "LIM-HUMAN-REVIEW",
+      "kind": "incomplete-acceptance-criterion",
+      "reference": "AC-REPORT",
+      "status": "open"
+    }
+  ],
+  "taskId": "REPORT-REPOSITORY-STRUCTURE"
+}

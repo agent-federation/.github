@@ -1,0 +1,20 @@
+{
+  "contractVersion": "0.1.0",
+  "document": "task",
+  "epistemicBoundary": {
+    "grantsAuthority": false,
+    "selfAsserted": true,
+    "verificationNote": "Contributor claims only; this package is not independent verification, trust, or approval."
+  },
+  "format": "agent-federation-contribution-evidence",
+  "formatVersion": "0.1.0",
+  "taskContract": {
+    "digest": "sha256:6567a7c0d900fd45ac134dff8e02175435714c95088349bc6eb90c36d623d55b",
+    "source": "{\n  \"format\": \"agent-federation-contributor-task\",\n  \"contractVersion\": \"0.1.0\",\n  \"taskId\": \"REPORT-REPOSITORY-STRUCTURE\",\n  \"objective\": \"Inspect the control-plane documentation and report the current validation workflow without changing repository files.\",\n  \"scope\": {\n    \"allowedPaths\": [\n      \"AGENTS.md\",\n      \".agent/**\",\n      \".github/workflows/**\",\n      \"package.json\"\n    ],\n    \"forbiddenPaths\": [\n      \".git/**\",\n      \"**/secrets/**\"\n    ]\n  },\n  \"invariants\": [\n    \"INV-SELF-ASSERTED-NOT-AUTHORITY\"\n  ],\n  \"permissions\": {\n    \"declaredOperations\": [\n      \"read-repository-files\"\n    ],\n    \"enforcementStatement\": \"Declared operations describe intent only. The execution host, CI, or runtime is responsible for granting and enforcing actual permissions.\"\n  },\n  \"acceptanceCriteria\": [\n    {\n      \"id\": \"AC-REPORT\",\n      \"description\": \"A report summarizes the current validation workflow with source references.\",\n      \"verificationMode\": \"human-reviewed\"\n    }\n  ],\n  \"verificationPlan\": [\n    {\n      \"id\": \"VP-MAP\",\n      \"commandOrCheck\": \"bun run validate:agent-map\",\n      \"expectedOutcome\": \"Exits successfully.\",\n      \"required\": false\n    }\n  ],\n  \"constraints\": [\n    \"Do not modify source or documentation files; provide the report as task output.\"\n  ]\n}\n",
+    "validation": {
+      "diagnostics": [],
+      "result": "valid"
+    }
+  },
+  "taskId": "REPORT-REPOSITORY-STRUCTURE"
+}

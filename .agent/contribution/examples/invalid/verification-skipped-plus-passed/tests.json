@@ -1,0 +1,57 @@
+{
+  "document": "tests",
+  "epistemicBoundary": {
+    "grantsAuthority": false,
+    "selfAsserted": true,
+    "verificationNote": "Contributor claims only; this package is not independent verification, trust, or approval."
+  },
+  "format": "agent-federation-contribution-evidence",
+  "formatVersion": "0.1.0",
+  "results": [
+    {
+      "acceptanceCriterionIds": [],
+      "commandOrCheck": "bun run validate:agent-map",
+      "environment": {
+        "platform": "linux",
+        "runtime": "bun 1.4.2"
+      },
+      "evidence": [
+        "repo:.agent/map.json"
+      ],
+      "finishedAt": "2026-12-13T18:05:04Z",
+      "id": "RESULT-VP-MAP-SKIPPED",
+      "required": true,
+      "startedAt": "2026-12-13T18:05:00Z",
+      "status": "skipped",
+      "stdout": "validate-agent-map: OK",
+      "verificationItemId": "VP-MAP"
+    },
+    {
+      "acceptanceCriterionIds": [],
+      "commandOrCheck": "bun run validate:agent-map",
+      "environment": {
+        "platform": "linux",
+        "runtime": "bun 1.4.2"
+      },
+      "evidence": [
+        "repo:.agent/map.json"
+      ],
+      "exitCode": 0,
+      "finishedAt": "2026-12-13T18:05:04Z",
+      "id": "RESULT-VP-MAP",
+      "required": true,
+      "startedAt": "2026-12-13T18:05:00Z",
+      "status": "passed",
+      "stdout": "validate-agent-map: OK",
+      "verificationItemId": "VP-MAP"
+    }
+  ],
+  "summary": {
+    "failed": 0,
+    "notRun": 0,
+    "passed": 1,
+    "requiredChecksPassed": false,
+    "skipped": 1
+  },
+  "taskId": "REPORT-REPOSITORY-STRUCTURE"
+}

@@ -86,7 +86,6 @@ interface TaskState {
 }
 
 interface ChangesState {
-  changedPaths: Set<string>;
   scopePaths: Set<string>;
   deviationPaths: Set<string>;
 }
@@ -141,31 +140,53 @@ function compareCodePoints(a: string, b: string): number {
   return left.length - right.length;
 }
 
-function sortValue(value: unknown): unknown {
-  if (Array.isArray(value)) return value.map(sortValue);
-  if (isObject(value)) {
-    const sorted: Record<string, unknown> = {};
-    for (const key of Object.keys(value).sort(compareCodePoints))
-      sorted[key] = sortValue(value[key]);
-    return sorted;
+function serializeCanonical(value: unknown, depth: number): string {
+  if (Array.isArray(value)) {
+    if (value.length === 0) return "[]";
+    const indent = "  ".repeat(depth);
+    const childIndent = "  ".repeat(depth + 1);
+    const items = value.map((item) => `${childIndent}${serializeCanonical(item, depth + 1)}`);
+    return `[\n${items.join(",\n")}\n${indent}]`;
   }
-  return value;
+  if (isObject(value)) {
+    const keys = Object.keys(value).sort(compareCodePoints);
+    if (keys.length === 0) return "{}";
+    const indent = "  ".repeat(depth);
+    const childIndent = "  ".repeat(depth + 1);
+    const members = keys.map(
+      (key) => `${childIndent}${JSON.stringify(key)}: ${serializeCanonical(value[key], depth + 1)}`,
+    );
+    return `{\n${members.join(",\n")}\n${indent}}`;
+  }
+  const serialized = JSON.stringify(value);
+  if (serialized === undefined) throw new Error("canonicalJson: unsupported JSON value");
+  return serialized;
 }
 
 /**
  * Canonical JSON serialization for Contribution Evidence Package documents:
  * object members sorted by Unicode code point, two-space indentation, LF line
- * endings, and exactly one trailing LF. Identical input data produces
- * byte-identical output.
+ * endings, and exactly one trailing LF. Object members are emitted directly in
+ * sorted order rather than through JavaScript object enumeration, which would
+ * reorder integer-like keys. Identical input data produces byte-identical
+ * output.
  */
 export function canonicalJson(value: unknown): string {
-  return `${JSON.stringify(sortValue(value), null, 2)}\n`;
+  return `${serializeCanonical(value, 0)}\n`;
 }
 
 function hasControlCharacter(value: string): boolean {
   for (const character of value) {
     const codePoint = character.codePointAt(0) ?? 0;
     if (codePoint <= 0x1f || codePoint === 0x7f) return true;
+  }
+  return false;
+}
+
+function hasWhitespaceOrControlCharacter(value: string): boolean {
+  for (const character of value) {
+    const codePoint = character.codePointAt(0) ?? 0;
+    if (codePoint <= 0x20 || codePoint === 0x7f) return true;
   }
   return false;
 }
@@ -212,10 +233,17 @@ export function validateEvidenceReference(value: string): string | undefined {
     return error ? `package reference path is invalid: ${error}` : undefined;
   }
   if (value.startsWith("https://")) {
+    if (value !== value.trim())
+      return "external evidence reference must not have surrounding whitespace";
+    if (hasWhitespaceOrControlCharacter(value))
+      return "external evidence reference must not contain whitespace or control characters";
+    if (value.includes("\\")) return "external evidence reference must not contain backslashes";
     try {
       const url = new URL(value);
       if (url.protocol !== "https:") return "external evidence reference must use https:";
       if (!url.hostname) return "external evidence reference must have a host";
+      if (url.username !== "" || url.password !== "")
+        return "external evidence reference must not contain userinfo (username or password)";
       return undefined;
     } catch {
       return "external evidence reference must be a valid HTTPS URI";
@@ -296,16 +324,73 @@ export function findDuplicateJsonKey(text: string): string | undefined {
   return undefined;
 }
 
+function isLeapYear(year: number): boolean {
+  return year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+}
+
+function daysInMonth(year: number, month: number): number {
+  const lengths = [31, isLeapYear(year) ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  return lengths[month - 1] ?? 0;
+}
+
+function daysFromCivil(year: number, month: number, day: number): number {
+  const adjustedYear = year - (month <= 2 ? 1 : 0);
+  const era = Math.floor(adjustedYear / 400);
+  const yearOfEra = adjustedYear - era * 400;
+  const dayOfYear = Math.floor((153 * (month + (month > 2 ? -3 : 9)) + 2) / 5) + day - 1;
+  const dayOfEra =
+    yearOfEra * 365 + Math.floor(yearOfEra / 4) - Math.floor(yearOfEra / 100) + dayOfYear;
+  return era * 146097 + dayOfEra - 719468;
+}
+
+/**
+ * Parses a strict RFC 3339 timestamp without Date.parse normalization.
+ * Returns milliseconds since the Unix epoch, or undefined when any calendar,
+ * clock, or offset component is invalid. Leap seconds (:60) are accepted only
+ * at the end of a month at 23:59.
+ */
+export function parseRfc3339Timestamp(value: string): number | undefined {
+  const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(\.\d+)?(Z|[+-]\d{2}:\d{2})$/.exec(
+    value,
+  );
+  if (!match) return undefined;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const hour = Number(match[4]);
+  const minute = Number(match[5]);
+  const second = Number(match[6]);
+  const fraction = match[7] ? Number(`0${match[7]}`) : 0;
+  const offset = match[8]!;
+
+  if (month < 1 || month > 12) return undefined;
+  if (day < 1 || day > daysInMonth(year, month)) return undefined;
+  if (hour > 23 || minute > 59 || second > 60) return undefined;
+  if (second === 60 && !(hour === 23 && minute === 59 && day === daysInMonth(year, month)))
+    return undefined;
+
+  let offsetMinutes = 0;
+  if (offset !== "Z") {
+    const sign = offset[0] === "-" ? -1 : 1;
+    const offsetHours = Number(offset.slice(1, 3));
+    const offsetMinutePart = Number(offset.slice(4, 6));
+    if (offsetHours > 23 || offsetMinutePart > 59) return undefined;
+    offsetMinutes = sign * (offsetHours * 60 + offsetMinutePart);
+  }
+
+  const days = daysFromCivil(year, month, day);
+  const seconds = hour * 3600 + minute * 60 + second;
+  return (days * 86400 + seconds + fraction - offsetMinutes * 60) * 1000;
+}
+
 function validateTimestamp(value: unknown, label: string, errors: string[]): number | undefined {
   if (value === undefined) return undefined;
   if (typeof value !== "string") return undefined;
-  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$/.test(value)) {
-    errors.push(`${label}: must be an RFC 3339 timestamp`);
-    return undefined;
-  }
-  const parsed = Date.parse(value);
-  if (Number.isNaN(parsed)) {
-    errors.push(`${label}: must be a valid RFC 3339 timestamp`);
+  const parsed = parseRfc3339Timestamp(value);
+  if (parsed === undefined) {
+    errors.push(
+      `${label}: must be a valid RFC 3339 timestamp with real calendar, clock, and offset components`,
+    );
     return undefined;
   }
   return parsed;
@@ -449,9 +534,24 @@ function validateChangesDocument(
   errors: string[],
 ): ChangesState {
   const state: ChangesState = {
-    changedPaths: new Set(),
     scopePaths: new Set(),
     deviationPaths: new Set(),
+  };
+  const touched = new Map<string, { role: "path" | "previousPath"; index: number }>();
+  const claimTouched = (value: string, role: "path" | "previousPath", index: number): void => {
+    const existing = touched.get(value);
+    if (existing) {
+      if (existing.role === role && role === "path")
+        errors.push(`changes.json: duplicate change path: ${value}`);
+      else if (existing.role === role)
+        errors.push(`changes.json: duplicate rename source path: ${value}`);
+      else
+        errors.push(
+          `changes.json: touched path collision: ${value} is used as ${existing.role} by changes[${existing.index}] and as ${role} by changes[${index}]`,
+        );
+      return;
+    }
+    touched.set(value, { role, index });
   };
   const changes = Array.isArray(document.changes) ? document.changes : [];
   changes.forEach((raw, index) => {
@@ -461,8 +561,7 @@ function validateChangesDocument(
       const pathError = validateContributionPath(path);
       if (pathError)
         errors.push(`changes.json: changes[${index}].path: ${pathError}: ${JSON.stringify(path)}`);
-      if (state.changedPaths.has(path)) errors.push(`changes.json: duplicate change path: ${path}`);
-      state.changedPaths.add(path);
+      claimTouched(path, "path", index);
       state.scopePaths.add(path);
     }
     if (raw.operation === "renamed") {
@@ -474,9 +573,12 @@ function validateChangesDocument(
           errors.push(
             `changes.json: changes[${index}].previousPath: ${previousError}: ${JSON.stringify(raw.previousPath)}`,
           );
-        if (raw.previousPath === path)
+        if (raw.previousPath === path) {
           errors.push(`changes.json: changes[${index}].previousPath must differ from path`);
-        state.scopePaths.add(raw.previousPath);
+        } else {
+          claimTouched(raw.previousPath, "previousPath", index);
+          state.scopePaths.add(raw.previousPath);
+        }
       }
     } else if (raw.previousPath !== undefined) {
       errors.push(
@@ -555,6 +657,8 @@ function validateTestsDocument(
   const criteria = acceptanceCriterionIds(contract);
   const results = Array.isArray(document.results) ? document.results : [];
   const statusCounts = { passed: 0, failed: 0, skipped: 0, "not-run": 0 };
+  const resultsByPlanItem = new Map<string, { index: number; status?: string }>();
+  const duplicatePlanItems = new Set<string>();
 
   for (const [index, raw] of results.entries()) {
     if (!isObject(raw)) continue;
@@ -572,6 +676,16 @@ function validateTestsDocument(
 
     const verificationItemId =
       typeof raw.verificationItemId === "string" ? raw.verificationItemId : undefined;
+    if (verificationItemId !== undefined) {
+      if (resultsByPlanItem.has(verificationItemId)) {
+        duplicatePlanItems.add(verificationItemId);
+        errors.push(
+          `tests.json: multiple results reference verification plan item ${verificationItemId}; exactly one final result is required`,
+        );
+      } else {
+        resultsByPlanItem.set(verificationItemId, { index, status });
+      }
+    }
     if (verificationItemId !== undefined && plan.size > 0) {
       if (!plan.has(verificationItemId))
         errors.push(
@@ -644,7 +758,7 @@ function validateTestsDocument(
   }
 
   for (const [id, required] of plan) {
-    if (required && !results.some((raw) => isObject(raw) && raw.verificationItemId === id))
+    if (required && !resultsByPlanItem.has(id))
       errors.push(`tests.json: required verificationPlan item has no result: ${id}`);
   }
 
@@ -667,11 +781,10 @@ function validateTestsDocument(
     if (plan.size > 0) {
       computedRequiredChecksPassed = [...plan.entries()]
         .filter(([, required]) => required)
-        .every(([id]) =>
-          results.some(
-            (raw) => isObject(raw) && raw.verificationItemId === id && raw.status === "passed",
-          ),
-        );
+        .every(([id]) => {
+          const result = resultsByPlanItem.get(id);
+          return result !== undefined && result.status === "passed" && !duplicatePlanItems.has(id);
+        });
     } else {
       computedRequiredChecksPassed = results
         .filter((raw) => isObject(raw) && raw.required === true)

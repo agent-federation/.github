@@ -1,0 +1,21 @@
+{
+  "checks": [
+    {
+      "evidence": [
+        "repo:.agent/contribution/README.md"
+      ],
+      "invariantId": "INV-SELF-ASSERTED-NOT-AUTHORITY",
+      "method": "Reviewed the package boundary fields and the validator output.",
+      "status": "pass"
+    }
+  ],
+  "document": "invariant-checks",
+  "epistemicBoundary": {
+    "grantsAuthority": false,
+    "selfAsserted": true,
+    "verificationNote": "Contributor claims only; this package is not independent verification, trust, or approval."
+  },
+  "format": "agent-federation-contribution-evidence",
+  "formatVersion": "0.1.0",
+  "taskId": "REPORT-REPOSITORY-STRUCTURE"
+}
