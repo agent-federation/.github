@@ -1,1 +1,30 @@
-bootstrap
+# agent-federation/.github
+
+Organization showcase and workspace control plane for [`agent-federation`](https://github.com/agent-federation).
+
+- Public landing page: [`profile/README.md`](./profile/README.md)
+- Compatibility matrix: [`compat-spec.json`](./compat-spec.json)
+- Cross-repo verification: [`scripts/`](./scripts)
+
+## Quick start
+
+```bash
+bun install
+bun run typecheck
+bun run lint
+bun run check:pins
+bun run verify:full   # strict pins + GATE-1/GATE-2/GATE-3
+```
+
+## Key files
+
+- `compat-spec.json` — single source of truth for pins, contract boundaries, and integration gates.
+- `scripts/check-pins.ts` — detects pin drift across sibling checkouts.
+- `scripts/verify-federation.ts` — runs the cross-repo integration gates.
+- `AGENTS.md`, `CONTRIBUTING.md`, `SECURITY.md` — org-wide governance defaults.
+- `.github/workflows/` — static validation and integration workflows.
+
+## Links
+
+- Hosted demo: https://gateway.zae.life
+- MCP endpoint: `POST https://zae.life`
