@@ -99,11 +99,16 @@ export function validateTaskSemantics(task: unknown, invariantIds: Set<string>):
     if (Array.isArray(scope.allowedPaths) && scope.allowedPaths.length === 0)
       errors.push("scope.allowedPaths must not be empty");
   }
-  if (Array.isArray(task.invariants))
+  if (Array.isArray(task.invariants)) {
+    const seenInvariants = new Set<string>();
     task.invariants.forEach((id) => {
-      if (typeof id === "string" && !invariantIds.has(id))
-        errors.push(`unknown invariant ID: ${id}`);
+      if (typeof id !== "string") return;
+      if (!invariantIds.has(id)) errors.push(`unknown invariant ID: ${id}`);
+      if (seenInvariants.has(id))
+        errors.push(`duplicate invariant ID (duplicate invariant reference): ${id}`);
+      seenInvariants.add(id);
     });
+  }
   for (const [field, label] of [
     ["acceptanceCriteria", "acceptance criterion"],
     ["verificationPlan", "verification item"],
