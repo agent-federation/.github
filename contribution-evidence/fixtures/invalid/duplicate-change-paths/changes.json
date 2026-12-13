@@ -1,0 +1,1 @@
+{"changes":[{"id":"a","operation":"modified","path":"src/file.ts"},{"id":"b","operation":"modified","path":"src/file.ts"}],"contractVersion":"1.0","format":"agent-federation-contribution-evidence","reportedScopeDeviations":[],"taskId":"TASK-1","version":"0.1.0"}

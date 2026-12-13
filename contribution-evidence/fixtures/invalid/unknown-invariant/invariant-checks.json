@@ -1,0 +1,1 @@
+{"checks":[{"invariantId":"INV-DOES-NOT-EXIST","status":"pass"}],"contractVersion":"1.0","format":"agent-federation-contribution-evidence","registry":{"reference":{"kind":"local","uri":"docs/invariants.json"},"repository":"example/repository"},"taskId":"TASK-1","version":"0.1.0"}

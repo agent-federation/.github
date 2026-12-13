@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://agent-federation.github.io/contribution-evidence/0.1.0/changes.schema.json",
+  "title": "Contribution Evidence Changes",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "format",
+    "version",
+    "taskId",
+    "contractVersion",
+    "changes",
+    "reportedScopeDeviations"
+  ],
+  "properties": {
+    "format": { "const": "agent-federation-contribution-evidence" },
+    "version": { "const": "0.1.0" },
+    "taskId": { "$ref": "#/$defs/id" },
+    "contractVersion": { "type": "string", "minLength": 1 },
+    "changes": { "type": "array", "items": { "$ref": "#/$defs/change" } },
+    "reportedScopeDeviations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "description"],
+        "properties": {
+          "id": { "$ref": "#/$defs/id" },
+          "description": { "type": "string", "minLength": 1 },
+          "evidence": { "type": "array", "items": { "$ref": "#/$defs/reference" } }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "id": { "type": "string", "minLength": 1, "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$" },
+    "reference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "uri"],
+      "properties": {
+        "kind": { "enum": ["local", "external"] },
+        "uri": { "type": "string", "minLength": 1 }
+      }
+    },
+    "change": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "operation", "path"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "operation": { "enum": ["added", "modified", "deleted", "renamed"] },
+        "path": { "type": "string", "minLength": 1 },
+        "fromPath": { "type": "string", "minLength": 1 },
+        "description": { "type": "string" },
+        "evidence": { "type": "array", "items": { "$ref": "#/$defs/reference" } }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "operation": { "const": "renamed" } } },
+          "then": { "required": ["fromPath"] }
+        },
+        {
+          "if": { "properties": { "operation": { "not": { "const": "renamed" } } } },
+          "then": { "not": { "required": ["fromPath"] } }
+        }
+      ]
+    }
+  }
+}

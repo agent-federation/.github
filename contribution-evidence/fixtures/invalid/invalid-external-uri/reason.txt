@@ -1,0 +1,1 @@
+External evidence URI uses HTTP rather than HTTPS.

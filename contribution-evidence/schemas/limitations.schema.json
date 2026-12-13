@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://agent-federation.github.io/contribution-evidence/0.1.0/limitations.schema.json",
+  "title": "Contribution Evidence Limitations",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format", "version", "taskId", "contractVersion", "categories"],
+  "properties": {
+    "format": { "const": "agent-federation-contribution-evidence" },
+    "version": { "const": "0.1.0" },
+    "taskId": { "$ref": "#/$defs/id" },
+    "contractVersion": { "type": "string", "minLength": 1 },
+    "categories": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "skippedOrNotRunChecks",
+        "incompleteAcceptanceCriteria",
+        "scopeDeviations",
+        "knownRisks",
+        "unresolvedIssues",
+        "unavailableEvidence",
+        "unknownOrUnverifiedClaims"
+      ],
+      "properties": {
+        "skippedOrNotRunChecks": { "$ref": "#/$defs/entries" },
+        "incompleteAcceptanceCriteria": { "$ref": "#/$defs/entries" },
+        "scopeDeviations": { "$ref": "#/$defs/entries" },
+        "knownRisks": { "$ref": "#/$defs/entries" },
+        "unresolvedIssues": { "$ref": "#/$defs/entries" },
+        "unavailableEvidence": { "$ref": "#/$defs/entries" },
+        "unknownOrUnverifiedClaims": { "$ref": "#/$defs/entries" }
+      }
+    }
+  },
+  "$defs": {
+    "id": { "type": "string", "minLength": 1, "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$" },
+    "reference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "uri"],
+      "properties": {
+        "kind": { "enum": ["local", "external"] },
+        "uri": { "type": "string", "minLength": 1 }
+      }
+    },
+    "entries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "description"],
+        "properties": {
+          "id": { "$ref": "#/$defs/id" },
+          "description": { "type": "string", "minLength": 1 },
+          "relatedIds": { "type": "array", "items": { "$ref": "#/$defs/id" } },
+          "evidence": { "type": "array", "items": { "$ref": "#/$defs/reference" } }
+        }
+      }
+    }
+  }
+}

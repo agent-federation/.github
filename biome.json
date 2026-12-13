@@ -18,6 +18,8 @@
       "!pap-verifier",
       "!p-e",
       "!blind-lab",
+      "!contribution-evidence/examples",
+      "!contribution-evidence/fixtures",
       "!.cb-engine-worktrees"
     ]
   },

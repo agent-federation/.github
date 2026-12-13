@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://agent-federation.github.io/contribution-evidence/0.1.0/invariant-checks.schema.json",
+  "title": "Contribution Evidence Invariant Checks",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format", "version", "taskId", "contractVersion", "registry", "checks"],
+  "properties": {
+    "format": { "const": "agent-federation-contribution-evidence" },
+    "version": { "const": "0.1.0" },
+    "taskId": { "$ref": "#/$defs/id" },
+    "contractVersion": { "type": "string", "minLength": 1 },
+    "registry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["repository", "reference"],
+      "properties": {
+        "repository": { "type": "string", "minLength": 1 },
+        "reference": { "$ref": "#/$defs/reference" }
+      }
+    },
+    "checks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["invariantId", "status"],
+        "properties": {
+          "invariantId": { "$ref": "#/$defs/id" },
+          "status": { "enum": ["pass", "fail", "not-checked", "unknown"] },
+          "method": { "type": "string" },
+          "evidence": { "type": "array", "items": { "$ref": "#/$defs/reference" } }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "id": { "type": "string", "minLength": 1, "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$" },
+    "reference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "uri"],
+      "properties": {
+        "kind": { "enum": ["local", "external"] },
+        "uri": { "type": "string", "minLength": 1 }
+      }
+    }
+  }
+}

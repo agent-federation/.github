@@ -1,0 +1,1 @@
+Required check has no result. This document also violates the JSON Schema required result field.

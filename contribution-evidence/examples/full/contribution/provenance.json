@@ -1,0 +1,1 @@
+{"claims":[{"assurance":"self-reported","id":"claim-1","subject":"Contributor reports running the unit test command","source":"Contributor statement"},{"assurance":"host-recorded","id":"claim-2","source":"CI run 9876","subject":"CI host recorded job completion"}],"contractVersion":"1.0","format":"agent-federation-contribution-evidence","taskId":"TASK-1","version":"0.1.0"}

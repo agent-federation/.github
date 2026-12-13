@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://agent-federation.github.io/contribution-evidence/0.1.0/tests.schema.json",
+  "title": "Contribution Evidence Tests",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format", "version", "taskId", "contractVersion", "checks"],
+  "properties": {
+    "format": { "const": "agent-federation-contribution-evidence" },
+    "version": { "const": "0.1.0" },
+    "taskId": { "$ref": "#/$defs/id" },
+    "contractVersion": { "type": "string", "minLength": 1 },
+    "checks": { "type": "array", "items": { "$ref": "#/$defs/check" } }
+  },
+  "$defs": {
+    "id": { "type": "string", "minLength": 1, "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$" },
+    "reference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "uri"],
+      "properties": {
+        "kind": { "enum": ["local", "external"] },
+        "uri": { "type": "string", "minLength": 1 }
+      }
+    },
+    "check": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "required", "description", "result"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "planItemId": { "$ref": "#/$defs/id" },
+        "required": { "type": "boolean" },
+        "description": { "type": "string", "minLength": 1 },
+        "command": { "type": "string" },
+        "result": { "enum": ["passed", "failed", "skipped", "not-run"] },
+        "exitCode": { "type": "integer" },
+        "startedAt": { "type": "string", "format": "date-time" },
+        "endedAt": { "type": "string", "format": "date-time" },
+        "environment": { "type": "string" },
+        "evidence": { "type": "array", "items": { "$ref": "#/$defs/reference" } }
+      }
+    }
+  }
+}

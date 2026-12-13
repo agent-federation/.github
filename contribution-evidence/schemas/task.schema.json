@@ -1,0 +1,92 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://agent-federation.github.io/contribution-evidence/0.1.0/task.schema.json",
+  "title": "Contribution Evidence Task",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "format",
+    "version",
+    "taskId",
+    "contractVersion",
+    "taskContract",
+    "validation",
+    "execution"
+  ],
+  "properties": {
+    "format": { "const": "agent-federation-contribution-evidence" },
+    "version": { "const": "0.1.0" },
+    "taskId": { "$ref": "#/$defs/id" },
+    "contractVersion": { "type": "string", "minLength": 1 },
+    "taskContract": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mediaType", "sourceBase64", "sha256"],
+      "properties": {
+        "mediaType": { "const": "application/json" },
+        "sourceBase64": { "type": "string", "contentEncoding": "base64", "minLength": 1 },
+        "sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" }
+      }
+    },
+    "validation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "diagnostics"],
+      "properties": {
+        "status": { "enum": ["valid", "invalid"] },
+        "diagnostics": { "type": "array", "items": { "$ref": "#/$defs/diagnostic" } }
+      }
+    },
+    "execution": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["disposition"],
+      "properties": {
+        "disposition": { "enum": ["proceeded", "stopped", "authorized-alternative"] },
+        "alternative": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["description", "authorityReference"],
+          "properties": {
+            "description": { "type": "string", "minLength": 1 },
+            "authorityReference": { "$ref": "#/$defs/reference" }
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "disposition": { "const": "authorized-alternative" } } },
+          "then": { "required": ["alternative"] }
+        },
+        {
+          "if": {
+            "properties": { "disposition": { "not": { "const": "authorized-alternative" } } }
+          },
+          "then": { "not": { "required": ["alternative"] } }
+        }
+      ]
+    }
+  },
+  "$defs": {
+    "id": { "type": "string", "minLength": 1, "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$" },
+    "reference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "uri"],
+      "properties": {
+        "kind": { "enum": ["local", "external"] },
+        "uri": { "type": "string", "minLength": 1 }
+      }
+    },
+    "diagnostic": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["code", "message"],
+      "properties": {
+        "code": { "type": "string", "minLength": 1 },
+        "message": { "type": "string", "minLength": 1 },
+        "evidence": { "type": "array", "items": { "$ref": "#/$defs/reference" } }
+      }
+    }
+  }
+}

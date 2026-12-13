@@ -1,0 +1,1 @@
+An invalid contract is represented with normal proceeded execution; reject this disposition unless an explicitly authorized alternative is recorded.

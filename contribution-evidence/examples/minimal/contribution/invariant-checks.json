@@ -1,0 +1,1 @@
+{"checks":[],"contractVersion":"1.0","format":"agent-federation-contribution-evidence","registry":{"reference":{"kind":"external","uri":"https://example.org/invariants.json"},"repository":"example/repository"},"taskId":"TASK-1","version":"0.1.0"}

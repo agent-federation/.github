@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://agent-federation.github.io/contribution-evidence/0.1.0/provenance.schema.json",
+  "title": "Contribution Evidence Provenance",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format", "version", "taskId", "contractVersion", "claims"],
+  "properties": {
+    "format": { "const": "agent-federation-contribution-evidence" },
+    "version": { "const": "0.1.0" },
+    "taskId": { "$ref": "#/$defs/id" },
+    "contractVersion": { "type": "string", "minLength": 1 },
+    "claims": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "subject", "assurance"],
+        "properties": {
+          "id": { "$ref": "#/$defs/id" },
+          "subject": { "type": "string", "minLength": 1 },
+          "assurance": { "enum": ["self-reported", "host-recorded", "authenticated"] },
+          "source": { "type": "string" },
+          "authentication": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["mechanism", "reference"],
+            "properties": {
+              "mechanism": { "type": "string", "minLength": 1 },
+              "reference": { "$ref": "#/$defs/reference" }
+            }
+          }
+        },
+        "allOf": [
+          {
+            "if": { "properties": { "assurance": { "const": "authenticated" } } },
+            "then": { "required": ["authentication"] }
+          },
+          {
+            "if": { "properties": { "assurance": { "not": { "const": "authenticated" } } } },
+            "then": { "not": { "required": ["authentication"] } }
+          }
+        ]
+      }
+    }
+  },
+  "$defs": {
+    "id": { "type": "string", "minLength": 1, "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$" },
+    "reference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "uri"],
+      "properties": {
+        "kind": { "enum": ["local", "external"] },
+        "uri": { "type": "string", "minLength": 1 }
+      }
+    }
+  }
+}

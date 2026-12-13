@@ -1,0 +1,1 @@
+{"checks":[{"description":"Build","id":"build","required":true,"result":"passed"},{"description":"Build was skipped","id":"build-2","required":true,"result":"skipped","reportedSuccessful":true}],"contractVersion":"1.0","format":"agent-federation-contribution-evidence","taskId":"TASK-1","version":"0.1.0"}

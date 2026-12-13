@@ -1,0 +1,1 @@
+{"claims":[{"assurance":"authenticated","authentication":{"mechanism":"example signature","reference":{"kind":"external","uri":"http://example.org/proof"}},"id":"claim-1","subject":"A claimed authenticated event"}],"contractVersion":"1.0","format":"agent-federation-contribution-evidence","taskId":"TASK-1","version":"0.1.0"}
