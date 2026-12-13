@@ -47,6 +47,9 @@ jobs:
       - name: Validate discovery specs
         run: bun run validate:specs
 
+      - name: Validate agent knowledge map
+        run: bun run validate:agent-map
+
       - name: Typecheck
         run: bun run typecheck
 

@@ -1,0 +1,169 @@
+{
+  "repository": "agent-federation/.github",
+  "components": [
+    {
+      "id": "compat-spec",
+      "name": "Compatibility matrix",
+      "path": "compat-spec.json",
+      "type": "file",
+      "purpose": "Single source of truth for repository pins, contract boundaries, topology, and integration gates.",
+      "authoritativeFor": ["cross-repository pins", "integration gates", "domain topology"],
+      "relatedComponents": ["check-pins", "verify-federation", "validate-specs"]
+    },
+    {
+      "id": "scripts",
+      "name": "Control-plane scripts",
+      "path": "scripts",
+      "type": "directory",
+      "purpose": "Cross-repository verification and validation tooling.",
+      "relatedComponents": ["compat-spec", "package"]
+    },
+    {
+      "id": "check-pins",
+      "name": "Pin verification script",
+      "path": "scripts/check-pins.ts",
+      "type": "file",
+      "purpose": "Detects pin drift across sibling checkouts and validates pin formats.",
+      "verificationCommands": ["bun run check:pins", "bun run check:pins --strict"],
+      "relatedComponents": ["compat-spec"]
+    },
+    {
+      "id": "validate-specs",
+      "name": "Discovery spec validation script",
+      "path": "scripts/validate-specs.ts",
+      "type": "file",
+      "purpose": "Validates topology, discovery schema, example manifest, and llms.txt.",
+      "verificationCommands": ["bun run validate:specs"],
+      "relatedComponents": ["compat-spec", "agent-federation-schema", "agent-federation-example"]
+    },
+    {
+      "id": "verify-federation",
+      "name": "Integration gate runner",
+      "path": "scripts/verify-federation.ts",
+      "type": "file",
+      "purpose": "Runs GATE-1, GATE-2, and GATE-3 against sibling checkouts.",
+      "verificationCommands": ["bun run verify:all", "bun run verify:full"],
+      "relatedComponents": ["compat-spec"]
+    },
+    {
+      "id": "package",
+      "name": "Package manifest",
+      "path": "package.json",
+      "type": "file",
+      "purpose": "Package metadata, engine constraints, and verification commands.",
+      "authoritativeFor": ["scripts", "dependencies"]
+    },
+    {
+      "id": "profile-readme",
+      "name": "Organization profile",
+      "path": "profile/README.md",
+      "type": "file",
+      "purpose": "Public organization landing page and domain topology overview.",
+      "relatedComponents": ["compat-spec"]
+    },
+    {
+      "id": "control-plane-workflow",
+      "name": "Static validation workflow",
+      "path": ".github/workflows/control-plane.yml",
+      "type": "workflow",
+      "purpose": "Runs static validation, typecheck, and lint in CI.",
+      "relatedComponents": ["check-pins", "validate-specs"]
+    },
+    {
+      "id": "integration-workflow",
+      "name": "Integration workflow",
+      "path": ".github/workflows/integration.yml",
+      "type": "workflow",
+      "purpose": "Runs strict pin verification and cross-repository integration gates.",
+      "relatedComponents": ["verify-federation"]
+    },
+    {
+      "id": "agents",
+      "name": "Agent instructions",
+      "path": "AGENTS.md",
+      "type": "file",
+      "purpose": "Repository-specific instructions for coding agents and contributors."
+    },
+    {
+      "id": "contributing",
+      "name": "Contributing guide",
+      "path": "CONTRIBUTING.md",
+      "type": "file",
+      "purpose": "Organization-wide contribution guidance."
+    },
+    {
+      "id": "security",
+      "name": "Security policy",
+      "path": "SECURITY.md",
+      "type": "file",
+      "purpose": "Vulnerability reporting and supported version policy."
+    },
+    {
+      "id": "root-readme",
+      "name": "Repository README",
+      "path": "README.md",
+      "type": "file",
+      "purpose": "Entry point for the control-plane repository."
+    },
+    {
+      "id": "llms",
+      "name": "Canonical llms.txt",
+      "path": "llms.txt",
+      "type": "file",
+      "purpose": "Machine-readable navigation index for LLM agents and MCP clients."
+    },
+    {
+      "id": "agent-federation-schema",
+      "name": "Well-known manifest schema",
+      "path": "specs/well-known-agent-federation.schema.json",
+      "type": "specification",
+      "purpose": "JSON Schema for /.well-known/agent-federation.json."
+    },
+    {
+      "id": "agent-federation-example",
+      "name": "Gateway manifest example",
+      "path": "specs/examples/gateway.agent-federation.json",
+      "type": "specification",
+      "purpose": "Example node manifest for the gateway."
+    },
+    {
+      "id": "agent-knowledge-readme",
+      "name": "Knowledge map documentation",
+      "path": ".agent/README.md",
+      "type": "file",
+      "purpose": "Explains the purpose and boundaries of the Repository Knowledge Map."
+    }
+  ],
+  "repositoryRelationships": [
+    {
+      "id": "contract-builder",
+      "repository": "agent-federation/contract-builder",
+      "role": "Specification",
+      "source": "compat-spec.json"
+    },
+    {
+      "id": "uia",
+      "repository": "agent-federation/uia",
+      "role": "Specification",
+      "source": "compat-spec.json"
+    },
+    {
+      "id": "pap-verifier",
+      "repository": "agent-federation/pap-verifier",
+      "role": "Offline Assurance",
+      "source": "compat-spec.json"
+    },
+    {
+      "id": "contract-builder-independent",
+      "repository": "agent-federation/contract-builder-independent",
+      "role": "Offline Assurance",
+      "source": "compat-spec.json"
+    },
+    {
+      "id": "trust-aware-agent-gateway",
+      "repository": "agent-federation/trust-aware-agent-gateway",
+      "role": "Runtime Enforcement",
+      "source": "compat-spec.json"
+    }
+  ]
+}

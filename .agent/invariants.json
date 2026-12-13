@@ -1,0 +1,64 @@
+{
+  "invariants": [
+    {
+      "id": "INV-COMPAT-SPEC-AUTHORITY",
+      "statement": "compat-spec.json is authoritative for cross-repository pins, contract boundaries, topology, and integration gates.",
+      "scope": "cross-repository coordination",
+      "rationale": "Prevents conflicting pin and gate definitions across the federation.",
+      "source": "AGENTS.md",
+      "enforcement": "Documented rule plus scripts/check-pins.ts and scripts/verify-federation.ts",
+      "verification": "bun run check:pins --strict",
+      "status": "enforced-by-tooling"
+    },
+    {
+      "id": "INV-CROSS-REPO-CONTRACT-UPDATE",
+      "statement": "Cross-repository contract changes must update the relevant compatibility declarations in the same change.",
+      "scope": "cross-repository changes",
+      "rationale": "Keeps the control plane synchronized with sibling repositories.",
+      "source": "AGENTS.md",
+      "enforcement": "Documented rule and review",
+      "verification": "not automated",
+      "status": "documented"
+    },
+    {
+      "id": "INV-NO-SIBLING-CHECKOUTS",
+      "statement": "Sibling repository checkouts must not be committed into this repository.",
+      "scope": "repository contents",
+      "rationale": "Preserves repository boundaries and avoids accidental cross-repository commits.",
+      "source": "AGENTS.md",
+      "enforcement": ".gitignore ignores sibling checkout directories",
+      "verification": "git status",
+      "status": "enforced-by-tooling"
+    },
+    {
+      "id": "INV-SKIP-NOT-SUCCESS",
+      "statement": "A skipped required check or integration gate must not be represented as successful verification.",
+      "scope": "verification workflows",
+      "rationale": "Prevents false confidence from incomplete verification.",
+      "source": "scripts/verify-federation.ts",
+      "enforcement": "scripts/verify-federation.ts exits non-zero on skip signals",
+      "verification": "bun run verify:all",
+      "status": "enforced-by-tooling"
+    },
+    {
+      "id": "INV-PASS-NOT-INDEPENDENT",
+      "statement": "A contributor's own PASS report is not independent verification.",
+      "scope": "contribution evidence and review",
+      "rationale": "Self-reported results require independent review before trust or approval.",
+      "source": "profile/README.md",
+      "enforcement": "Documented principle",
+      "verification": "not automated",
+      "status": "proposed"
+    },
+    {
+      "id": "INV-SELF-ASSERTED-NOT-AUTHORITY",
+      "statement": "Self-declared metadata does not establish identity, authority, correctness, or trust.",
+      "scope": "discovery and agent interaction",
+      "rationale": "Discovery metadata must not be mistaken for proof.",
+      "source": "profile/README.md",
+      "enforcement": "epistemicBoundary in discovery manifest schema",
+      "verification": "bun run validate:specs",
+      "status": "enforced-by-tooling"
+    }
+  ]
+}

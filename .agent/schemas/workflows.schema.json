@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://zae.life/specs/agent-knowledge-workflows.schema.json",
+  "title": "Repository workflows",
+  "type": "object",
+  "required": ["workflows"],
+  "additionalProperties": false,
+  "properties": {
+    "workflows": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "purpose",
+          "prerequisites",
+          "steps",
+          "commands",
+          "expectedOutcomes",
+          "failureConditions",
+          "authoritativeReferences"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "purpose": { "type": "string", "minLength": 1 },
+          "prerequisites": {
+            "type": "array",
+            "items": { "type": "string", "minLength": 1 }
+          },
+          "steps": {
+            "type": "array",
+            "minItems": 1,
+            "items": { "type": "string", "minLength": 1 }
+          },
+          "commands": {
+            "type": "array",
+            "minItems": 1,
+            "items": { "type": "string", "minLength": 1 }
+          },
+          "expectedOutcomes": {
+            "type": "array",
+            "items": { "type": "string", "minLength": 1 }
+          },
+          "failureConditions": {
+            "type": "array",
+            "items": { "type": "string", "minLength": 1 }
+          },
+          "authoritativeReferences": {
+            "type": "array",
+            "items": { "type": "string", "minLength": 1 }
+          },
+          "relatedComponents": {
+            "type": "array",
+            "items": { "type": "string", "minLength": 1 }
+          }
+        }
+      }
+    }
+  }
+}

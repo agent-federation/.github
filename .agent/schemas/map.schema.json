@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://zae.life/specs/agent-knowledge-map.schema.json",
+  "title": "Repository knowledge map",
+  "type": "object",
+  "required": ["repository", "components", "repositoryRelationships"],
+  "additionalProperties": false,
+  "properties": {
+    "repository": {
+      "const": "agent-federation/.github"
+    },
+    "components": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "path", "type", "purpose"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "name": { "type": "string", "minLength": 1 },
+          "path": { "type": "string", "minLength": 1 },
+          "type": {
+            "enum": ["file", "directory", "repository", "specification", "workflow"]
+          },
+          "purpose": { "type": "string", "minLength": 1 },
+          "authoritativeFor": {
+            "type": "array",
+            "items": { "type": "string", "minLength": 1 }
+          },
+          "relatedComponents": {
+            "type": "array",
+            "items": { "type": "string", "minLength": 1 }
+          },
+          "verificationCommands": {
+            "type": "array",
+            "items": { "type": "string", "minLength": 1 }
+          }
+        }
+      }
+    },
+    "repositoryRelationships": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "repository", "role", "source"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "repository": { "type": "string", "minLength": 1 },
+          "role": { "type": "string", "minLength": 1 },
+          "source": { "type": "string", "minLength": 1 }
+        }
+      }
+    }
+  }
+}
