@@ -152,9 +152,12 @@ export function validateCommands(
     for (const command of workflow.commands) {
       if (typeof command !== "string") continue;
       const match = command.match(/^bun run ([A-Za-z0-9:._-]+)(?:\s.*)?$/);
-      if (!match) continue;
+      if (!match?.[1]) {
+        errors.push(`workflow ${String(workflow.id)} uses unsupported command syntax: ${command}`);
+        continue;
+      }
       const scriptName = match[1];
-      if (scriptName && !(scriptName in scripts))
+      if (!(scriptName in scripts))
         errors.push(`workflow ${String(workflow.id)} references unknown script: ${scriptName}`);
     }
   }

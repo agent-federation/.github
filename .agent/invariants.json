@@ -26,7 +26,7 @@
       "scope": "repository contents",
       "rationale": "Preserves repository boundaries and avoids accidental cross-repository commits.",
       "source": "AGENTS.md",
-      "enforcement": "Documented repository boundary; .gitignore reduces accidental inclusion but is not a hard enforcement mechanism",
+      "enforcement": "Documented repository boundary and review process",
       "verification": "git status and review",
       "status": "documented"
     },

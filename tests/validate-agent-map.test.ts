@@ -25,6 +25,36 @@ test("rejects unknown scripts with arguments", () => {
   expect(errors.some((error) => error.includes("unknown script: does-not-exist"))).toBe(true);
 });
 
+test("rejects npm run commands", () => {
+  const errors: string[] = [];
+  const workflows = {
+    workflows: [{ id: "w", commands: ["npm run test"] }],
+  };
+  const packageJson = { scripts: { test: "bun test" } };
+  validateCommands(workflows as never, packageJson as never, errors);
+  expect(errors.some((error: string) => error.includes("unsupported command syntax"))).toBe(true);
+});
+
+test("rejects bun test commands", () => {
+  const errors: string[] = [];
+  const workflows = {
+    workflows: [{ id: "w", commands: ["bun test"] }],
+  };
+  const packageJson = { scripts: { test: "bun test" } };
+  validateCommands(workflows as never, packageJson as never, errors);
+  expect(errors.some((error: string) => error.includes("unsupported command syntax"))).toBe(true);
+});
+
+test("rejects bun run without a script", () => {
+  const errors: string[] = [];
+  const workflows = {
+    workflows: [{ id: "w", commands: ["bun run"] }],
+  };
+  const packageJson = { scripts: { test: "bun test" } };
+  validateCommands(workflows as never, packageJson as never, errors);
+  expect(errors.some((error: string) => error.includes("unsupported command syntax"))).toBe(true);
+});
+
 test("accepts known scripts with arguments", () => {
   const errors: string[] = [];
   const workflows = {
