@@ -38,7 +38,7 @@
         "Ensure sibling repositories are checked out.",
         "Run strict pin verification.",
         "Run all integration gates.",
-        "Report each gate independently."
+        "Report gate results; verify-federation stops at the first failure."
       ],
       "commands": ["bun run check:pins --strict", "bun run verify:all", "bun run verify:full"],
       "expectedOutcomes": [

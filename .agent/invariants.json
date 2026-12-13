@@ -26,9 +26,9 @@
       "scope": "repository contents",
       "rationale": "Preserves repository boundaries and avoids accidental cross-repository commits.",
       "source": "AGENTS.md",
-      "enforcement": ".gitignore ignores sibling checkout directories",
-      "verification": "git status",
-      "status": "enforced-by-tooling"
+      "enforcement": "Documented repository boundary; .gitignore reduces accidental inclusion but is not a hard enforcement mechanism",
+      "verification": "git status and review",
+      "status": "documented"
     },
     {
       "id": "INV-SKIP-NOT-SUCCESS",
@@ -56,9 +56,9 @@
       "scope": "discovery and agent interaction",
       "rationale": "Discovery metadata must not be mistaken for proof.",
       "source": "profile/README.md",
-      "enforcement": "epistemicBoundary in discovery manifest schema",
-      "verification": "bun run validate:specs",
-      "status": "enforced-by-tooling"
+      "enforcement": "Documented principle; schema requires epistemicBoundary fields but does not prove correctness or trust",
+      "verification": "bun run validate:specs validates schema conformance only",
+      "status": "proposed"
     }
   ]
 }
