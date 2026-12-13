@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://zae.life/specs/agent-knowledge-invariants.schema.json",
+  "title": "Repository invariants",
+  "type": "object",
+  "required": ["invariants"],
+  "additionalProperties": false,
+  "properties": {
+    "invariants": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "statement",
+          "scope",
+          "rationale",
+          "source",
+          "enforcement",
+          "verification",
+          "status"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "statement": { "type": "string", "minLength": 1 },
+          "scope": { "type": "string", "minLength": 1 },
+          "rationale": { "type": "string", "minLength": 1 },
+          "source": { "type": "string", "minLength": 1 },
+          "enforcement": { "type": "string", "minLength": 1 },
+          "verification": { "type": "string", "minLength": 1 },
+          "status": {
+            "enum": ["documented", "enforced-by-tooling", "enforced-by-ci", "proposed"]
+          }
+        }
+      }
+    }
+  }
+}

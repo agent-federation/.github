@@ -60,5 +60,8 @@ jobs:
       - name: Validate discovery specs
         run: bun run validate:specs
 
+      - name: Validate agent knowledge map
+        run: bun run validate:agent-map
+
       - name: Cross-repo integration gates
         run: bun run verify:all

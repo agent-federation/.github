@@ -1,0 +1,35 @@
+{
+  "format": "agent-federation-repository-knowledge-map",
+  "formatVersion": "0.1.0",
+  "repository": "agent-federation/.github",
+  "repositoryRole": "organization-showcase-and-control-plane",
+  "purpose": "Public organization showcase plus machine-readable cross-repository compatibility, discovery, and verification coordination for agent-federation.",
+  "knowledgeFiles": {
+    "map": ".agent/map.json",
+    "invariants": ".agent/invariants.json",
+    "workflows": ".agent/workflows.json"
+  },
+  "authoritativeSources": [
+    {
+      "id": "compat-spec",
+      "path": "compat-spec.json",
+      "role": "cross-repository pins, contracts, topology, and integration gates"
+    },
+    {
+      "id": "package",
+      "path": "package.json",
+      "role": "package metadata and verification commands"
+    },
+    {
+      "id": "agents",
+      "path": "AGENTS.md",
+      "role": "repository contributor instructions"
+    },
+    {
+      "id": "profile",
+      "path": "profile/README.md",
+      "role": "public organization showcase"
+    }
+  ],
+  "lastReviewed": "2026-12-13"
+}

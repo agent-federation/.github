@@ -1,0 +1,91 @@
+{
+  "workflows": [
+    {
+      "id": "local-contribution",
+      "purpose": "Contribute a focused change to this repository.",
+      "prerequisites": ["Bun 1.4 or newer", "Node-compatible environment for TypeScript checks"],
+      "steps": [
+        "Create a branch from main using feat/<slug> or fix/<slug>.",
+        "Make focused changes.",
+        "Run local validation commands.",
+        "Open a pull request against main with a Conventional Commits title."
+      ],
+      "commands": [
+        "bun run typecheck",
+        "bun run lint",
+        "bun run check:pins",
+        "bun run validate:specs"
+      ],
+      "expectedOutcomes": [
+        "TypeScript compilation succeeds.",
+        "Biome reports no errors.",
+        "Pin verification reports zero failures.",
+        "Discovery spec validation reports OK."
+      ],
+      "failureConditions": [
+        "Any validation command exits non-zero.",
+        "Pin drift is detected.",
+        "A required sibling checkout or pin file is missing in strict mode."
+      ],
+      "authoritativeReferences": ["AGENTS.md", "CONTRIBUTING.md", "package.json"],
+      "relatedComponents": ["package", "agents", "contributing"]
+    },
+    {
+      "id": "cross-repository-verification",
+      "purpose": "Verify pinned sibling repositories and integration gates.",
+      "prerequisites": ["Bun 1.4 or newer", "Sibling checkouts available at pinned commits"],
+      "steps": [
+        "Ensure sibling repositories are checked out.",
+        "Run strict pin verification.",
+        "Run all integration gates.",
+        "Report gate results; verify-federation stops at the first failure."
+      ],
+      "commands": ["bun run check:pins --strict", "bun run verify:all", "bun run verify:full"],
+      "expectedOutcomes": [
+        "Pin verification reports zero failures.",
+        "GATE-1, GATE-2, and GATE-3 pass.",
+        "No gate reports a skip signal."
+      ],
+      "failureConditions": [
+        "A pinned SHA does not match a sibling checkout.",
+        "A required sibling checkout or pin file is missing.",
+        "Any integration gate fails or reports a skip."
+      ],
+      "authoritativeReferences": [
+        "compat-spec.json",
+        "scripts/verify-federation.ts",
+        "scripts/check-pins.ts"
+      ],
+      "relatedComponents": ["compat-spec", "verify-federation", "check-pins"]
+    },
+    {
+      "id": "discovery-spec-validation",
+      "purpose": "Validate domain topology and discovery manifests.",
+      "prerequisites": ["Bun 1.4 or newer"],
+      "steps": [
+        "Run the discovery spec validator.",
+        "Inspect any reported schema or semantic errors."
+      ],
+      "commands": ["bun run validate:specs"],
+      "expectedOutcomes": [
+        "compat-spec topology is valid.",
+        "The example manifest validates against its schema.",
+        "The compat-spec digest matches.",
+        "llms.txt exists and references the live gateway."
+      ],
+      "failureConditions": [
+        "Topology is malformed or incomplete.",
+        "The example manifest violates the schema.",
+        "The compat-spec digest is stale.",
+        "llms.txt is missing."
+      ],
+      "authoritativeReferences": [
+        "compat-spec.json",
+        "specs/well-known-agent-federation.schema.json",
+        "specs/examples/gateway.agent-federation.json",
+        "scripts/validate-specs.ts"
+      ],
+      "relatedComponents": ["validate-specs", "agent-federation-schema", "agent-federation-example"]
+    }
+  ]
+}
