@@ -1,0 +1,19 @@
+{
+  "format": "agent-federation-contributor-task",
+  "contractVersion": "0.1.0",
+  "taskId": "BAD-EMPTY-SCOPE",
+  "objective": "Demonstrate empty scope rejection.",
+  "scope": { "allowedPaths": [], "forbiddenPaths": [] },
+  "invariants": [],
+  "permissions": {
+    "declaredOperations": ["read-repository-files"],
+    "enforcementStatement": "Declared operations describe intent only. The execution host, CI, or runtime is responsible for granting and enforcing actual permissions."
+  },
+  "acceptanceCriteria": [
+    { "id": "AC", "description": "Example only.", "verificationMode": "human-reviewed" }
+  ],
+  "verificationPlan": [
+    { "id": "VP", "commandOrCheck": "Review", "expectedOutcome": "Reviewed.", "required": true }
+  ],
+  "constraints": []
+}

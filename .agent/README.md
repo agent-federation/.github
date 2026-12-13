@@ -33,6 +33,9 @@ Run:
 bun run validate:agent-map
 ```
 
+Bounded contribution task specifications are documented in [tasks/README.md](tasks/README.md)
+and validated with `bun run validate:agent-tasks`.
+
 This validates the four JSON documents against their schemas and performs basic semantic checks.
 
 ## Updating

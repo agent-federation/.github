@@ -1,0 +1,51 @@
+{
+  "format": "agent-federation-contributor-task",
+  "contractVersion": "0.1.0",
+  "taskId": "DOCS-ADD-TASK-CONTRACT-EXAMPLE",
+  "objective": "Add a short explanatory paragraph to the task contract documentation.",
+  "scope": {
+    "allowedPaths": [".agent/tasks/README.md"],
+    "forbiddenPaths": [".agent/invariants.json", "compat-spec.json", ".github/workflows/**"]
+  },
+  "invariants": ["INV-COMPAT-SPEC-AUTHORITY", "INV-SKIP-NOT-SUCCESS"],
+  "permissions": {
+    "declaredOperations": [
+      "read-repository-files",
+      "modify-files-in-scope",
+      "execute-verification-commands"
+    ],
+    "enforcementStatement": "Declared operations describe intent only. The execution host, CI, or runtime is responsible for granting and enforcing actual permissions."
+  },
+  "acceptanceCriteria": [
+    {
+      "id": "AC-TEXT",
+      "description": "The documentation explains why a required check cannot count as successful when skipped.",
+      "verificationMode": "machine-checkable",
+      "reference": "bun run validate:agent-tasks"
+    },
+    {
+      "id": "AC-CLARITY",
+      "description": "The added paragraph is accurate and understandable to a contributor.",
+      "verificationMode": "human-reviewed",
+      "reference": "Review the wording in context."
+    }
+  ],
+  "verificationPlan": [
+    {
+      "id": "VP-TASKS",
+      "commandOrCheck": "bun run validate:agent-tasks",
+      "expectedOutcome": "Both valid task examples pass validation.",
+      "required": true
+    },
+    {
+      "id": "VP-REVIEW",
+      "commandOrCheck": "Review documentation wording",
+      "expectedOutcome": "A reviewer confirms clarity and accuracy.",
+      "required": true
+    }
+  ],
+  "constraints": [
+    "Do not change any other file.",
+    "A validator pass is not evidence that the actual contribution stayed within scope."
+  ]
+}

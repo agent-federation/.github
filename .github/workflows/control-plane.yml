@@ -50,6 +50,12 @@ jobs:
       - name: Validate agent knowledge map
         run: bun run validate:agent-map
 
+      - name: Validate agent contributor tasks
+        run: bun run validate:agent-tasks
+
+      - name: Test agent contributor task validator
+        run: bun run test:agent-tasks
+
       - name: Typecheck
         run: bun run typecheck
 
