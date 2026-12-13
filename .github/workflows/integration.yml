@@ -15,11 +15,19 @@ jobs:
     timeout-minutes: 45
     steps:
       - name: Check out control plane
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-        with:
-          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
-          persist-credentials: false
+        run: |
+          set -euo pipefail
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            REPO="${{ github.event.pull_request.head.repo.full_name }}"
+            REF="${{ github.event.pull_request.head.ref }}"
+            SHA="${{ github.event.pull_request.head.sha }}"
+          else
+            REPO="${{ github.repository }}"
+            REF="${GITHUB_REF_NAME}"
+            SHA="${{ github.sha }}"
+          fi
+          git clone --depth=1 --branch "$REF" "https://github.com/$REPO.git" .
+          git checkout "$SHA"
 
       - name: Set up Bun
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
