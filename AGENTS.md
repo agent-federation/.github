@@ -1,0 +1,41 @@
+# AGENTS.md — agent-federation control plane
+
+## Scope
+
+This repository is the organization showcase and workspace control plane for
+`agent-federation`. It owns:
+
+- `profile/README.md` — public organization landing page.
+- `compat-spec.json` — single source of truth for cross-repo pins and integration gates.
+- `scripts/` — cross-repo verification tooling (Bun 1.4+, zero runtime deps).
+- Governance files inherited by org repos lacking their own.
+
+## Repository boundaries
+
+- Do not commit sibling checkouts (`../contract-builder`, `../uia`, etc.) here;
+  they are separate repositories.
+- Cross-repo contract changes **must** update `compat-spec.json` (pins, provides/
+  consumes, or integration gates) in the same change.
+- Never edit generated/locked artifacts in sibling repos from here; open PRs there.
+
+## Worktree + PR workflow
+
+1. Branch from `main`: `feat/<slug>` or `fix/<slug>`.
+2. Make focused changes; keep commits atomic.
+3. Run locally before opening a PR:
+   - `bun run typecheck`
+   - `bun run lint`
+   - `bun run check:pins`
+4. Open a PR against `main` with a Conventional Commits title and `Closes #N`.
+
+## Conventional Commits
+
+Use `type(scope): subject` (e.g. `chore(control-plane): ...`, `feat(gateway): ...`).
+Reference issues with `Closes #N` in the PR body.
+
+## Pin discipline
+
+- `compat-spec.json` pins are authoritative for this control plane.
+- `scripts/check-pins.ts` must exit 0; any drift is a hard failure.
+- Integration gates (`GATE-1`, `GATE-2`, `GATE-3`) are defined in `compat-spec.json`
+  and executed by `scripts/verify-federation.ts`; a skip counts as a failure.

@@ -1,0 +1,112 @@
+{
+  "schema": "agent-federation/compat-spec/0.1",
+  "version": "0.1.0",
+  "description": "Single source of truth for cross-repo pins, contract boundaries, and integration gates across the agent-federation organization.",
+  "repositories": {
+    "contract-builder": {
+      "slug": "agent-federation/contract-builder",
+      "role": "Specification",
+      "checkout": "../contract-builder",
+      "pinnedSha": "feafdfd3b41b7b0c67bf1410fadf3ad38f18ef33",
+      "contractVersion": "0.1.0",
+      "papVersion": "0.1",
+      "provides": ["CORE-000 spec", "PAP v0.1 packer (pack:core000)", "trust policy + gate"],
+      "consumes": []
+    },
+    "uia": {
+      "slug": "agent-federation/uia",
+      "role": "Specification",
+      "checkout": "../uia",
+      "pinnedSha": "ffe2e91c033100c84ecf6414ab180a45b32ed058",
+      "contractVersion": "UIA-CORE-001@0.3.3",
+      "provides": ["UIA-CORE-001 reference implementation", "engine lock for CORE-001 build"],
+      "consumes": ["contract-builder engine (d44f585481bdbfcea9852d45f1b7eacb05baf750)"]
+    },
+    "pap-verifier": {
+      "slug": "agent-federation/pap-verifier",
+      "role": "Offline Assurance",
+      "checkout": "../pap-verifier",
+      "pinnedSha": "main",
+      "contractVersion": "PAP v0.1 Tier B verifier",
+      "provides": ["offline PAP v0.1 verification (pap verify)"],
+      "consumes": ["contract-builder PAP v0.1 packages"]
+    },
+    "contract-builder-independent": {
+      "slug": "agent-federation/contract-builder-independent",
+      "role": "Offline Assurance",
+      "checkout": "../contract-builder-independent",
+      "pinnedSha": "main",
+      "contractVersion": "Phase 2a blind interop harness",
+      "provides": ["blind interop harness (prepare_blind_run / verify_snapshot)"],
+      "consumes": ["contract-builder PAP v0.1 packages", "pap-verifier"]
+    },
+    "trust-aware-agent-gateway": {
+      "slug": "agent-federation/trust-aware-agent-gateway",
+      "role": "Runtime Enforcement",
+      "checkout": "../trust-aware-agent-gateway",
+      "pinnedSha": "main",
+      "contractVersion": "MCP evaluate_delegation / discover_agents, demo.strict@0.1",
+      "provides": [
+        "MCP evaluate_delegation",
+        "MCP discover_agents",
+        "hosted demo (https://gateway.zae.life)"
+      ],
+      "consumes": [
+        "contract-builder (feafdfd3b41b7b0c67bf1410fadf3ad38f18ef33)",
+        "uia (ffe2e91c033100c84ecf6414ab180a45b32ed058)"
+      ]
+    }
+  },
+  "enginePins": {
+    "uia-core-001": {
+      "repository": "agent-federation/contract-builder",
+      "commit": "d44f585481bdbfcea9852d45f1b7eacb05baf750",
+      "version": "0.1.0",
+      "source": "uia/contracts/core-001/engine.lock.json"
+    }
+  },
+  "provides": {
+    "contract-builder": ["CORE-000 spec", "PAP v0.1", "trust policy"],
+    "uia": ["UIA-CORE-001@0.3.3"],
+    "pap-verifier": ["PAP v0.1 Tier B verifier"],
+    "contract-builder-independent": ["Phase 2a blind interop harness"],
+    "trust-aware-agent-gateway": [
+      "MCP evaluate_delegation",
+      "MCP discover_agents",
+      "demo.strict@0.1"
+    ]
+  },
+  "consumes": {
+    "trust-aware-agent-gateway": ["contract-builder", "uia"],
+    "uia": ["contract-builder engine"],
+    "pap-verifier": ["contract-builder PAP v0.1"],
+    "contract-builder-independent": ["contract-builder PAP v0.1", "pap-verifier"]
+  },
+  "integrationGates": [
+    {
+      "id": "GATE-1",
+      "name": "UIA CORE-001 check",
+      "description": "Build and verify the UIA CORE-001 draft against the pinned contract-builder engine.",
+      "repos": ["uia", "contract-builder"],
+      "command": "cd ../uia && bun run core001:check"
+    },
+    {
+      "id": "GATE-2",
+      "name": "CB->PAP pack & verify roundtrip",
+      "description": "Pack a CORE-000 PAP v0.1 package with contract-builder and verify it with pap-verifier.",
+      "repos": ["contract-builder", "pap-verifier"],
+      "command": "cd ../contract-builder && bun run pack:core000 --out /tmp/cb-pap-package && cd ../pap-verifier && bun run pap verify /tmp/cb-pap-package"
+    },
+    {
+      "id": "GATE-3",
+      "name": "Gateway end-to-end demo",
+      "description": "Run the trust-aware-agent-gateway demo against real pinned CB and UIA checkouts.",
+      "repos": ["trust-aware-agent-gateway", "contract-builder", "uia"],
+      "command": "cd ../trust-aware-agent-gateway && GATEWAY_CB_ROOT=$PWD/../contract-builder GATEWAY_UIA_ROOT=$PWD/../uia GATEWAY_ENVIRONMENT=demo bun run demo"
+    }
+  ],
+  "links": {
+    "demo": "https://gateway.zae.life",
+    "mcp": "POST https://zae.life"
+  }
+}
