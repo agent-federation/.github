@@ -1,0 +1,31 @@
+{
+  "format": "agent-federation-contributor-task",
+  "contractVersion": "0.1.0",
+  "taskId": "REPORT-REPOSITORY-STRUCTURE",
+  "objective": "Inspect the control-plane documentation and report the current validation workflow without changing repository files.",
+  "scope": {
+    "allowedPaths": ["AGENTS.md", ".agent/**", ".github/workflows/**", "package.json"],
+    "forbiddenPaths": [".git/**", "**/secrets/**"]
+  },
+  "invariants": ["INV-SELF-ASSERTED-NOT-AUTHORITY"],
+  "permissions": {
+    "declaredOperations": ["read-repository-files"],
+    "enforcementStatement": "Declared operations describe intent only. The execution host, CI, or runtime is responsible for granting and enforcing actual permissions."
+  },
+  "acceptanceCriteria": [
+    {
+      "id": "AC-REPORT",
+      "description": "A report summarizes the current validation workflow with source references.",
+      "verificationMode": "human-reviewed"
+    }
+  ],
+  "verificationPlan": [
+    {
+      "id": "VP-MAP",
+      "commandOrCheck": "bun run validate:agent-map",
+      "expectedOutcome": "Exits successfully.",
+      "required": true
+    }
+  ],
+  "constraints": ["Do not modify source or documentation files; provide the report as task output."]
+}

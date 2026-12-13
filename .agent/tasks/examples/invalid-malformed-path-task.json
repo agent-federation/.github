@@ -1,0 +1,19 @@
+{
+  "format": "agent-federation-contributor-task",
+  "contractVersion": "0.1.0",
+  "taskId": "BAD-PATH",
+  "objective": "Demonstrate traversal rejection.",
+  "scope": { "allowedPaths": ["docs/../private.md"], "forbiddenPaths": [] },
+  "invariants": [],
+  "permissions": {
+    "declaredOperations": ["read-repository-files"],
+    "enforcementStatement": "Declared operations describe intent only. The execution host, CI, or runtime is responsible for granting and enforcing actual permissions."
+  },
+  "acceptanceCriteria": [
+    { "id": "AC", "description": "Example only.", "verificationMode": "human-reviewed" }
+  ],
+  "verificationPlan": [
+    { "id": "VP", "commandOrCheck": "Review", "expectedOutcome": "Reviewed.", "required": true }
+  ],
+  "constraints": []
+}
