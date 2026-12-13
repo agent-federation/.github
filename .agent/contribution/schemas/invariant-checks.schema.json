@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://agent-federation.github.io/schemas/contribution-evidence-0.1.0-invariant-checks.json",
+  "title": "Contribution Evidence Package 0.1.0 - invariant checks",
+  "description": "Contributor-claimed checks against the repository invariant registry.",
+  "type": "object",
+  "required": ["format", "formatVersion", "document", "taskId", "checks", "epistemicBoundary"],
+  "additionalProperties": false,
+  "properties": {
+    "format": { "const": "agent-federation-contribution-evidence" },
+    "formatVersion": { "const": "0.1.0" },
+    "document": { "const": "invariant-checks" },
+    "taskId": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+    },
+    "epistemicBoundary": {
+      "type": "object",
+      "required": ["selfAsserted", "grantsAuthority", "verificationNote"],
+      "additionalProperties": false,
+      "properties": {
+        "selfAsserted": { "const": true },
+        "grantsAuthority": { "const": false },
+        "verificationNote": { "type": "string", "minLength": 1 }
+      }
+    },
+    "checks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["invariantId", "status"],
+        "additionalProperties": false,
+        "properties": {
+          "invariantId": { "type": "string", "minLength": 1 },
+          "status": { "enum": ["pass", "fail", "not-checked", "unknown"] },
+          "method": { "type": "string", "minLength": 1 },
+          "evidence": {
+            "type": "array",
+            "items": { "type": "string", "minLength": 1 }
+          }
+        }
+      }
+    }
+  }
+}

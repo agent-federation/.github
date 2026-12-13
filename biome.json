@@ -6,6 +6,7 @@
       "!**/node_modules",
       "!**/.git",
       "!**/.agents",
+      "!**/.agent/contribution/examples",
       "!**/*.md",
       "!node_modules",
       "!contract-builder",

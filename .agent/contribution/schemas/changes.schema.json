@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://agent-federation.github.io/schemas/contribution-evidence-0.1.0-changes.json",
+  "title": "Contribution Evidence Package 0.1.0 - changes",
+  "description": "Contributor-claimed inventory of changed repository-relative paths.",
+  "type": "object",
+  "required": [
+    "format",
+    "formatVersion",
+    "document",
+    "taskId",
+    "changes",
+    "scopeDeviations",
+    "epistemicBoundary"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "format": { "const": "agent-federation-contribution-evidence" },
+    "formatVersion": { "const": "0.1.0" },
+    "document": { "const": "changes" },
+    "taskId": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+    },
+    "epistemicBoundary": {
+      "type": "object",
+      "required": ["selfAsserted", "grantsAuthority", "verificationNote"],
+      "additionalProperties": false,
+      "properties": {
+        "selfAsserted": { "const": true },
+        "grantsAuthority": { "const": false },
+        "verificationNote": { "type": "string", "minLength": 1 }
+      }
+    },
+    "changes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["path", "operation"],
+        "additionalProperties": false,
+        "properties": {
+          "path": { "type": "string", "minLength": 1 },
+          "operation": { "enum": ["added", "modified", "deleted", "renamed"] },
+          "previousPath": { "type": "string", "minLength": 1 },
+          "description": { "type": "string", "minLength": 1 },
+          "evidence": {
+            "type": "array",
+            "items": { "type": "string", "minLength": 1 }
+          }
+        }
+      }
+    },
+    "scopeDeviations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["path", "description"],
+        "additionalProperties": false,
+        "properties": {
+          "path": { "type": "string", "minLength": 1 },
+          "description": { "type": "string", "minLength": 1 },
+          "reason": { "type": "string", "minLength": 1 },
+          "evidence": {
+            "type": "array",
+            "items": { "type": "string", "minLength": 1 }
+          }
+        }
+      }
+    }
+  }
+}

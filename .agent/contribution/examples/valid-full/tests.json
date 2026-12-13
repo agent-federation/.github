@@ -1,0 +1,54 @@
+{
+  "document": "tests",
+  "epistemicBoundary": {
+    "grantsAuthority": false,
+    "selfAsserted": true,
+    "verificationNote": "Contributor claims only; this package is not independent verification, trust, or approval."
+  },
+  "format": "agent-federation-contribution-evidence",
+  "formatVersion": "0.1.0",
+  "results": [
+    {
+      "acceptanceCriterionIds": [
+        "AC-TEXT"
+      ],
+      "commandOrCheck": "bun run validate:agent-tasks",
+      "environment": {
+        "platform": "linux",
+        "runtime": "bun 1.4.2"
+      },
+      "evidence": [
+        "repo:.agent/tasks/task.schema.json"
+      ],
+      "exitCode": 0,
+      "finishedAt": "2026-12-13T18:10:03Z",
+      "id": "RESULT-VP-TASKS",
+      "required": true,
+      "startedAt": "2026-12-13T18:10:00Z",
+      "status": "passed",
+      "stdout": "validate-agent-tasks: OK",
+      "verificationItemId": "VP-TASKS"
+    },
+    {
+      "acceptanceCriterionIds": [
+        "AC-CLARITY"
+      ],
+      "commandOrCheck": "Human review of documentation wording",
+      "finishedAt": "2026-12-13T18:11:30Z",
+      "id": "RESULT-VP-REVIEW",
+      "note": "A reviewer confirmed that the added paragraph is clear and accurate in context.",
+      "required": true,
+      "startedAt": "2026-12-13T18:11:00Z",
+      "status": "passed",
+      "verificationItemId": "VP-REVIEW"
+    }
+  ],
+  "summary": {
+    "failed": 0,
+    "notRun": 0,
+    "passed": 2,
+    "requiredChecksPassed": true,
+    "skipped": 0
+  },
+  "taskId": "DOCS-ADD-TASK-CONTRACT-EXAMPLE"
+}
