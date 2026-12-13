@@ -112,7 +112,7 @@
   ],
   "links": {
     "demo": "https://gateway.zae.life",
-    "mcp": "POST https://zae.life"
+    "mcp": "POST https://gateway.zae.life/mcp"
   },
   "topology": {
     "rootWitness": {
@@ -126,12 +126,7 @@
         "origin": "https://gateway.zae.life",
         "status": "live",
         "repo": "agent-federation/trust-aware-agent-gateway",
-        "endpoints": [
-          "/mcp",
-          "/.well-known/agent-card.json",
-          "/.well-known/agent-federation.json",
-          "/healthz"
-        ]
+        "endpoints": ["/mcp", "/.well-known/agent-card.json", "/healthz"]
       },
       {
         "id": "node:verify",
