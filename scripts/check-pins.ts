@@ -58,6 +58,27 @@ function main(): void {
     process.exit(1);
   }
 
+  // Validate the engine pin before any file or checkout checks.
+  const enginePins = spec.enginePins as unknown;
+  const enginePin =
+    enginePins && typeof enginePins === "object"
+      ? (enginePins as Record<string, unknown>)["uia-core-001"]
+      : undefined;
+  const engineCommit =
+    enginePin && typeof enginePin === "object"
+      ? (enginePin as Record<string, unknown>).commit
+      : undefined;
+  if (typeof engineCommit !== "string" || engineCommit.length === 0) {
+    console.error('compat-spec.json: enginePins["uia-core-001"].commit is missing or empty');
+    process.exit(1);
+  }
+  if (!isSha(engineCommit)) {
+    console.error(
+      `compat-spec.json: enginePins["uia-core-001"].commit is not a 40-hex SHA (${engineCommit})`,
+    );
+    process.exit(1);
+  }
+
   const errors: string[] = [];
   let checked = 0;
   let skipped = 0;

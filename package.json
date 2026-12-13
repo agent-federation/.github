@@ -15,7 +15,8 @@
     "format:check": "biome format .",
     "check:pins": "bun scripts/check-pins.ts",
     "verify:all": "bun scripts/verify-federation.ts",
-    "verify:federation": "bun scripts/verify-federation.ts"
+    "verify:federation": "bun scripts/verify-federation.ts",
+    "verify:full": "bun run check:pins --strict && bun run verify:all"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.6",

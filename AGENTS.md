@@ -39,3 +39,5 @@ Reference issues with `Closes #N` in the PR body.
 - `scripts/check-pins.ts` must exit 0; any drift is a hard failure.
 - Integration gates (`GATE-1`, `GATE-2`, `GATE-3`) are defined in `compat-spec.json`
   and executed by `scripts/verify-federation.ts`; a skip counts as a failure.
+- `verify:all` runs only the integration gates and assumes strict pin verification
+  has already passed. Use `verify:full` for the complete cycle (strict pins + gates).
