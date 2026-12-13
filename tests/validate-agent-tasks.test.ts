@@ -115,6 +115,12 @@ test("unknown invariant, duplicate local IDs, and missing criteria are rejected"
   const duplicateCheck = structuredClone(base);
   duplicateCheck.verificationPlan.push({ ...duplicateCheck.verificationPlan[0] });
   expect(taskErrors(duplicateCheck).join(" ")).toContain("duplicate verification item id");
+  const duplicateInvariant = structuredClone(base);
+  duplicateInvariant.invariants = ["INV-COMPAT-SPEC-AUTHORITY", "INV-COMPAT-SPEC-AUTHORITY"];
+  expect(taskErrors(duplicateInvariant).join(" ")).toContain("duplicate invariant ID");
+  const uniqueInvariants = structuredClone(base);
+  uniqueInvariants.invariants = ["INV-COMPAT-SPEC-AUTHORITY", "INV-SKIP-NOT-SUCCESS"];
+  expect(taskErrors(uniqueInvariants)).toEqual([]);
   const empty = structuredClone(base);
   empty.acceptanceCriteria = [];
   expect(taskErrors(empty).join(" ")).toContain("at least one acceptance criterion is required");
@@ -148,6 +154,7 @@ test("all invalid examples demonstrate a validator rejection", () => {
     "invalid-malformed-path-task.json",
     "invalid-unsupported-pattern-task.json",
     "invalid-missing-acceptance-task.json",
+    "invalid-duplicate-invariant-task.json",
   ];
   for (const name of names) {
     const task = JSON.parse(readFileSync(resolve(root, `.agent/tasks/examples/${name}`), "utf8"));
