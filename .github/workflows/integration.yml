@@ -1,0 +1,61 @@
+name: integration
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  federation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out control plane
+        env:
+          CHECKOUT_REPO: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+          CHECKOUT_REF: ${{ github.event.pull_request.head.ref || github.ref_name }}
+          CHECKOUT_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          if ! [[ "$CHECKOUT_SHA" =~ ^[0-9a-f]{40}([0-9a-f]{24})?$ ]]; then
+            echo "::error::CHECKOUT_SHA must be a 40-character hexadecimal SHA"
+            exit 1
+          fi
+          git clone --depth=1 --branch "$CHECKOUT_REF" "https://github.com/$CHECKOUT_REPO.git" .
+          git checkout "$CHECKOUT_SHA"
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: "1.4.2"
+
+      - name: Install control-plane dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Check out pinned sibling repositories
+        run: |
+          set -euo pipefail
+          for repo in contract-builder uia pap-verifier contract-builder-independent trust-aware-agent-gateway; do
+            sha="$(bun -e "const s = await Bun.file('compat-spec.json').json(); console.log(s.repositories['$repo'].pinnedSha);")"
+            git clone "https://github.com/agent-federation/$repo.git" "$repo"
+            git -C "$repo" checkout "$sha"
+          done
+
+      - name: Install sibling dependencies
+        run: |
+          set -euo pipefail
+          for repo in contract-builder uia pap-verifier trust-aware-agent-gateway; do
+            if [ -f "$repo/package.json" ]; then
+              (cd "$repo" && bun install)
+            fi
+          done
+
+      - name: Strict pin verification
+        run: bun run check:pins --strict
+
+      - name: Cross-repo integration gates
+        run: bun run verify:all
