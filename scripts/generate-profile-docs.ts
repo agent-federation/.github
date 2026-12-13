@@ -42,10 +42,20 @@ function validateSlug(slug: string, repo: string): void {
   if (!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(slug)) {
     throw new Error(`repository ${repo}: malformed slug '${slug}'`);
   }
+  const [owner, name] = slug.split("/");
+  if (owner === "." || owner === ".." || name === "." || name === "..") {
+    throw new Error(`repository ${repo}: malformed slug '${slug}'`);
+  }
 }
 
 function escapeCell(value: string): string {
-  return value.replace(/\|/g, "\\|").replace(/\r?\n/g, " ").replace(/\t/g, " ");
+  return value
+    .replace(/\\/g, "\\\\")
+    .replace(/\|/g, "\\|")
+    .replace(/\r\n/g, " ")
+    .replace(/\r/g, " ")
+    .replace(/\n/g, " ")
+    .replace(/\t/g, " ");
 }
 
 function repositoryRows(
@@ -67,9 +77,12 @@ function repositoryRows(
     throw new Error("missing or malformed 'repositories'");
   }
 
+  const seen = new Set<string>();
   const rows = entries.map(({ key, record }) => {
     const slug = requireString(record.slug, "slug", key);
     validateSlug(slug, key);
+    if (seen.has(slug)) throw new Error(`duplicate repository slug '${slug}'`);
+    seen.add(slug);
     const role = requireString(record.role, "role", key);
     const provides = requireStringArray(record.provides, "provides", key);
     const consumes = requireStringArray(record.consumes, "consumes", key);
