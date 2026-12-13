@@ -18,6 +18,8 @@
     "validate:agent-map": "bun scripts/validate-agent-map.ts",
     "validate:agent-tasks": "bun scripts/validate-agent-tasks.ts",
     "test:agent-tasks": "bun test tests/validate-agent-tasks.test.ts",
+    "validate:contribution": "bun scripts/validate-contribution-evidence.ts",
+    "test:contribution": "bun test tests/validate-contribution-evidence.test.ts",
     "verify:all": "bun scripts/verify-federation.ts",
     "verify:federation": "bun scripts/verify-federation.ts",
     "verify:full": "bun run check:pins --strict && bun run verify:all",
