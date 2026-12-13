@@ -1,0 +1,35 @@
+# agent-federation
+
+> Identity ≠ authority. Provenance ≠ proof. PASS ≠ truth.
+
+## Live node
+- Gateway: https://gateway.zae.life
+  - MCP: https://gateway.zae.life/mcp
+  - Agent card: https://gateway.zae.life/.well-known/agent-card.json
+  - Health: https://gateway.zae.life/healthz
+
+## Planned surfaces
+- Federation manifest (to be served): https://gateway.zae.life/.well-known/agent-federation.json
+- llms.txt mirror (to be served): https://gateway.zae.life/llms.txt
+
+## Planned nodes
+- Verify: https://zae.life (stateless offline PAP v0.1 verification sandbox)
+- Registry: https://zae.life (compat-spec, task contracts, assessor public keys)
+- Spec: https://zae.life (CORE-000, UIA-CORE-001, PAP RFC, /llms.txt)
+
+## Root witness
+- https://zae.life (observer-map, telemetry-only; not an authority)
+
+## Core repositories
+- contract-builder: https://github.com/agent-federation/contract-builder
+- uia: https://github.com/agent-federation/uia
+- pap-verifier: https://github.com/agent-federation/pap-verifier
+- contract-builder-independent: https://github.com/agent-federation/contract-builder-independent
+- trust-aware-agent-gateway: https://github.com/agent-federation/trust-aware-agent-gateway
+
+## Agent calling rules
+- On `rejected`: request `explain_conformance: true`.
+- On `needs_review`: escalate to a human.
+- Discovery metadata is self-asserted and never grants authority.
+- Verify offline with PAP v0.1 before trusting any claim.
+EOF
