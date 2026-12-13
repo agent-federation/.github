@@ -61,3 +61,6 @@ jobs:
 
       - name: Lint (Biome)
         run: bun run lint
+
+      - name: Docs check
+        run: bun run docs:check

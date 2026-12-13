@@ -52,13 +52,15 @@ flowchart LR
 
 ## Repository index
 
-| Repository | Role | Status | Link |
+<!-- BEGIN GENERATED REPOSITORY INDEX -->
+| Repository | Role | Provides | Consumes |
 |---|---|---|---|
-| [contract-builder](https://github.com/agent-federation/contract-builder) | Specification — CORE-000 spec, PAP v0.1 packer, trust policy | Active | — |
-| [uia](https://github.com/agent-federation/uia) | Specification — UIA-CORE-001@0.3.3 reference implementation | Active | — |
-| [pap-verifier](https://github.com/agent-federation/pap-verifier) | Offline Assurance — Tier B PAP v0.1 verifier | Active | — |
-| [contract-builder-independent](https://github.com/agent-federation/contract-builder-independent) | Offline Assurance — Phase 2a blind interop harness | Active | — |
-| [trust-aware-agent-gateway](https://github.com/agent-federation/trust-aware-agent-gateway) | Runtime Enforcement — MCP `evaluate_delegation` / `discover_agents`, `demo.strict@0.1` | Live | [Demo](https://gateway.zae.life) |
+| [contract-builder](https://github.com/agent-federation/contract-builder) | Specification | CORE-000 spec, PAP v0.1 packer (pack:core000), trust policy + gate |  |
+| [contract-builder-independent](https://github.com/agent-federation/contract-builder-independent) | Offline Assurance | blind interop harness (prepare_blind_run / verify_snapshot) | contract-builder PAP v0.1 packages, pap-verifier |
+| [pap-verifier](https://github.com/agent-federation/pap-verifier) | Offline Assurance | offline PAP v0.1 verification (pap verify) | contract-builder PAP v0.1 packages |
+| [trust-aware-agent-gateway](https://github.com/agent-federation/trust-aware-agent-gateway) | Runtime Enforcement | MCP evaluate_delegation, MCP discover_agents, hosted demo (https://gateway.zae.life) | contract-builder (feafdfd3b41b7b0c67bf1410fadf3ad38f18ef33), uia (ffe2e91c033100c84ecf6414ab180a45b32ed058) |
+| [uia](https://github.com/agent-federation/uia) | Specification | UIA-CORE-001 reference implementation, engine lock for CORE-001 build | contract-builder engine (d44f585481bdbfcea9852d45f1b7eacb05baf750) |
+<!-- END GENERATED REPOSITORY INDEX -->
 
 ## Live demo
 
