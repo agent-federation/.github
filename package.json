@@ -20,7 +20,9 @@
     "test:agent-tasks": "bun test tests/validate-agent-tasks.test.ts",
     "verify:all": "bun scripts/verify-federation.ts",
     "verify:federation": "bun scripts/verify-federation.ts",
-    "verify:full": "bun run check:pins --strict && bun run verify:all"
+    "verify:full": "bun run check:pins --strict && bun run verify:all",
+    "docs:generate": "bun scripts/generate-profile-docs.ts",
+    "docs:check": "bun scripts/generate-profile-docs.ts --check"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.6",
