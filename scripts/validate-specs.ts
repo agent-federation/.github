@@ -91,6 +91,29 @@ function validateJsonSchema(schema: unknown, data: unknown, path = "$"): string[
     return errors;
   }
 
+  const supportedKeywords = new Set([
+    "$schema",
+    "$id",
+    "title",
+    "type",
+    "required",
+    "additionalProperties",
+    "properties",
+    "const",
+    "enum",
+    "minLength",
+    "pattern",
+    "format",
+    "items",
+    "minItems",
+  ]);
+  for (const key of Object.keys(schema)) {
+    if (!supportedKeywords.has(key)) {
+      errors.push(`${path}: unsupported JSON Schema keyword ${key}`);
+    }
+  }
+  if (errors.length > 0) return errors;
+
   if (schema.$schema !== undefined && typeof schema.$schema !== "string") {
     errors.push(`${path}: $schema must be a string`);
   }

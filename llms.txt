@@ -6,9 +6,11 @@
 - Gateway: https://gateway.zae.life
   - MCP: https://gateway.zae.life/mcp
   - Agent card: https://gateway.zae.life/.well-known/agent-card.json
-  - Federation manifest: https://gateway.zae.life/.well-known/agent-federation.json
   - Health: https://gateway.zae.life/healthz
-  - llms.txt: https://gateway.zae.life/llms.txt
+
+## Planned surfaces
+- Federation manifest (to be served): https://gateway.zae.life/.well-known/agent-federation.json
+- llms.txt mirror (to be served): https://gateway.zae.life/llms.txt
 
 ## Planned nodes
 - Verify: https://zae.life (stateless offline PAP v0.1 verification sandbox)
