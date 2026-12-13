@@ -12,7 +12,7 @@ Declared permissions are descriptive data only. The execution host, CI, or runti
 
 Paths and patterns are repository-relative POSIX-style strings. Each must be non-empty, use `/`, not begin with `/`, contain no backslash or NUL, contain no `.` or `..` segment, have no drive prefix or URI scheme, and contain no empty segment. Malformed input is rejected rather than normalized.
 
-The supported glob syntax is deliberately limited: `*` matches zero or more characters within one segment; `?` matches exactly one character within one segment; and `**` matches zero or more complete path segments. `**` is valid only as an entire segment. Braces, extglob, negation, and other unsupported wildcard forms are rejected, not treated literally. Matching covers the entire normalized repository-relative path.
+The supported glob syntax is deliberately limited: `*` matches zero or more Unicode code points within one segment; `?` matches exactly one Unicode code point within one segment; and `**` matches zero or more complete path segments. These wildcards also match line terminators within a segment. `**` is valid only as an entire segment. Braces, extglob, negation, and other unsupported wildcard forms are rejected, not treated literally. Matching covers the entire normalized repository-relative path.
 
 Forbidden patterns always take precedence. A path is permitted only when it matches at least one allowed pattern and no forbidden pattern. A path matching both is forbidden; matching neither means it is outside scope. Invalid paths, unsupported patterns, and an empty allowed scope fail closed. These rules give consumers deterministic interpretation; they do not prevent a contributor from changing files.
 

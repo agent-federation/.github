@@ -38,11 +38,11 @@ export function validateGlob(pattern: string): string | undefined {
 function segmentMatches(pattern: string, value: string): boolean {
   let regex = "^";
   for (const char of pattern) {
-    if (char === "*") regex += ".*";
-    else if (char === "?") regex += ".";
+    if (char === "*") regex += "[\\s\\S]*";
+    else if (char === "?") regex += "[\\s\\S]";
     else regex += char.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   }
-  return new RegExp(`${regex}$`).test(value);
+  return new RegExp(`${regex}(?![\\s\\S])`, "u").test(value);
 }
 
 function globMatches(pattern: string, value: string): boolean {

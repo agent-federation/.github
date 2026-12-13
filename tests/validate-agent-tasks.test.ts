@@ -67,6 +67,18 @@ test("double star crosses segments and question mark matches one character", () 
   );
 });
 
+test("wildcards match Unicode code points and line terminators within a segment", () => {
+  expect(matchesScopePath("docs/😀.md", { allowedPaths: ["docs/?.md"], forbiddenPaths: [] })).toBe(
+    true,
+  );
+  expect(matchesScopePath("docs/\n.md", { allowedPaths: ["docs/?.md"], forbiddenPaths: [] })).toBe(
+    true,
+  );
+  expect(
+    matchesScopePath("docs/a\nb.md", { allowedPaths: ["docs/*.md"], forbiddenPaths: [] }),
+  ).toBe(true);
+});
+
 test("rejects malformed double star, braces, and negation", () => {
   for (const pattern of ["src/a**", "src/{a,b}", "!src/**"])
     expect(validateGlob(pattern)).toBeTruthy();
