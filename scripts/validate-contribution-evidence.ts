@@ -368,20 +368,34 @@ function civilFromDays(days: number): { year: number; month: number; day: number
  *
  * `referenceSecond` is the POSIX second at which the represented second
  * begins. For a leap second it is the second of the preceding UTC 23:59:59,
- * with `leapPhase` 1; for an ordinary second `leapPhase` is 0. This keeps
+ * with `leapPhase` 1; for an ordinary second `leapPhase` is 0. `fraction` is a
+ * normalized decimal digit string (trailing zeroes removed, empty for zero) so
+ * arbitrary fractional precision is preserved exactly. This keeps
  * 23:59:59 < 23:59:60 < the following midnight without an epsilon.
  */
 export interface Rfc3339Timestamp {
   referenceSecond: number;
   leapPhase: 0 | 1;
-  fraction: number;
+  fraction: string;
+}
+
+function normalizeFraction(digits: string): string {
+  return digits.replace(/0+$/, "");
+}
+
+function compareFractions(a: string, b: string): number {
+  const length = Math.max(a.length, b.length);
+  const left = a.padEnd(length, "0");
+  const right = b.padEnd(length, "0");
+  if (left === right) return 0;
+  return left < right ? -1 : 1;
 }
 
 /** Total order over parsed RFC 3339 timestamps, including leap seconds. */
 export function compareRfc3339Timestamps(a: Rfc3339Timestamp, b: Rfc3339Timestamp): number {
   if (a.referenceSecond !== b.referenceSecond) return a.referenceSecond - b.referenceSecond;
   if (a.leapPhase !== b.leapPhase) return a.leapPhase - b.leapPhase;
-  return a.fraction - b.fraction;
+  return compareFractions(a.fraction, b.fraction);
 }
 
 /**
@@ -402,7 +416,7 @@ export function parseRfc3339Timestamp(value: string): Rfc3339Timestamp | undefin
   const hour = Number(match[4]);
   const minute = Number(match[5]);
   const second = Number(match[6]);
-  const fraction = match[7] ? Number(`0${match[7]}`) : 0;
+  const fraction = match[7] ? normalizeFraction(match[7].slice(1)) : "";
   const offset = match[8]!;
 
   if (month < 1 || month > 12) return undefined;

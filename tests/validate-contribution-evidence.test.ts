@@ -235,7 +235,7 @@ test("timestamps require real RFC 3339 calendar and clock components", () => {
   expect(parse("1970-01-01T00:00:00Z")).toEqual({
     referenceSecond: 0,
     leapPhase: 0,
-    fraction: 0,
+    fraction: "",
   });
   expect(compare("2026-12-13T22:00:00+03:00", "2026-12-13T19:00:00Z")).toBe(0);
 
@@ -246,6 +246,39 @@ test("timestamps require real RFC 3339 calendar and clock components", () => {
   expect(compare("2026-12-31T23:59:60.5Z", "2027-01-01T00:00:00Z")).toBeLessThan(0);
   expect(compare("2026-12-31T23:59:60Z", "2027-01-01T00:59:60+01:00")).toBe(0);
   expect(compare("2026-12-31T23:59:60.25Z", "2027-01-01T00:59:60.25+01:00")).toBe(0);
+
+  const longFractionA = "2026-01-01T00:00:00.1234567890123456789012345678901Z";
+  const longFractionB = "2026-01-01T00:00:00.1234567890123456789012345678902Z";
+  expect(compare(longFractionA, longFractionB)).toBeLessThan(0);
+  expect(parse(longFractionA).fraction).toBe("1234567890123456789012345678901");
+  expect(compare("2026-01-01T00:00:00.5Z", "2026-01-01T00:00:00.50Z")).toBe(0);
+  expect(compare("2026-01-01T00:00:00.1200Z", "2026-01-01T00:00:00.12Z")).toBe(0);
+  expect(parse("2026-01-01T00:00:00.1200Z").fraction).toBe("12");
+  expect(compare("2026-01-01T00:00:00.05Z", "2026-01-01T00:00:00.5Z")).toBeLessThan(0);
+  expect(
+    compare(
+      "2026-12-31T23:59:59.9999999999999999999999Z",
+      "2026-12-31T23:59:60.0000000000000000000001Z",
+    ),
+  ).toBeLessThan(0);
+  expect(
+    compare(
+      "2026-12-31T23:59:60.0000000000000000000001Z",
+      "2027-01-01T00:00:00.0000000000000000000001Z",
+    ),
+  ).toBeLessThan(0);
+  expect(
+    compare(
+      "2026-12-31T23:59:60.12345678901234567890Z",
+      "2027-01-01T00:59:60.12345678901234567890+01:00",
+    ),
+  ).toBe(0);
+  expect(
+    compare(
+      "2026-12-31T23:59:60.12345678901234567890Z",
+      "2026-12-31T23:59:60.12345678901234567891Z",
+    ),
+  ).toBeLessThan(0);
 });
 
 test("a leap-second finishedAt cannot pass a later startedAt", () => {
