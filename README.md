@@ -21,6 +21,7 @@ bun run verify:full   # strict pins + GATE-1/GATE-2/GATE-3
 - `compat-spec.json` — single source of truth for pins, contract boundaries, and integration gates.
 - `scripts/check-pins.ts` — detects pin drift across sibling checkouts.
 - `scripts/verify-federation.ts` — runs the cross-repo integration gates.
+- `.agent/contribution/README.md` — Contribution Evidence Package format (claims, checks, provenance, limitations).
 - `AGENTS.md`, `CONTRIBUTING.md`, `SECURITY.md` — org-wide governance defaults.
 - `.github/workflows/` — static validation and integration workflows.
 

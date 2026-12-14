@@ -1,0 +1,19 @@
+{
+  "document": "tests",
+  "epistemicBoundary": {
+    "grantsAuthority": false,
+    "selfAsserted": true,
+    "verificationNote": "Contributor claims only; this package is not independent verification, trust, or approval."
+  },
+  "format": "agent-federation-contribution-evidence",
+  "formatVersion": "0.1.0",
+  "results": [],
+  "summary": {
+    "failed": 0,
+    "notRun": 0,
+    "passed": 0,
+    "requiredChecksPassed": false,
+    "skipped": 0
+  },
+  "taskId": "REPORT-REPOSITORY-STRUCTURE"
+}

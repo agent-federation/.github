@@ -1,0 +1,39 @@
+{
+  "changes": [
+    {
+      "description": "Document the hand-off from Task Contract to Contribution Evidence Package.",
+      "evidence": [
+        "repo:.agent/tasks/README.md"
+      ],
+      "operation": "modified",
+      "path": ".agent/tasks/README.md"
+    },
+    {
+      "description": "Add the Contribution Evidence Package format specification.",
+      "evidence": [
+        "repo:.agent/contribution/README.md"
+      ],
+      "operation": "added",
+      "path": ".agent/contribution/README.md"
+    }
+  ],
+  "document": "changes",
+  "epistemicBoundary": {
+    "grantsAuthority": false,
+    "selfAsserted": true,
+    "verificationNote": "Contributor claims only; this package is not independent verification, trust, or approval."
+  },
+  "format": "agent-federation-contribution-evidence",
+  "formatVersion": "0.1.0",
+  "scopeDeviations": [
+    {
+      "description": "The contribution evidence specification is outside the task's declared path scope.",
+      "evidence": [
+        "repo:.agent/contribution/README.md"
+      ],
+      "path": ".agent/contribution/README.md",
+      "reason": "The format documents how task results are packaged."
+    }
+  ],
+  "taskId": "DOCS-ADD-TASK-CONTRACT-EXAMPLE"
+}

@@ -1,0 +1,20 @@
+{
+  "document": "limitations",
+  "epistemicBoundary": {
+    "grantsAuthority": false,
+    "selfAsserted": true,
+    "verificationNote": "Contributor claims only; this package is not independent verification, trust, or approval."
+  },
+  "format": "agent-federation-contribution-evidence",
+  "formatVersion": "0.1.0",
+  "limitations": [
+    {
+      "description": "One changed path is outside the declared task scope and is disclosed in changes.json.",
+      "id": "LIM-SCOPE",
+      "kind": "scope-deviation",
+      "reference": ".agent/contribution/README.md",
+      "status": "open"
+    }
+  ],
+  "taskId": "DOCS-ADD-TASK-CONTRACT-EXAMPLE"
+}

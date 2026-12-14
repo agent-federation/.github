@@ -1,0 +1,29 @@
+{
+  "checks": [
+    {
+      "evidence": [
+        "repo:scripts/check-pins.ts"
+      ],
+      "invariantId": "INV-COMPAT-SPEC-AUTHORITY",
+      "method": "Ran bun run check:pins --strict.",
+      "status": "pass"
+    },
+    {
+      "evidence": [
+        "repo:scripts/verify-federation.ts"
+      ],
+      "invariantId": "INV-SKIP-NOT-SUCCESS",
+      "method": "Ran bun run verify:all and inspected the exit status.",
+      "status": "pass"
+    }
+  ],
+  "document": "invariant-checks",
+  "epistemicBoundary": {
+    "grantsAuthority": false,
+    "selfAsserted": true,
+    "verificationNote": "Contributor claims only; this package is not independent verification, trust, or approval."
+  },
+  "format": "agent-federation-contribution-evidence",
+  "formatVersion": "0.1.0",
+  "taskId": "DOCS-ADD-TASK-CONTRACT-EXAMPLE"
+}

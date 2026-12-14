@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://agent-federation.github.io/schemas/contribution-evidence-0.1.0-limitations.json",
+  "title": "Contribution Evidence Package 0.1.0 - limitations",
+  "description": "Explicit disclosure of what is skipped, incomplete, deviating, risky, unavailable, or unknown.",
+  "type": "object",
+  "required": ["format", "formatVersion", "document", "taskId", "limitations", "epistemicBoundary"],
+  "additionalProperties": false,
+  "properties": {
+    "format": { "const": "agent-federation-contribution-evidence" },
+    "formatVersion": { "const": "0.1.0" },
+    "document": { "const": "limitations" },
+    "taskId": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+    },
+    "epistemicBoundary": {
+      "type": "object",
+      "required": ["selfAsserted", "grantsAuthority", "verificationNote"],
+      "additionalProperties": false,
+      "properties": {
+        "selfAsserted": { "const": true },
+        "grantsAuthority": { "const": false },
+        "verificationNote": { "type": "string", "minLength": 1 }
+      }
+    },
+    "limitations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "kind", "description"],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+          },
+          "kind": {
+            "enum": [
+              "skipped-check",
+              "not-run-check",
+              "failed-check",
+              "incomplete-acceptance-criterion",
+              "scope-deviation",
+              "invariant-fail",
+              "invariant-not-checked",
+              "invariant-unknown",
+              "known-risk",
+              "unresolved-issue",
+              "unavailable-evidence",
+              "unknown-claim"
+            ]
+          },
+          "description": { "type": "string", "minLength": 1 },
+          "reference": { "type": "string", "minLength": 1 },
+          "status": { "enum": ["open", "resolved"] },
+          "evidence": {
+            "type": "array",
+            "items": { "type": "string", "minLength": 1 }
+          }
+        }
+      }
+    }
+  }
+}

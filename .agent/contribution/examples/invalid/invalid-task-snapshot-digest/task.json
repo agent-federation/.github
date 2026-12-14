@@ -1,0 +1,20 @@
+{
+  "contractVersion": "0.1.0",
+  "document": "task",
+  "epistemicBoundary": {
+    "grantsAuthority": false,
+    "selfAsserted": true,
+    "verificationNote": "Contributor claims only; this package is not independent verification, trust, or approval."
+  },
+  "format": "agent-federation-contribution-evidence",
+  "formatVersion": "0.1.0",
+  "taskContract": {
+    "digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+    "source": "{\n  \"format\": \"agent-federation-contributor-task\",\n  \"contractVersion\": \"0.1.0\",\n  \"taskId\": \"REPORT-REPOSITORY-STRUCTURE\",\n  \"objective\": \"Inspect the control-plane documentation and report the current validation workflow without changing repository files.\",\n  \"scope\": {\n    \"allowedPaths\": [\"AGENTS.md\", \".agent/**\", \".github/workflows/**\", \"package.json\"],\n    \"forbiddenPaths\": [\".git/**\", \"**/secrets/**\"]\n  },\n  \"invariants\": [\"INV-SELF-ASSERTED-NOT-AUTHORITY\"],\n  \"permissions\": {\n    \"declaredOperations\": [\"read-repository-files\"],\n    \"enforcementStatement\": \"Declared operations describe intent only. The execution host, CI, or runtime is responsible for granting and enforcing actual permissions.\"\n  },\n  \"acceptanceCriteria\": [\n    {\n      \"id\": \"AC-REPORT\",\n      \"description\": \"A report summarizes the current validation workflow with source references.\",\n      \"verificationMode\": \"human-reviewed\"\n    }\n  ],\n  \"verificationPlan\": [\n    {\n      \"id\": \"VP-MAP\",\n      \"commandOrCheck\": \"bun run validate:agent-map\",\n      \"expectedOutcome\": \"Exits successfully.\",\n      \"required\": true\n    }\n  ],\n  \"constraints\": [\"Do not modify source or documentation files; provide the report as task output.\"]\n}\n",
+    "validation": {
+      "diagnostics": [],
+      "result": "valid"
+    }
+  },
+  "taskId": "REPORT-REPOSITORY-STRUCTURE"
+}

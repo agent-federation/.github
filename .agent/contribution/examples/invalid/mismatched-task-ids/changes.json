@@ -1,0 +1,13 @@
+{
+  "changes": [],
+  "document": "changes",
+  "epistemicBoundary": {
+    "grantsAuthority": false,
+    "selfAsserted": true,
+    "verificationNote": "Contributor claims only; this package is not independent verification, trust, or approval."
+  },
+  "format": "agent-federation-contribution-evidence",
+  "formatVersion": "0.1.0",
+  "scopeDeviations": [],
+  "taskId": "OTHER-TASK-ID"
+}

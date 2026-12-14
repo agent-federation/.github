@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://agent-federation.github.io/schemas/contribution-evidence-0.1.0-task.json",
+  "title": "Contribution Evidence Package 0.1.0 - task",
+  "description": "Task binding document. It records a Task Contract snapshot as a contributor claim.",
+  "type": "object",
+  "required": [
+    "format",
+    "formatVersion",
+    "document",
+    "taskId",
+    "contractVersion",
+    "taskContract",
+    "epistemicBoundary"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "format": { "const": "agent-federation-contribution-evidence" },
+    "formatVersion": { "const": "0.1.0" },
+    "document": { "const": "task" },
+    "taskId": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+    },
+    "contractVersion": { "type": "string", "minLength": 1 },
+    "epistemicBoundary": {
+      "type": "object",
+      "required": ["selfAsserted", "grantsAuthority", "verificationNote"],
+      "additionalProperties": false,
+      "properties": {
+        "selfAsserted": { "const": true },
+        "grantsAuthority": { "const": false },
+        "verificationNote": { "type": "string", "minLength": 1 }
+      }
+    },
+    "taskContract": {
+      "type": "object",
+      "required": ["source", "digest", "validation"],
+      "additionalProperties": false,
+      "properties": {
+        "source": { "type": "string", "minLength": 1 },
+        "digest": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" },
+        "validation": {
+          "type": "object",
+          "required": ["result", "diagnostics"],
+          "additionalProperties": false,
+          "properties": {
+            "result": { "enum": ["valid", "invalid"] },
+            "diagnostics": {
+              "type": "array",
+              "items": { "type": "string", "minLength": 1 }
+            }
+          }
+        },
+        "alternativeProcess": {
+          "type": "object",
+          "required": ["authorizedBy", "reference"],
+          "additionalProperties": false,
+          "properties": {
+            "authorizedBy": { "type": "string", "minLength": 1 },
+            "reference": { "type": "string", "minLength": 1 }
+          }
+        }
+      }
+    }
+  }
+}

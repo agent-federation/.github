@@ -15,6 +15,7 @@ It is discovery metadata. It is not a source of authority, permission system, id
 - `invariants.json` — important repository invariants and their evidence status.
 - `workflows.json` — existing contributor and verification workflows.
 - `schemas/` — JSON Schemas for the four knowledge files.
+- `contribution/` — Contribution Evidence Package format, schemas, examples, and rejection fixtures.
 
 ## Authoritative sources
 
@@ -34,7 +35,9 @@ bun run validate:agent-map
 ```
 
 Bounded contribution task specifications are documented in [tasks/README.md](tasks/README.md)
-and validated with `bun run validate:agent-tasks`.
+and validated with `bun run validate:agent-tasks`. Contribution results are recorded in a
+separate Contribution Evidence Package documented in
+[contribution/README.md](contribution/README.md).
 
 This validates the four JSON documents against their schemas and performs basic semantic checks.
 

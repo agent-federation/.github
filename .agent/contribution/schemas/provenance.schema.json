@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://agent-federation.github.io/schemas/contribution-evidence-0.1.0-provenance.json",
+  "title": "Contribution Evidence Package 0.1.0 - provenance",
+  "description": "Where each claim came from. An assurance label is not a trust or correctness verdict.",
+  "type": "object",
+  "required": ["format", "formatVersion", "document", "taskId", "entries", "epistemicBoundary"],
+  "additionalProperties": false,
+  "properties": {
+    "format": { "const": "agent-federation-contribution-evidence" },
+    "formatVersion": { "const": "0.1.0" },
+    "document": { "const": "provenance" },
+    "taskId": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+    },
+    "epistemicBoundary": {
+      "type": "object",
+      "required": ["selfAsserted", "grantsAuthority", "verificationNote"],
+      "additionalProperties": false,
+      "properties": {
+        "selfAsserted": { "const": true },
+        "grantsAuthority": { "const": false },
+        "verificationNote": { "type": "string", "minLength": 1 }
+      }
+    },
+    "entries": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "subject", "assurance", "statement"],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+          },
+          "subject": { "type": "string", "minLength": 1 },
+          "assurance": { "enum": ["self-reported", "host-recorded", "authenticated"] },
+          "statement": { "type": "string", "minLength": 1 },
+          "recordedBy": { "type": "string", "minLength": 1 },
+          "reference": { "type": "string", "minLength": 1 },
+          "authentication": {
+            "type": "object",
+            "required": ["mechanism", "reference"],
+            "additionalProperties": false,
+            "properties": {
+              "mechanism": { "type": "string", "minLength": 1 },
+              "reference": { "type": "string", "minLength": 1 }
+            }
+          }
+        }
+      }
+    }
+  }
+}

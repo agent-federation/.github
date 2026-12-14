@@ -1,0 +1,20 @@
+{
+  "contractVersion": "0.1.0",
+  "document": "task",
+  "epistemicBoundary": {
+    "grantsAuthority": false,
+    "selfAsserted": true,
+    "verificationNote": "Contributor claims only; this package is not independent verification, trust, or approval."
+  },
+  "format": "agent-federation-contribution-evidence",
+  "formatVersion": "0.1.0",
+  "taskContract": {
+    "digest": "sha256:f2d7832ba14e5ae93848f6cfca9a2563bf793d233e0e7f3262d184b1923b3747",
+    "source": "{\n  \"format\": \"agent-federation-contributor-task\",\n  \"contractVersion\": \"0.1.0\",\n  \"taskId\": \"DOCS-ADD-TASK-CONTRACT-EXAMPLE\",\n  \"objective\": \"Add a short explanatory paragraph to the task contract documentation.\",\n  \"scope\": {\n    \"allowedPaths\": [\".agent/tasks/README.md\"],\n    \"forbiddenPaths\": [\".agent/invariants.json\", \"compat-spec.json\", \".github/workflows/**\"]\n  },\n  \"invariants\": [\"INV-COMPAT-SPEC-AUTHORITY\", \"INV-SKIP-NOT-SUCCESS\"],\n  \"permissions\": {\n    \"declaredOperations\": [\n      \"read-repository-files\",\n      \"modify-files-in-scope\",\n      \"execute-verification-commands\"\n    ],\n    \"enforcementStatement\": \"Declared operations describe intent only. The execution host, CI, or runtime is responsible for granting and enforcing actual permissions.\"\n  },\n  \"acceptanceCriteria\": [\n    {\n      \"id\": \"AC-TEXT\",\n      \"description\": \"The documentation explains why a required check cannot count as successful when skipped.\",\n      \"verificationMode\": \"machine-checkable\",\n      \"reference\": \"bun run validate:agent-tasks\"\n    },\n    {\n      \"id\": \"AC-CLARITY\",\n      \"description\": \"The added paragraph is accurate and understandable to a contributor.\",\n      \"verificationMode\": \"human-reviewed\",\n      \"reference\": \"Review the wording in context.\"\n    }\n  ],\n  \"verificationPlan\": [\n    {\n      \"id\": \"VP-TASKS\",\n      \"commandOrCheck\": \"bun run validate:agent-tasks\",\n      \"expectedOutcome\": \"Both valid task examples pass validation.\",\n      \"required\": true\n    },\n    {\n      \"id\": \"VP-REVIEW\",\n      \"commandOrCheck\": \"Review documentation wording\",\n      \"expectedOutcome\": \"A reviewer confirms clarity and accuracy.\",\n      \"required\": true\n    }\n  ],\n  \"constraints\": [\n    \"Do not change any other file.\",\n    \"A validator pass is not evidence that the actual contribution stayed within scope.\"\n  ]\n}\n",
+    "validation": {
+      "diagnostics": [],
+      "result": "valid"
+    }
+  },
+  "taskId": "DOCS-ADD-TASK-CONTRACT-EXAMPLE"
+}
