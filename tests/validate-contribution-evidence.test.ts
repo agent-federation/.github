@@ -206,6 +206,10 @@ test("timestamps require real RFC 3339 calendar and clock components", () => {
     "2026-01-01T00:00:00+24:00",
     "2026-01-01T00:00:00+00:60",
     "2026-01-01T00:00:00",
+    "2026-12-31T22:59:60Z",
+    "2026-12-15T23:59:60Z",
+    "2026-12-31T23:59:60+01:00",
+    "2027-01-01T00:59:60Z",
   ])
     expect(parseRfc3339Timestamp(timestamp)).toBeUndefined();
   for (const timestamp of [
@@ -213,6 +217,8 @@ test("timestamps require real RFC 3339 calendar and clock components", () => {
     "2026-12-13T22:00:00+03:00",
     "2026-12-13T22:00:00.123Z",
     "2026-12-31T23:59:60Z",
+    "2027-01-01T00:59:60+01:00",
+    "2026-12-31T18:29:60-05:30",
   ])
     expect(parseRfc3339Timestamp(timestamp)).toBeDefined();
   expect(parseRfc3339Timestamp("2026-01-01T00:00:00Z")).toBeLessThan(

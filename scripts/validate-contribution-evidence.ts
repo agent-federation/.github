@@ -343,11 +343,32 @@ function daysFromCivil(year: number, month: number, day: number): number {
   return era * 146097 + dayOfEra - 719468;
 }
 
+function civilFromDays(days: number): { year: number; month: number; day: number } {
+  const shifted = days + 719468;
+  const era = Math.floor(shifted / 146097);
+  const dayOfEra = shifted - era * 146097;
+  const yearOfEra = Math.floor(
+    (dayOfEra -
+      Math.floor(dayOfEra / 1460) +
+      Math.floor(dayOfEra / 36524) -
+      Math.floor(dayOfEra / 146096)) /
+      365,
+  );
+  const year = yearOfEra + era * 400;
+  const dayOfYear =
+    dayOfEra - (365 * yearOfEra + Math.floor(yearOfEra / 4) - Math.floor(yearOfEra / 100));
+  const monthPart = Math.floor((5 * dayOfYear + 2) / 153);
+  const day = dayOfYear - Math.floor((153 * monthPart + 2) / 5) + 1;
+  const month = monthPart + (monthPart < 10 ? 3 : -9);
+  return { year: year + (month <= 2 ? 1 : 0), month, day };
+}
+
 /**
  * Parses a strict RFC 3339 timestamp without Date.parse normalization.
  * Returns milliseconds since the Unix epoch, or undefined when any calendar,
  * clock, or offset component is invalid. Leap seconds (:60) are accepted only
- * at the end of a month at 23:59.
+ * at 23:59 UTC on the last day of a UTC month, evaluated after applying the
+ * offset rather than against the local calendar fields.
  */
 export function parseRfc3339Timestamp(value: string): number | undefined {
   const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(\.\d+)?(Z|[+-]\d{2}:\d{2})$/.exec(
@@ -366,8 +387,6 @@ export function parseRfc3339Timestamp(value: string): number | undefined {
   if (month < 1 || month > 12) return undefined;
   if (day < 1 || day > daysInMonth(year, month)) return undefined;
   if (hour > 23 || minute > 59 || second > 60) return undefined;
-  if (second === 60 && !(hour === 23 && minute === 59 && day === daysInMonth(year, month)))
-    return undefined;
 
   let offsetMinutes = 0;
   if (offset !== "Z") {
@@ -376,6 +395,25 @@ export function parseRfc3339Timestamp(value: string): number | undefined {
     const offsetMinutePart = Number(offset.slice(4, 6));
     if (offsetHours > 23 || offsetMinutePart > 59) return undefined;
     offsetMinutes = sign * (offsetHours * 60 + offsetMinutePart);
+  }
+
+  if (second === 60) {
+    const localDays = daysFromCivil(year, month, day);
+    const precedingUtcSeconds =
+      localDays * 86400 + hour * 3600 + minute * 60 + 59 - offsetMinutes * 60;
+    const utcDay = Math.floor(precedingUtcSeconds / 86400);
+    const utcSecondOfDay = precedingUtcSeconds - utcDay * 86400;
+    const utcHour = Math.floor(utcSecondOfDay / 3600);
+    const utcMinute = Math.floor((utcSecondOfDay % 3600) / 60);
+    const utcSecond = utcSecondOfDay % 60;
+    const utcDate = civilFromDays(utcDay);
+    if (
+      utcHour !== 23 ||
+      utcMinute !== 59 ||
+      utcSecond !== 59 ||
+      utcDate.day !== daysInMonth(utcDate.year, utcDate.month)
+    )
+      return undefined;
   }
 
   const days = daysFromCivil(year, month, day);
