@@ -1,0 +1,14 @@
+{
+  "tokens": {
+    "CB": "contract-builder"
+  },
+  "externalNodes": [
+    {
+      "id": "p-e",
+      "kind": "external-tool",
+      "membership": "external",
+      "remote": "https://github.com/zaebee/p-e.git",
+      "pin": null
+    }
+  ]
+}

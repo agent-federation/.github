@@ -6,10 +6,14 @@ import {
   buildInventory,
   evidenceId,
   type Inventory,
+  normalizeForComparison,
   normalizeRelationId,
   type Observation,
   parseEnvRootName,
+  parseGrepLine,
   type Relation,
+  readControlPlaneFile,
+  resolveEngineTargets,
   resolveToken,
   validateInventory,
 } from "../scripts/ontology-inventory.js";
@@ -177,4 +181,58 @@ test("generation is deterministic", () => {
   const first = buildInventory();
   const second = buildInventory();
   expect(JSON.stringify(first)).toBe(JSON.stringify(second));
+});
+
+test("git grep lines parse with SHA-1 and SHA-256 object ids", () => {
+  const short = parseGrepLine("feafdfd3b41b7b0c67bf1410fadf3ad38f18ef33:src/demoServer.ts:265:  const resolve = ...");
+  expect(short).toEqual({ path: "src/demoServer.ts", line: 265, text: "  const resolve = ..." });
+  const long = parseGrepLine(`${"a".repeat(64)}:scripts/verify-federation.ts:142:  env.GATEWAY_UIA_ROOT = sibling("uia");`);
+  expect(long).toEqual({
+    path: "scripts/verify-federation.ts",
+    line: 142,
+    text: '  env.GATEWAY_UIA_ROOT = sibling("uia");',
+  });
+  expect(parseGrepLine("not a grep line")).toBeNull();
+});
+
+test("canonical reads never fall back to the working tree", () => {
+  // compat-spec.json exists in the working tree, but not at this object id.
+  expect(readControlPlaneFile("compat-spec.json", "0".repeat(40))).toBeNull();
+});
+
+test("engine lock targets are resolved separately from declarations", () => {
+  expect(resolveEngineTargets("agent-federation/contract-builder", "agent-federation/contract-builder")).toEqual({
+    declaredTarget: "contract-builder",
+    measuredTarget: "contract-builder",
+    mismatch: false,
+  });
+  expect(resolveEngineTargets("contract-builder", "agent-federation/uia")).toEqual({
+    declaredTarget: "contract-builder",
+    measuredTarget: "uia",
+    mismatch: true,
+  });
+});
+
+test("full-check normalization is stable across a changed control-plane SHA", () => {
+  const shifted = structuredClone(committed);
+  shifted.generatedFrom.controlPlaneSha = "f".repeat(64);
+  let touched = 0;
+  for (const relation of shifted.relations) {
+    for (const item of [...relation.observations, ...relation.declarations]) {
+      if (item.ref.repo === "control-plane") {
+        item.ref.sha = "f".repeat(64);
+        touched += 1;
+      }
+    }
+  }
+  expect(touched).toBeGreaterThan(0);
+  expect(JSON.stringify(normalizeForComparison(shifted))).toBe(
+    JSON.stringify(normalizeForComparison(committed)),
+  );
+});
+
+test("externally declared tools stay explicit nodes", () => {
+  const external = committed.nodes.find((node) => node.id === "p-e");
+  expect(external?.membership).toBe("external");
+  expect(external?.kind).toBe("external-tool");
 });

@@ -5,7 +5,9 @@ not introduce a normative ontology: it records what exists, where it is
 declared, and how it was observed.
 
 - **Sources:** `compat-spec.json`, `engine.lock.json`, env-root references in
-  code, CI wiring in `scripts/`, and tracked file contents at pinned SHAs.
+  code, CI wiring in `scripts/`, `semantics.json` (token aliases and explicitly
+  declared external nodes such as the `p-e` relay), and tracked file contents at
+  pinned SHAs.
 - **Output:** `inventory.json` is canonical, deterministic and committed.
   Working-tree state is a separate diagnostics report and is never committed.
 - **Authority:** none. The inventory makes no trust, authorization, conformance
@@ -51,7 +53,17 @@ by several relations when the same artifact witnesses both.
 
 `inventory.json` reads tracked content from the git object database at pinned
 SHAs (`git ls-tree` / `git cat-file` / `git grep <sha>`), never the working
-tree. It contains no timestamps, so equal inputs give byte-identical output.
+tree: a missing blob is a missing input, not a reason to substitute checkout
+contents. It contains no timestamps, so equal inputs give byte-identical output.
+
+Because evidence ids hash their refs, `--check --full` normalizes the
+control-plane SHA, recomputes the affected evidence ids and rewrites findings'
+references before comparing. The check therefore stays stable across
+control-plane commits while still detecting content changes.
+
+A mismatching engine lock is never attached to the declared edge: the declared
+target keeps its declaration, the lock's actual target gets the measurement,
+and a `pin-mismatch` finding names both.
 
 `--environment` prints ephemeral diagnostics instead: checkout paths, HEAD,
 dirty state, pin status, nested `.agents/` checkouts and undeclared sibling
@@ -76,6 +88,8 @@ bun run test:ontology          # unit tests
 - `provides` entries are prose descriptions and are not yet resolved into nodes.
 - Only env-root wiring and engine lock files produce observations today; imports,
   spawned CLIs and package dependencies are not extracted.
+- `p-e` appears as an explicitly declared external node; repositories that are
+  not declared anywhere are reported only by the environment diagnostics.
 - Duplicate detection compares tracked blobs at pinned SHAs, ignores boilerplate
   (licenses, dotfiles, agent state) and needs at least 5 shared files.
 - `phase` (build vs runtime) is not yet a relation qualifier; it is recorded in

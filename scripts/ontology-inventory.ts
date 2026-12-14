@@ -307,11 +307,12 @@ function readAt(dir: string, sha: string, path: string): Buffer | null {
   }
 }
 
-function readControlPlaneFile(path: string, sha: string): Buffer | null {
-  const fromGit = readAt(ROOT, sha, path);
-  if (fromGit) return fromGit;
-  const absolute = resolve(ROOT, path);
-  return existsSync(absolute) ? readFileSync(absolute) : null;
+/**
+ * Canonical read: only tracked content at the given SHA. A missing blob is a
+ * missing input, never a reason to substitute the working tree.
+ */
+export function readControlPlaneFile(path: string, sha: string): Buffer | null {
+  return readAt(ROOT, sha, path);
 }
 
 function listTree(dir: string, sha: string): TreeEntry[] {
@@ -334,23 +335,32 @@ interface GrepHit {
   text: string;
 }
 
+/**
+ * Parse one `git grep <tree>` line: `<object-id>:<path>:<line>:<text>`.
+ * Object ids may be SHA-1 (40 hex) or SHA-256 (64 hex).
+ */
+export function parseGrepLine(raw: string): GrepHit | null {
+  const withoutOid = raw.replace(/^[0-9a-f]{40}(?:[0-9a-f]{24})?:/, "");
+  const first = withoutOid.indexOf(":");
+  const second = withoutOid.indexOf(":", first + 1);
+  if (first < 0 || second < 0) return null;
+  const line = Number(withoutOid.slice(first + 1, second));
+  if (!Number.isFinite(line)) return null;
+  return {
+    path: withoutOid.slice(0, first),
+    line,
+    text: withoutOid.slice(second + 1),
+  };
+}
+
 function gitGrep(dir: string, sha: string, pattern: string, pathspecs: string[]): GrepHit[] {
   const output = gitMaybe(dir, ["grep", "-n", "-I", "-E", pattern, sha, "--", ...pathspecs]);
   if (!output) return [];
   const hits: GrepHit[] = [];
   for (const raw of output.split("\n")) {
     if (!raw) continue;
-    const withoutSha = raw.replace(/^[0-9a-f]{40}:/, "");
-    const first = withoutSha.indexOf(":");
-    const second = withoutSha.indexOf(":", first + 1);
-    if (first < 0 || second < 0) continue;
-    const line = Number(withoutSha.slice(first + 1, second));
-    if (!Number.isFinite(line)) continue;
-    hits.push({
-      path: withoutSha.slice(0, first),
-      line,
-      text: withoutSha.slice(second + 1),
-    });
+    const hit = parseGrepLine(raw);
+    if (hit) hits.push(hit);
   }
   return hits;
 }
@@ -394,11 +404,15 @@ export function parseEnvRootName(
 // Inventory construction
 // ---------------------------------------------------------------------------
 
-function loadAliases(sha: string): Record<string, string> {
-  const bytes = readControlPlaneFile("docs/ontology/aliases.json", sha);
+interface Semantics {
+  tokens?: Record<string, string>;
+  externalNodes?: NodeRecord[];
+}
+
+function loadSemantics(sha: string): Semantics {
+  const bytes = readControlPlaneFile("docs/ontology/semantics.json", sha);
   if (!bytes) return {};
-  const parsed = JSON.parse(bytes.toString("utf8")) as { tokens?: Record<string, string> };
-  return parsed.tokens ?? {};
+  return JSON.parse(bytes.toString("utf8")) as Semantics;
 }
 
 function loadSpec(sha: string): CompatSpec {
@@ -407,18 +421,11 @@ function loadSpec(sha: string): CompatSpec {
   return JSON.parse(bytes.toString("utf8")) as CompatSpec;
 }
 
-function controlPlaneRemote(): string {
-  try {
-    const head = gitText(ROOT, ["rev-parse", "HEAD"]).trim();
-    const mapBytes = readControlPlaneFile(".agent/map.json", head);
-    if (mapBytes) {
-      const map = JSON.parse(mapBytes.toString("utf8")) as { repository?: string };
-      if (map.repository) return `https://github.com/${map.repository}.git`;
-    }
-  } catch {
-    // fall through to the known default
-  }
-  return "https://github.com/agent-federation/.github.git";
+function controlPlaneRemote(sha: string): string | null {
+  const mapBytes = readControlPlaneFile(".agent/map.json", sha);
+  if (!mapBytes) return null;
+  const map = JSON.parse(mapBytes.toString("utf8")) as { repository?: string };
+  return map.repository ? `https://github.com/${map.repository}.git` : null;
 }
 
 function membershipFor(repoKey: string, role: string | undefined): Membership {
@@ -440,6 +447,22 @@ function parseTarget(text: string, repoIds: string[]): string | undefined {
   if (exact.length > 0) return exact.sort((left, right) => right.length - left.length)[0];
   const first = trimmed.split(/[\s(]/)[0];
   return first && repoIds.includes(first) ? first : undefined;
+}
+
+/**
+ * Which semantic edge does an engine lock belong to? The declaration names one
+ * target, the lock may name another; they are kept as distinct edges and the
+ * mismatch is reported, never silently attached to the declared edge.
+ */
+export function resolveEngineTargets(
+  declaredRepository: string,
+  observedRepository: string | undefined,
+): { declaredTarget: string; measuredTarget: string | null; mismatch: boolean } {
+  const declaredTarget = declaredRepository.split("/").pop() ?? declaredRepository;
+  const measuredTarget = observedRepository
+    ? (observedRepository.split("/").pop() ?? observedRepository)
+    : null;
+  return { declaredTarget, measuredTarget, mismatch: measuredTarget !== null && measuredTarget !== declaredTarget };
 }
 
 function addRelation(
@@ -482,14 +505,15 @@ export function buildInventory(controlPlaneSha?: string): Inventory {
   const cpSha = controlPlaneSha ?? gitText(ROOT, ["rev-parse", "HEAD"]).trim();
   const spec = loadSpec(cpSha);
   const repoIds = Object.keys(spec.repositories).sort();
-  const aliases = loadAliases(cpSha);
+  const semantics = loadSemantics(cpSha);
+  const aliases = semantics.tokens ?? {};
 
   const nodes: NodeRecord[] = [
     {
       id: "control-plane",
       kind: "repository",
       membership: "member",
-      remote: controlPlaneRemote(),
+      remote: controlPlaneRemote(cpSha),
       pin: null,
     },
   ];
@@ -505,6 +529,7 @@ export function buildInventory(controlPlaneSha?: string): Inventory {
         : null,
     });
   }
+  for (const external of semantics.externalNodes ?? []) nodes.push(external);
   nodes.sort((left, right) => (left.id < right.id ? -1 : 1));
   const nodeById = new Map(nodes.map((node) => [node.id, node]));
 
@@ -544,14 +569,14 @@ export function buildInventory(controlPlaneSha?: string): Inventory {
     });
   }
 
-  // Engine pins: a measured lock-file observation plus machine declarations.
+  // Engine pins: the declaration and the measurement stay on their own edges.
   for (const [engineKey, enginePin] of Object.entries(spec.enginePins ?? {})) {
     if (!enginePin.source || !enginePin.repository || !enginePin.commit) continue;
     const [sourceRepo, ...rest] = enginePin.source.split("/");
     const sourcePath = rest.join("/");
     if (!sourceRepo || !sourcePath || !repoIds.includes(sourceRepo)) continue;
-    const targetId = enginePin.repository.split("/").pop();
-    if (!targetId || !repoIds.includes(targetId)) {
+    const declaredTarget = enginePin.repository.split("/").pop();
+    if (!declaredTarget || !repoIds.includes(declaredTarget)) {
       findings.push({
         category: "unresolved-target",
         severity: "warn",
@@ -589,57 +614,96 @@ export function buildInventory(controlPlaneSha?: string): Inventory {
       });
       continue;
     }
-    const relation = addRelation(relations, "consumes", sourceRepo, targetId);
-    pushObservation(
-      relation,
-      makeObservation("measured", "lock-file", {
-        repo: sourceRepo,
-        sha: node.pin.sha,
-        path: sourcePath,
-        locator: "/commit",
-        contentDigest: `sha256:${sha256Hex(bytes)}`,
-      }),
-    );
-    pushDeclaration(
-      relation,
-      makeDeclaration("machine", {
-        repo: "control-plane",
-        sha: cpSha,
-        path: "compat-spec.json",
-        locator: `/enginePins/${engineKey}`,
-      }),
-    );
-    pushDeclaration(
-      relation,
-      makeDeclaration("machine", {
-        repo: sourceRepo,
-        sha: node.pin.sha,
-        path: sourcePath,
-        locator: "/",
-      }),
-    );
+
+    let lock: { repository?: string; commit?: string } | null = null;
     try {
-      const lock = JSON.parse(bytes.toString("utf8")) as { repository?: string; commit?: string };
-      const lockRepo = lock.repository?.split("/").pop();
-      const pinRepo = enginePin.repository.split("/").pop();
-      if (lock.commit !== enginePin.commit || (lockRepo && pinRepo && lockRepo !== pinRepo)) {
-        findings.push({
-          category: "pin-mismatch",
-          severity: "error",
-          status: "open",
-          subject: relation.id,
-          evidenceRefs: relation.declarations.map((declaration) => declaration.id),
-          detail: `compat-spec engine pin (${enginePin.repository}@${enginePin.commit}) disagrees with ${sourcePath} (${lock.repository}@${lock.commit})`,
-        });
-      }
+      lock = JSON.parse(bytes.toString("utf8")) as { repository?: string; commit?: string };
     } catch {
       findings.push({
         category: "unresolved-target",
         severity: "warn",
         status: "open",
-        subject: relation.id,
+        subject: `enginePins:${engineKey}`,
         evidenceRefs: [],
-        detail: `cannot parse ${sourcePath} as JSON`,
+        detail: `cannot parse ${sourcePath} at ${node.pin.sha}; target unverified`,
+      });
+      continue;
+    }
+
+    const resolution = resolveEngineTargets(enginePin.repository, lock.repository);
+    const declaredRelation = addRelation(relations, "consumes", sourceRepo, declaredTarget);
+    const observation = makeObservation("measured", "lock-file", {
+      repo: sourceRepo,
+      sha: node.pin.sha,
+      path: sourcePath,
+      locator: "/commit",
+      contentDigest: `sha256:${sha256Hex(bytes)}`,
+    });
+    const specDeclaration = makeDeclaration("machine", {
+      repo: "control-plane",
+      sha: cpSha,
+      path: "compat-spec.json",
+      locator: `/enginePins/${engineKey}`,
+    });
+    const ownerDeclaration = makeDeclaration("machine", {
+      repo: sourceRepo,
+      sha: node.pin.sha,
+      path: sourcePath,
+      locator: "/",
+    });
+
+    if (resolution.mismatch) {
+      if (resolution.measuredTarget && repoIds.includes(resolution.measuredTarget)) {
+        const measuredRelation = addRelation(
+          relations,
+          "consumes",
+          sourceRepo,
+          resolution.measuredTarget,
+        );
+        pushObservation(measuredRelation, observation);
+        pushDeclaration(measuredRelation, ownerDeclaration);
+        pushDeclaration(declaredRelation, specDeclaration);
+        findings.push({
+          category: "pin-mismatch",
+          severity: "error",
+          status: "open",
+          subject: declaredRelation.id,
+          evidenceRefs: [
+            observation.id,
+            ...measuredRelation.declarations.map((declaration) => declaration.id),
+            ...declaredRelation.declarations.map((declaration) => declaration.id),
+          ],
+          detail: `compat-spec declares ${enginePin.repository}@${enginePin.commit}, but ${sourcePath} names ${lock.repository}@${lock.commit}; measurement kept on ${measuredRelation.id}`,
+        });
+      } else {
+        pushDeclaration(declaredRelation, specDeclaration);
+        findings.push({
+          category: "unresolved-target",
+          severity: "warn",
+          status: "open",
+          subject: declaredRelation.id,
+          evidenceRefs: [specDeclaration.id],
+          detail: `${sourcePath} names unknown repository ${lock.repository}; measurement not attached`,
+        });
+      }
+      continue;
+    }
+
+    pushObservation(declaredRelation, observation);
+    pushDeclaration(declaredRelation, specDeclaration);
+    pushDeclaration(declaredRelation, ownerDeclaration);
+    if (lock.commit !== enginePin.commit) {
+      findings.push({
+        category: "pin-mismatch",
+        severity: "error",
+        status: "open",
+        subject: declaredRelation.id,
+        evidenceRefs: [
+          observation.id,
+          specDeclaration.id,
+          ownerDeclaration.id,
+        ],
+        detail: `compat-spec pins ${enginePin.repository}@${enginePin.commit}, but ${sourcePath} pins @${lock.commit}`,
       });
     }
   }
@@ -1195,16 +1259,53 @@ function serialize(value: unknown): string {
   return `${JSON.stringify(value, null, 2)}\n`;
 }
 
-function normalizeForComparison(inventory: Inventory): Inventory {
-  const clone = JSON.parse(JSON.stringify(inventory)) as Inventory;
-  const placeholder = "0".repeat(40);
+/**
+ * Normalize self-references before a byte comparison: the control-plane SHA
+ * changes on every commit, and evidence ids hash the refs that contain it.
+ * Refs are replaced first, then ids are recomputed and findings' references
+ * rewritten, so the comparison stays stable across control-plane commits.
+ */
+export function normalizeForComparison(inventory: Inventory): Inventory {
+  const clone = structuredClone(inventory);
+  const placeholder = "0".repeat(64);
   clone.generatedFrom.controlPlaneSha = placeholder;
+  const idMap = new Map<string, string>();
   for (const relation of clone.relations) {
-    for (const bucket of [relation.observations, relation.declarations, relation.recognitions]) {
-      for (const item of bucket as Array<{ ref?: SourceRef }>) {
-        if (item.ref?.repo === "control-plane") item.ref.sha = placeholder;
-      }
+    for (const observation of relation.observations) {
+      if (observation.ref.repo === "control-plane") observation.ref.sha = placeholder;
+      const previous = observation.id;
+      observation.id = evidenceId("obs", {
+        kind: observation.kind,
+        method: observation.method,
+        ref: observation.ref,
+      });
+      idMap.set(previous, observation.id);
     }
+    for (const declaration of relation.declarations) {
+      if (declaration.ref.repo === "control-plane") declaration.ref.sha = placeholder;
+      const previous = declaration.id;
+      declaration.id = evidenceId("decl", { form: declaration.form, ref: declaration.ref });
+      idMap.set(previous, declaration.id);
+    }
+    for (const recognition of relation.recognitions) {
+      const previous = recognition.id;
+      recognition.id = evidenceId("rec", {
+        relation: relation.id,
+        status: recognition.status,
+        domain: recognition.domain,
+        subject: recognition.subject,
+        decisionRef: recognition.decisionRef,
+        validity: recognition.validity,
+        basis: recognition.basis,
+      });
+      idMap.set(previous, recognition.id);
+    }
+    relation.observations.sort((left, right) => (left.id < right.id ? -1 : 1));
+    relation.declarations.sort((left, right) => (left.id < right.id ? -1 : 1));
+    relation.recognitions.sort((left, right) => (left.id < right.id ? -1 : 1));
+  }
+  for (const finding of clone.findings) {
+    finding.evidenceRefs = [...new Set(finding.evidenceRefs.map((id) => idMap.get(id) ?? id))].sort();
   }
   return clone;
 }
