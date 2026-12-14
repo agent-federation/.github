@@ -28,8 +28,8 @@ PAP claim documents: `claims-relations` (entities, relation types, edges),
 | --- | --- | --- |
 | Entity (opaque id) | `claims-relations.entities {id, kind}` | Direct (Spike A carries no kind) |
 | Relation type, endpoints | `relations {name, from, to, inverse}` | Direct |
-| Relation instance | `edges {relation, from, to}` | Direct |
-| Relation identity (escape, symmetry) | Ids are opaque strings; no identity rule | Reified by convention: use the Spike A id as the edge strings |
+| Relation instance | `edges {relation, from, to}`; no edge id | Not direct: instance identity has no field (see section 4) |
+| Relation identity (escape, symmetry) | Ids are opaque strings; no identity rule | Reified by convention today; needs an explicit `edgeId` (section 4) |
 | `qualifiers` | No field; only inside relation `name` or entity ids | Reified, lossy |
 | Observation on a relation (`method`) | No evidence on edges; reify as entity + `supports` edge | Reified, lossy |
 | Declaration on a relation (`form`, `asserts`) | Same reification; `form`/`asserts` only in ids | Reified, lossy |
@@ -39,7 +39,7 @@ PAP claim documents: `claims-relations` (entities, relation types, edges),
 | `recordedAt` | `approvals.decidedAt`, `producerReport.checkedAt` | Partial (no time on observations/declarations) |
 | `scope` | `approvals.scope {packageId, artifacts, packageIdentity}` only | Not expressible generally |
 | `validity {from, to}` | Only `trust-policy.issuedAt/expiresAt` | Not expressible |
-| Recognition `status` (`unreviewed`, `accepted`, `rejected`, `disputed`) | `approvals.decision` is `approved`/`rejected` | Partial: two of four |
+| Recognition `status` (`unreviewed`, `accepted`, `rejected`, `disputed`) | `approvals.decision` is `approved`/`rejected` | Partial: two of four; `unreviewed` needs an explicit record (section 4) |
 | `decisionRef` | No explicit field; approval `id` is the decision | Reified |
 | `basis` | `approvals.evidence {path, digest}` | Partial |
 | Conflict diagnostic | No conflict concept; records simply coexist | Not expressible as a diagnostic |
@@ -95,16 +95,54 @@ lossless PAP representation, and reification loses exactly the fields that make
 evidence attributable.
 
 Proposed decision: **CONTINUE, but only to a minimal-delta proposal for PAP
-v0.2**, with no implementation until the federation ratifies it. The smallest
-delta that closes the mapping:
+v0.2**, with no implementation until the federation ratifies it.
 
-1. **Edge-scoped evidence binding** in `claims-relations` (or one additional
-   claim document): `{ edgeOrRelationId, evidenceId, kind, producer,
-   provenanceRef, scope?, validity? }`. This is the load-bearing change.
-2. **Recognition target and status** in `claims-reviews`: allow `target`
-   (relation or evidence id) and `disputed` alongside `approved`/`rejected`.
-3. **Optional `scope` and `validity`** on the evidence binding, with half-open
-   interval semantics.
+### 4.1 Edge identity and qualifiers (`claims-relations`)
+
+`edges` gain two optional fields:
+
+- `edgeId` (string, unique within the document);
+- `qualifiers` (object, string values, canonical key order).
+
+Identity rule: an edge is identified by `edgeId` when present; otherwise by
+the tuple `(relation, from, to, canonical(qualifiers))`. `edgeId` is a
+relation-instance reference, never a relation type.
+
+Spike A mapping is explicit and injective:
+
+| Spike A | PAP v0.2 |
+| --- | --- |
+| `relation.id` | `edgeId` |
+| `relation.type` | `relation` |
+| `relation.subject` / `object` | `from` / `to` |
+| `relation.qualifiers` | `qualifiers` (structured copy) |
+
+The Spike A id is recomputable from `relation`, `from`, `to` and `qualifiers`
+under the documented normalization, so the mapping round-trips. Required test
+(not implemented here): seal a Spike A graph, map it to PAP claims, map it back,
+and assert byte-identical relation ids, including a qualifier-bearing case.
+
+### 4.2 Edge-scoped evidence binding
+
+Replace the ambiguous `edgeOrRelationId` with a discriminated target:
+
+- `{ kind: "edge", edgeId }` - evidence about one relation instance;
+- `{ kind: "relationType", relation }` - evidence about the type, not an instance;
+- `{ kind: "evidence", evidenceId }` - evidence about another evidence record.
+
+Edge evidence requires `kind: "edge"` plus an `edgeId` that resolves in the same
+package. A binding must carry `evidenceId`, evidence `kind`, `producer`,
+`provenanceRef`, and optional `scope` / `validity` (half-open).
+
+### 4.3 Recognition target and status (`claims-reviews`)
+
+- `target`: `{ kind: "edge" | "evidence", id }`, so a recognition names what it
+  recognizes (kept apart from any `subject` field).
+- `decision`: `approved | rejected | disputed | unreviewed`.
+- `reviewer` and `decidedAt` are required except for `unreviewed`, which is an
+  explicit record that a recognition exists and no decision has been made.
+  Absence of an approval is still not the same as an `unreviewed` record.
+- Optional `scope` and `validity`, with half-open interval semantics.
 
 Alternative to reject explicitly: a profile that reifies everything. It would
 keep PAP unchanged but lose scope, validity and recognition status, which is
