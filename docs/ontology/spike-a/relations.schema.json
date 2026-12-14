@@ -171,9 +171,6 @@
                   "recognizes": {
                     "type": "string",
                     "minLength": 1
-                  },
-                  "producer": {
-                    "type": "object"
                   }
                 },
                 "if": {
@@ -190,6 +187,9 @@
                     "decisionRef": {
                       "type": "string",
                       "minLength": 1
+                    },
+                    "producer": {
+                      "type": "object"
                     }
                   }
                 }

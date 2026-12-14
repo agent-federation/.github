@@ -375,3 +375,27 @@ test("validity is half-open at boundaries", () => {
     ),
   ).toBe(true);
 });
+
+test("schema and runtime agree on recognition attribution", () => {
+  const graphFor = (evidence: EvidenceDraft): Graph =>
+    sealGraph(
+      { relations: [{ type: "verifies", subject: "a", object: "b", evidence: [evidence] }] },
+      registry,
+    ).graph;
+
+  // An undecided legacy record is not forced into the shape of a decision.
+  const unreviewed = graphFor({ kind: "recognition", status: "unreviewed" });
+  expect(validateJsonSchema(spikeASchema, unreviewed)).toEqual([]);
+  expect(validateGraph(unreviewed, registry)).toEqual([]);
+
+  // A decided record without attribution is rejected by both validators.
+  const decided = structuredClone(unreviewed);
+  const record = decided.relations[0]!.evidence[0]!;
+  if (record.kind === "recognition") {
+    record.status = "accepted";
+    record.producer = null;
+    record.decisionRef = null;
+  }
+  expect(validateJsonSchema(spikeASchema, decided).length).toBeGreaterThan(0);
+  expect(validateGraph(decided, registry).length).toBeGreaterThan(0);
+});
