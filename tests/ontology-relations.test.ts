@@ -243,6 +243,8 @@ test("recognition conflicts require different producers", () => {
 
   expect(conflicts([recognition("d1", "accepted"), recognition("d1", "rejected")])).toBe(false);
   expect(conflicts([recognition("d1", "accepted"), recognition("d2", "rejected")])).toBe(true);
+  // An unreviewed record is neither a rejection nor a dispute.
+  expect(conflicts([recognition("d1", "accepted"), recognition("d2", "unreviewed")])).toBe(false);
 });
 
 test("a decided recognition needs a producer and a decisionRef", () => {
@@ -268,6 +270,8 @@ test("a decided recognition needs a producer and a decisionRef", () => {
     producer: { kind: "domain", id: "d" },
   });
   expect(unreviewed.errors).toEqual([]);
+  // No producer is invented for an undecided legacy record.
+  expect(sealOne({ kind: "recognition", status: "unreviewed" }).errors).toEqual([]);
 });
 
 test("the schema enforces recognition attribution too", () => {
@@ -312,6 +316,62 @@ test("Spike 0 import keeps recognition.subject apart from recognizes", () => {
       .map((item) => item.subject)
       .sort();
     expect(convertedRecognitions).toEqual(sourceRecognitions);
-    for (const item of converted.evidence) expect(item.producer).not.toBeNull();
+    const convertedProducers = converted.evidence
+      .filter((item) => item.kind === "recognition")
+      .map((item) => (item.producer ? item.producer.id : null))
+      .sort();
+    const sourceDomains = source.recognitions.map((item) => item.domain ?? null).sort();
+    // Missing attribution stays explicit instead of being replaced by the importer.
+    expect(convertedProducers).toEqual(sourceDomains);
+    for (const item of converted.evidence) {
+      if (item.kind === "recognition" && item.status !== "unreviewed") {
+        expect(item.producer).not.toBeNull();
+      }
+    }
   }
+});
+
+test("evidence ids are relation-scoped", () => {
+  const shared: EvidenceDraft = {
+    kind: "observation",
+    method: "env-var-read",
+    producer: { kind: "repository", id: "a" },
+    provenance: { repo: "a", sha: "0".repeat(40), path: "x.ts", locator: "L1" },
+  };
+  const graph = sealedDraft({
+    relations: [
+      { type: "consumes", subject: "a", object: "b", evidence: [shared] },
+      { type: "consumes", subject: "a", object: "c", evidence: [shared] },
+    ],
+  });
+  const ids = graph.relations.flatMap((relation) => relation.evidence.map((item) => item.id));
+  expect(new Set(ids).size).toBe(2);
+  expect(validateGraph(graph, registry)).toEqual([]);
+});
+
+test("validity is half-open at boundaries", () => {
+  const conflict = (left: EvidenceDraft, right: EvidenceDraft): boolean =>
+    analyzeGraph(
+      sealedDraft({
+        relations: [{ type: "consumes", subject: "a", object: "b", evidence: [left, right] }],
+      }),
+      registry,
+    ).some((finding) => finding.category === "conflicting-declarations");
+  const interval = (asserts: string, from: string, to: string | null): EvidenceDraft =>
+    declarationDraft(asserts, null, { from, to });
+
+  // [from, to): touching at 2026-02-01 is not an overlap...
+  expect(
+    conflict(
+      interval("v1", "2026-01-01T00:00:00Z", "2026-02-01T00:00:00Z"),
+      interval("v2", "2026-02-01T00:00:00Z", null),
+    ),
+  ).toBe(false);
+  // ...but one second earlier is.
+  expect(
+    conflict(
+      interval("v1", "2026-01-01T00:00:00Z", "2026-02-01T00:00:00Z"),
+      interval("v2", "2026-01-31T23:59:59Z", null),
+    ),
+  ).toBe(true);
 });
