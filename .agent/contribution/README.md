@@ -222,7 +222,11 @@ contributor claims. `alternativeProcess` MUST be absent when the contract is val
 - `startedAt` and `finishedAt`, when present, MUST be RFC 3339 timestamps; when both are
   present, `finishedAt` MUST NOT precede `startedAt`. Timestamps are validated strictly:
   impossible calendar dates (for example February 29 in a non-leap year), out-of-range
-  days, hours, minutes, seconds, and offsets are rejected rather than normalized.
+  days, hours, minutes, seconds, and offsets are rejected rather than normalized. A `:60`
+  second is accepted only when the offset-normalized UTC date appears in the validator's
+  explicit table of announced leap-second dates (sourced from IERS Bulletin C via IANA
+  tzdata). Future leap seconds are rejected until that table is deliberately updated;
+  the validator does not predict or independently attest astronomical time.
 - `environment` is an optional object with optional string members `platform`, `runtime`,
   `workingDirectory`, `commit`, and `host`.
 - `stdout` and `stderr` are optional inline text. `evidence` is an optional array of

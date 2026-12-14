@@ -364,6 +364,51 @@ function civilFromDays(days: number): { year: number; month: number; day: number
 }
 
 /**
+ * UTC dates whose final minute contains an announced positive leap second.
+ *
+ * Source: IERS Bulletin C announcements, as mirrored by IANA tzdata
+ * `leap-seconds.list` (27 entries, last announced leap second 2016-12-31).
+ * This table is deliberately finite: a future announcement requires an
+ * explicit update here and corresponding tests. The validator does not
+ * predict, derive, or independently attest astronomical time.
+ */
+export const ANNOUNCED_LEAP_SECOND_UTC_DATES = [
+  "1972-06-30",
+  "1972-12-31",
+  "1973-12-31",
+  "1974-12-31",
+  "1975-12-31",
+  "1976-12-31",
+  "1977-12-31",
+  "1978-12-31",
+  "1979-12-31",
+  "1981-06-30",
+  "1982-06-30",
+  "1983-06-30",
+  "1985-06-30",
+  "1987-12-31",
+  "1989-12-31",
+  "1990-12-31",
+  "1992-06-30",
+  "1993-06-30",
+  "1994-06-30",
+  "1995-12-31",
+  "1997-06-30",
+  "1998-12-31",
+  "2005-12-31",
+  "2008-12-31",
+  "2012-06-30",
+  "2015-06-30",
+  "2016-12-31",
+] as const;
+
+const ANNOUNCED_LEAP_SECOND_DATE_SET = new Set<string>(ANNOUNCED_LEAP_SECOND_UTC_DATES);
+
+function formatUtcDate(date: { year: number; month: number; day: number }): string {
+  return `${String(date.year).padStart(4, "0")}-${String(date.month).padStart(2, "0")}-${String(date.day).padStart(2, "0")}`;
+}
+
+/**
  * Order-preserving representation of an RFC 3339 timestamp.
  *
  * `referenceSecond` is the POSIX second at which the represented second
@@ -445,7 +490,8 @@ export function parseRfc3339Timestamp(value: string): Rfc3339Timestamp | undefin
       utcHour !== 23 ||
       utcMinute !== 59 ||
       utcSecond !== 59 ||
-      utcDate.day !== daysInMonth(utcDate.year, utcDate.month)
+      utcDate.day !== daysInMonth(utcDate.year, utcDate.month) ||
+      !ANNOUNCED_LEAP_SECOND_DATE_SET.has(formatUtcDate(utcDate))
     )
       return undefined;
     return { referenceSecond: precedingUtcSeconds, leapPhase: 1, fraction };

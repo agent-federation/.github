@@ -193,7 +193,7 @@ test("evidence references are repository-relative, package-relative, or HTTPS", 
     expect(validateEvidenceReference(reference)).toBeTruthy();
 });
 
-test("timestamps require real RFC 3339 calendar and clock components", () => {
+test("timestamps require real RFC 3339 components and announced leap seconds", () => {
   for (const timestamp of [
     "2025-02-29T00:00:00Z",
     "2026-04-31T00:00:00Z",
@@ -209,17 +209,22 @@ test("timestamps require real RFC 3339 calendar and clock components", () => {
     "2026-01-01T00:00:00",
     "2026-12-31T22:59:60Z",
     "2026-12-15T23:59:60Z",
-    "2026-12-31T23:59:60+01:00",
-    "2027-01-01T00:59:60Z",
+    "2016-12-31T23:59:60+01:00",
+    "2017-01-01T00:59:60Z",
+    "2016-12-30T23:59:60Z",
+    "2026-04-30T23:59:60Z",
+    "2026-12-31T23:59:60Z",
+    "2027-06-30T23:59:60Z",
   ])
     expect(parseRfc3339Timestamp(timestamp)).toBeUndefined();
   for (const timestamp of [
     "2024-02-29T00:00:00Z",
     "2026-12-13T22:00:00+03:00",
     "2026-12-13T22:00:00.123Z",
-    "2026-12-31T23:59:60Z",
-    "2027-01-01T00:59:60+01:00",
-    "2026-12-31T18:29:60-05:30",
+    "2015-06-30T23:59:60Z",
+    "2016-12-31T23:59:60Z",
+    "2017-01-01T00:59:60+01:00",
+    "2016-12-31T18:29:60-05:30",
   ])
     expect(parseRfc3339Timestamp(timestamp)).toBeDefined();
 
@@ -239,13 +244,14 @@ test("timestamps require real RFC 3339 calendar and clock components", () => {
   });
   expect(compare("2026-12-13T22:00:00+03:00", "2026-12-13T19:00:00Z")).toBe(0);
 
-  expect(compare("2026-12-31T23:59:60Z", "2027-01-01T00:00:00Z")).toBeLessThan(0);
-  expect(compare("2026-12-31T23:59:60Z", "2026-12-31T23:59:59Z")).toBeGreaterThan(0);
-  expect(compare("2026-12-31T23:59:59.9Z", "2026-12-31T23:59:60Z")).toBeLessThan(0);
-  expect(compare("2026-12-31T23:59:60.2Z", "2026-12-31T23:59:60.5Z")).toBeLessThan(0);
-  expect(compare("2026-12-31T23:59:60.5Z", "2027-01-01T00:00:00Z")).toBeLessThan(0);
-  expect(compare("2026-12-31T23:59:60Z", "2027-01-01T00:59:60+01:00")).toBe(0);
-  expect(compare("2026-12-31T23:59:60.25Z", "2027-01-01T00:59:60.25+01:00")).toBe(0);
+  expect(compare("2016-12-31T23:59:60Z", "2017-01-01T00:00:00Z")).toBeLessThan(0);
+  expect(compare("2016-12-31T23:59:60Z", "2016-12-31T23:59:59Z")).toBeGreaterThan(0);
+  expect(compare("2016-12-31T23:59:59.9Z", "2016-12-31T23:59:60Z")).toBeLessThan(0);
+  expect(compare("2016-12-31T23:59:60.2Z", "2016-12-31T23:59:60.5Z")).toBeLessThan(0);
+  expect(compare("2016-12-31T23:59:60.5Z", "2017-01-01T00:00:00Z")).toBeLessThan(0);
+  expect(compare("2016-12-31T23:59:60Z", "2017-01-01T00:59:60+01:00")).toBe(0);
+  expect(compare("2016-12-31T23:59:60Z", "2016-12-31T18:29:60-05:30")).toBe(0);
+  expect(compare("2016-12-31T23:59:60.25Z", "2017-01-01T00:59:60.25+01:00")).toBe(0);
 
   const longFractionA = "2026-01-01T00:00:00.1234567890123456789012345678901Z";
   const longFractionB = "2026-01-01T00:00:00.1234567890123456789012345678902Z";
@@ -257,26 +263,26 @@ test("timestamps require real RFC 3339 calendar and clock components", () => {
   expect(compare("2026-01-01T00:00:00.05Z", "2026-01-01T00:00:00.5Z")).toBeLessThan(0);
   expect(
     compare(
-      "2026-12-31T23:59:59.9999999999999999999999Z",
-      "2026-12-31T23:59:60.0000000000000000000001Z",
+      "2016-12-31T23:59:59.9999999999999999999999Z",
+      "2016-12-31T23:59:60.0000000000000000000001Z",
     ),
   ).toBeLessThan(0);
   expect(
     compare(
-      "2026-12-31T23:59:60.0000000000000000000001Z",
-      "2027-01-01T00:00:00.0000000000000000000001Z",
+      "2016-12-31T23:59:60.0000000000000000000001Z",
+      "2017-01-01T00:00:00.0000000000000000000001Z",
     ),
   ).toBeLessThan(0);
   expect(
     compare(
-      "2026-12-31T23:59:60.12345678901234567890Z",
-      "2027-01-01T00:59:60.12345678901234567890+01:00",
+      "2016-12-31T23:59:60.12345678901234567890Z",
+      "2017-01-01T00:59:60.12345678901234567890+01:00",
     ),
   ).toBe(0);
   expect(
     compare(
-      "2026-12-31T23:59:60.12345678901234567890Z",
-      "2026-12-31T23:59:60.12345678901234567891Z",
+      "2016-12-31T23:59:60.12345678901234567890Z",
+      "2016-12-31T23:59:60.12345678901234567891Z",
     ),
   ).toBeLessThan(0);
 });
@@ -284,16 +290,16 @@ test("timestamps require real RFC 3339 calendar and clock components", () => {
 test("a leap-second finishedAt cannot pass a later startedAt", () => {
   const documents = readPackage("valid-minimal");
   const tests = documents.tests as { results: Array<Record<string, unknown>> };
-  tests.results[0]!.startedAt = "2027-01-01T00:00:00Z";
-  tests.results[0]!.finishedAt = "2026-12-31T23:59:60Z";
+  tests.results[0]!.startedAt = "2017-01-01T00:00:00Z";
+  tests.results[0]!.finishedAt = "2016-12-31T23:59:60Z";
   expect(validateContributionPackage(documents, context).join("\n")).toContain(
     "finishedAt precedes startedAt",
   );
 
   const ordered = readPackage("valid-minimal");
   const orderedTests = ordered.tests as { results: Array<Record<string, unknown>> };
-  orderedTests.results[0]!.startedAt = "2026-12-31T23:59:60Z";
-  orderedTests.results[0]!.finishedAt = "2027-01-01T00:00:00Z";
+  orderedTests.results[0]!.startedAt = "2016-12-31T23:59:60Z";
+  orderedTests.results[0]!.finishedAt = "2017-01-01T00:00:00Z";
   expect(validateContributionPackage(ordered, context)).toEqual([]);
 });
 
