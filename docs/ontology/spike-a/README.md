@@ -22,12 +22,19 @@ normalized into one another.
 1. **Relation identity** is `(type, subject, object)` plus semantic
    qualifiers only. Extraction method, evidence set, scope and validity are
    excluded. This is what lets D6 keep two differently scoped records on one
-   relation.
+   relation. The id is `rel:<subject>:<type>:<object>[@<k=v>,...]` with every
+   component percent-encoded, so delimiter-bearing values cannot collide. It is
+   deliberately not hashed: the readable form is shared with Spike 0 and keeps
+   findings traceable. Symmetric types are ordered lexicographically both in
+   the id and in the stored relation.
 2. **Type vocabulary** is open (`^[a-z][a-z0-9-]*$`) with a registry in
    `relation-types.json`. Unknown types are reported as
    `unregistered-relation-type`, not rejected.
 3. **Recognition** is a record with `producer`, `recognizes` (a relation or
-   evidence id), `status`, `decisionRef`, `basis`, `scope` and `validity`.
+   evidence id), `subject` (what the recognition is about, kept apart from
+   `recognizes`), `status`, `decisionRef`, `basis`, `scope` and `validity`.
+   Every evidence record needs a producer; a decided recognition
+   (`accepted`/`rejected`/`disputed`) additionally needs a `decisionRef`.
    Multiple domains may recognize the same relation differently; nothing is
    collapsed into a global verdict.
 4. **Time** distinguishes `recordedAt` (when the record was created or
@@ -37,7 +44,12 @@ normalized into one another.
 5. **Scope** is structured: `{kind: repository|contract|domain|path, id}`.
 6. **Conflicts** are not stored as resolutions. Conflicting declarations remain
    side by side and a `conflicting-declarations` finding lists them without a
-   winner.
+   winner. Two records are compared only when their scopes are compatible
+   (equal or unspecified) and their validity intervals may overlap; provably
+   disjoint records are not called conflicting. `conflicting-recognitions`
+   compares acceptances with rejections/disputes from *different* producers
+   under the same rule. Unknown bounds are treated as unspecified, never as
+   proof of non-overlap.
 
 ## Fixtures are unsealed drafts
 
@@ -56,6 +68,7 @@ evidence order and of hand-written hashes.
 | D4 | `d4-conflicting-declarations` | both declarations kept, conflict reported, no winner |
 | D5 | `d5-independent-recognition` | recognition added, never substituted or promoted to trust |
 | D6 | `d6-scope-and-validity` | two records, different scope/validity, one relation |
+| D7 | `d7-symmetric-order` | reversing endpoints and evidence order leaves the sealed graph byte-identical |
 
 ## Spike 0 integration
 
@@ -63,6 +76,21 @@ evidence order and of hand-written hashes.
 and evidence record into the typed model, remaps finding references to the new
 content-addressed ids, and validates the result. Spike 0 responsibilities are
 not extended: the import is a consumer of its output.
+
+| Spike 0 | Spike A |
+| --- | --- |
+| `relation.from/to/qualifiers` | `subject/object/qualifiers` (id recomputed by the registry) |
+| `observations[].method/ref` | `observation.method`, `producer = ref.repo`, `provenance = ref` |
+| `declarations[].form/ref` | `declaration.form`, `producer = ref.repo`, `provenance = ref` |
+| `recognitions[].domain` | `recognition.producer = {kind: domain}`; absent domain is attributed to the control plane |
+| `recognitions[].subject` | `recognition.subject` (not `recognizes`) |
+| `recognitions[].validity` | `recognition.validity` |
+| `recognitions[].decisionRef/basis` | same fields |
+| `findings` | same fields; `subject` and `evidenceRefs` remapped to the new ids |
+| `nodes` | not carried: Spike A treats entities as opaque ids |
+
+No evidence field is dropped or conflated; the import test checks relation and
+evidence counts per kind.
 
 ## Non-goals
 

@@ -78,7 +78,7 @@
                   "type": "string"
                 },
                 "producer": {
-                  "type": ["object", "null"],
+                  "type": "object",
                   "additionalProperties": false,
                   "required": ["kind", "id"],
                   "properties": {
@@ -149,6 +149,46 @@
                 },
                 "basis": {
                   "type": ["string", "null"]
+                },
+                "subject": {
+                  "type": ["string", "null"]
+                }
+              },
+              "if": {
+                "properties": {
+                  "kind": {
+                    "const": "recognition"
+                  }
+                },
+                "required": ["kind"]
+              },
+              "then": {
+                "required": ["status", "recognizes", "subject"],
+                "properties": {
+                  "status": {
+                    "enum": ["unreviewed", "accepted", "rejected", "disputed"]
+                  },
+                  "recognizes": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "if": {
+                  "properties": {
+                    "status": {
+                      "enum": ["accepted", "rejected", "disputed"]
+                    }
+                  },
+                  "required": ["status"]
+                },
+                "then": {
+                  "required": ["decisionRef"],
+                  "properties": {
+                    "decisionRef": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  }
                 }
               }
             },

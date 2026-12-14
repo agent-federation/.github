@@ -2,19 +2,27 @@ import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { normalizeRelationId as normalizeSpike0 } from "../scripts/ontology-inventory.js";
+import { validateJsonSchema } from "../scripts/validate-specs.js";
 import {
   analyzeGraph,
+  type EvidenceDraft,
   fromSpike0,
   type Graph,
   type GraphDraft,
   loadRegistry,
   normalizeRelationId,
+  type RecognitionStatus,
+  type Scope,
   sealGraph,
+  type Temporal,
   validateGraph,
 } from "../scripts/ontology-relations.js";
 
 const ROOT = resolve(import.meta.dir, "..");
 const registry = loadRegistry(resolve(ROOT, "docs/ontology/spike-a/relation-types.json"));
+const spikeASchema = JSON.parse(
+  readFileSync(resolve(ROOT, "docs/ontology/spike-a/relations.schema.json"), "utf8"),
+) as unknown;
 const FIXTURES = [
   "d1-multiple-evidence",
   "d2-observation-only",
@@ -22,6 +30,7 @@ const FIXTURES = [
   "d4-conflicting-declarations",
   "d5-independent-recognition",
   "d6-scope-and-validity",
+  "d7-symmetric-order",
 ];
 
 function draftOf(name: string): GraphDraft {
@@ -154,4 +163,155 @@ test("the Spike 0 inventory imports without losing relations or evidence", () =>
     );
   }
   expect(validateGraph(graph, registry)).toEqual([]);
+});
+
+function sealedDraft(draft: GraphDraft): Graph {
+  const { graph, errors } = sealGraph(draft, registry);
+  expect(errors).toEqual([]);
+  return graph;
+}
+
+function declarationDraft(asserts: string, scope: Scope | null, validity: Temporal): EvidenceDraft {
+  return {
+    kind: "declaration",
+    form: "prose",
+    asserts,
+    producer: { kind: "repository", id: "control-plane" },
+    scope,
+    validity,
+  };
+}
+
+test("relation ids are injective under delimiter-bearing components", () => {
+  expect(normalizeRelationId("a:b", "consumes", "c", {}, registry)).not.toBe(
+    normalizeRelationId("a", "consumes", "b:c", {}, registry),
+  );
+  expect(normalizeRelationId("a", "consumes", "b", { a: "b,c=d" }, registry)).not.toBe(
+    normalizeRelationId("a", "consumes", "b", { a: "b", c: "d" }, registry),
+  );
+});
+
+test("symmetric relations are canonicalized in the stored graph", () => {
+  const graph = seal("d7-symmetric-order");
+  const relation = graph.relations[0]!;
+  expect(relation.subject < relation.object).toBe(true);
+
+  const reversed = draftOf("d7-symmetric-order");
+  const relationDraft = reversed.relations[0]!;
+  [relationDraft.subject, relationDraft.object] = [relationDraft.object, relationDraft.subject];
+  relationDraft.evidence.reverse();
+  expect(JSON.stringify(seal("d7-symmetric-order", reversed))).toBe(JSON.stringify(graph));
+});
+
+test("declaration conflicts respect scope and validity overlap", () => {
+  const early = { from: "2026-01-01T00:00:00Z", to: "2026-02-01T00:00:00Z" };
+  const late = { from: "2026-03-01T00:00:00Z", to: "2026-04-01T00:00:00Z" };
+  const overlapping = { from: "2026-01-15T00:00:00Z", to: null };
+  const conflicts = (evidence: EvidenceDraft[]): boolean =>
+    analyzeGraph(
+      sealedDraft({ relations: [{ type: "consumes", subject: "a", object: "b", evidence }] }),
+      registry,
+    ).some((finding) => finding.category === "conflicting-declarations");
+
+  expect(
+    conflicts([declarationDraft("v1", null, early), declarationDraft("v2", null, overlapping)]),
+  ).toBe(true);
+  expect(conflicts([declarationDraft("v1", null, early), declarationDraft("v2", null, late)])).toBe(
+    false,
+  );
+  expect(
+    conflicts([
+      declarationDraft("v1", { kind: "contract", id: "A" }, early),
+      declarationDraft("v2", { kind: "contract", id: "B" }, early),
+    ]),
+  ).toBe(false);
+});
+
+test("recognition conflicts require different producers", () => {
+  const recognition = (domain: string, status: RecognitionStatus): EvidenceDraft => ({
+    kind: "recognition",
+    status,
+    producer: { kind: "domain", id: domain },
+    decisionRef: `decision-${domain}-${status}`,
+    validity: { from: null, to: null },
+  });
+  const conflicts = (evidence: EvidenceDraft[]): boolean =>
+    analyzeGraph(
+      sealedDraft({ relations: [{ type: "verifies", subject: "a", object: "b", evidence }] }),
+      registry,
+    ).some((finding) => finding.category === "conflicting-recognitions");
+
+  expect(conflicts([recognition("d1", "accepted"), recognition("d1", "rejected")])).toBe(false);
+  expect(conflicts([recognition("d1", "accepted"), recognition("d2", "rejected")])).toBe(true);
+});
+
+test("a decided recognition needs a producer and a decisionRef", () => {
+  const sealOne = (evidence: EvidenceDraft) =>
+    sealGraph(
+      { relations: [{ type: "verifies", subject: "a", object: "b", evidence: [evidence] }] },
+      registry,
+    );
+
+  const missingProducer = sealOne({ kind: "recognition", status: "accepted", decisionRef: "x" });
+  expect(missingProducer.errors.some((error) => error.includes("producer"))).toBe(true);
+
+  const missingDecision = sealOne({
+    kind: "recognition",
+    status: "accepted",
+    producer: { kind: "domain", id: "d" },
+  });
+  expect(missingDecision.errors.some((error) => error.includes("decisionRef"))).toBe(true);
+
+  const unreviewed = sealOne({
+    kind: "recognition",
+    status: "unreviewed",
+    producer: { kind: "domain", id: "d" },
+  });
+  expect(unreviewed.errors).toEqual([]);
+});
+
+test("the schema enforces recognition attribution too", () => {
+  const graph = sealedDraft({
+    relations: [
+      {
+        type: "verifies",
+        subject: "a",
+        object: "b",
+        evidence: [
+          {
+            kind: "recognition",
+            status: "accepted",
+            producer: { kind: "domain", id: "d" },
+            decisionRef: "dec-1",
+          },
+        ],
+      },
+    ],
+  });
+  expect(validateJsonSchema(spikeASchema, graph)).toEqual([]);
+
+  const broken = structuredClone(graph);
+  const recognition = broken.relations[0]!.evidence[0]!;
+  recognition.producer = null as never;
+  if (recognition.kind === "recognition") recognition.decisionRef = null;
+  const errors = validateJsonSchema(spikeASchema, broken);
+  expect(errors.some((error) => error.includes("producer"))).toBe(true);
+  expect(errors.some((error) => error.includes("decisionRef"))).toBe(true);
+});
+
+test("Spike 0 import keeps recognition.subject apart from recognizes", () => {
+  const inventory = JSON.parse(
+    readFileSync(resolve(ROOT, "docs/ontology/inventory.json"), "utf8"),
+  ) as Parameters<typeof fromSpike0>[0];
+  const graph = fromSpike0(inventory, registry);
+  for (const source of inventory.relations) {
+    const converted = graph.relations.find((relation) => relation.id === source.id)!;
+    const sourceRecognitions = source.recognitions.map((item) => item.subject ?? null).sort();
+    const convertedRecognitions = converted.evidence
+      .filter((item) => item.kind === "recognition")
+      .map((item) => item.subject)
+      .sort();
+    expect(convertedRecognitions).toEqual(sourceRecognitions);
+    for (const item of converted.evidence) expect(item.producer).not.toBeNull();
+  }
 });
