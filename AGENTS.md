@@ -26,6 +26,7 @@ This repository is the organization showcase and workspace control plane for
    - `bun run typecheck`
    - `bun run lint`
    - `bun run check:pins`
+   - `bun run validate:contribution`
 4. Open a PR against `main` with a Conventional Commits title and `Closes #N`.
 
 ## Conventional Commits

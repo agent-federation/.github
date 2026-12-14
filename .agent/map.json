@@ -132,6 +132,49 @@
       "path": ".agent/README.md",
       "type": "file",
       "purpose": "Explains the purpose and boundaries of the Repository Knowledge Map."
+    },
+    {
+      "id": "contribution-evidence-format",
+      "name": "Contribution Evidence Package format",
+      "path": ".agent/contribution/README.md",
+      "type": "specification",
+      "purpose": "Normative format for recording contributor claims, checks, evidence references, provenance assurance, and limitations.",
+      "authoritativeFor": ["contribution evidence documents", "task snapshot digest semantics"],
+      "relatedComponents": [
+        "contribution-evidence-schemas",
+        "contribution-evidence-examples",
+        "contribution-evidence-validator"
+      ]
+    },
+    {
+      "id": "contribution-evidence-schemas",
+      "name": "Contribution evidence schemas",
+      "path": ".agent/contribution/schemas",
+      "type": "directory",
+      "purpose": "JSON Schemas for the six Contribution Evidence Package documents.",
+      "relatedComponents": ["contribution-evidence-format", "contribution-evidence-validator"]
+    },
+    {
+      "id": "contribution-evidence-examples",
+      "name": "Contribution evidence examples",
+      "path": ".agent/contribution/examples",
+      "type": "directory",
+      "purpose": "Valid minimal and full packages plus rejection fixtures for semantic edge cases.",
+      "relatedComponents": ["contribution-evidence-format", "contribution-evidence-validator"]
+    },
+    {
+      "id": "contribution-evidence-validator",
+      "name": "Contribution evidence validator",
+      "path": "scripts/validate-contribution-evidence.ts",
+      "type": "file",
+      "purpose": "Deterministic structural and semantic validation for Contribution Evidence Packages; it issues no trust or approval verdicts.",
+      "verificationCommands": ["bun run validate:contribution", "bun run test:contribution"],
+      "relatedComponents": [
+        "contribution-evidence-format",
+        "contribution-evidence-schemas",
+        "scripts",
+        "package"
+      ]
     }
   ],
   "repositoryRelationships": [

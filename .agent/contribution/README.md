@@ -147,7 +147,11 @@ contributor claims. `alternativeProcess` MUST be absent when the contract is val
 
 - Supported operations: `added`, `modified`, `deleted`, `renamed`.
 - `path` MUST be a valid repository-relative path.
-- Change paths MUST be unique within the document.
+- Touched paths MUST be unique within the document: a path may not appear twice in
+  any role, and `path` and `previousPath` share one uniqueness space. This rejects
+  duplicate destinations, duplicate rename sources, a rename source colliding with
+  another change's destination, and a rename destination colliding with another
+  change's source.
 - `previousPath` is REQUIRED for `renamed` and MUST be absent for every other operation.
   It is also validated as a repository-relative path. For scope disclosure, both `path`
   and `previousPath` are treated as touched paths.
@@ -204,7 +208,10 @@ contributor claims. `alternativeProcess` MUST be absent when the contract is val
   values.
 - `verificationItemId`, when present, MUST name an item in the embedded Task Contract
   `verificationPlan`, and `required` MUST equal that item's `required` value.
-- Every required `verificationPlan` item MUST have at least one result.
+- Exactly one result may reference a given `verificationPlan` item. Multiple results for
+  the same item are rejected; there is no implicit "any passed" rule. Retry logs belong
+  in evidence, not as duplicate plan-bound results.
+- Every required `verificationPlan` item MUST have exactly one result.
 - `acceptanceCriterionIds`, when present, MUST name acceptance criteria in the embedded
   contract. A criterion is covered only by a result with status `passed`.
 - `exitCode` rules prevent a non-success from being represented as success:
@@ -213,7 +220,13 @@ contributor claims. `alternativeProcess` MUST be absent when the contract is val
   - `failed`: `exitCode` MUST be present and MUST NOT be `0`.
   - `skipped` and `not-run`: `exitCode` MUST be absent.
 - `startedAt` and `finishedAt`, when present, MUST be RFC 3339 timestamps; when both are
-  present, `finishedAt` MUST NOT precede `startedAt`.
+  present, `finishedAt` MUST NOT precede `startedAt`. Timestamps are validated strictly:
+  impossible calendar dates (for example February 29 in a non-leap year), out-of-range
+  days, hours, minutes, seconds, and offsets are rejected rather than normalized. A `:60`
+  second is accepted only when the offset-normalized UTC date appears in the validator's
+  explicit table of announced leap-second dates (sourced from IERS Bulletin C via IANA
+  tzdata). Future leap seconds are rejected until that table is deliberately updated;
+  the validator does not predict or independently attest astronomical time.
 - `environment` is an optional object with optional string members `platform`, `runtime`,
   `workingDirectory`, `commit`, and `host`.
 - `stdout` and `stderr` are optional inline text. `evidence` is an optional array of
@@ -221,8 +234,9 @@ contributor claims. `alternativeProcess` MUST be absent when the contract is val
 - `summary` counts MUST equal the actual result counts by status (`notRun` counts
   `not-run`).
 - `summary.requiredChecksPassed` MUST be `true` only when every required verification
-  plan item has a passing result. Without a valid embedded contract it is `true` only
-  when every required result is `passed`.
+  plan item has exactly one result and that result is `passed`. A duplicate plan-bound
+  result makes it `false` because there is no unambiguous final result. Without a valid
+  embedded contract it is `true` only when every required result is `passed`.
 - A required check with a `skipped` or `not-run` result is not successful verification.
   It is permitted only when it is represented as such, is counted as not passed, and is
   disclosed in `limitations.json`.
@@ -360,7 +374,8 @@ https://<absolute HTTPS URI>
 - Local references MUST be repository-relative (`repo:`) or package-relative
   (`package:`) paths with deterministic path semantics.
 - External references MUST be HTTPS URIs. `http:`, `file:`, and other schemes are
-  rejected.
+  rejected. HTTPS references MUST NOT contain userinfo (a username or password
+  component) and MUST NOT contain raw whitespace, control characters, or backslashes.
 - A bare path with no prefix is ambiguous and is rejected.
 - Structural validation MUST NOT fetch arbitrary external URLs. Availability,
   authenticity, and content verification are separate responsibilities, and the

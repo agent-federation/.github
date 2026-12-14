@@ -86,6 +86,36 @@
         "scripts/validate-specs.ts"
       ],
       "relatedComponents": ["validate-specs", "agent-federation-schema", "agent-federation-example"]
+    },
+    {
+      "id": "contribution-evidence-validation",
+      "purpose": "Validate Contribution Evidence Packages, their deterministic representation, and their rejection fixtures.",
+      "prerequisites": ["Bun 1.4 or newer"],
+      "steps": [
+        "Run the contribution evidence validator on the valid example packages.",
+        "Run the contribution evidence test suite, including negative fixtures."
+      ],
+      "commands": ["bun run validate:contribution", "bun run test:contribution"],
+      "expectedOutcomes": [
+        "Valid minimal and full packages pass.",
+        "Every invalid fixture is rejected for its intended reason.",
+        "Canonical serialization and task snapshot digest tests pass."
+      ],
+      "failureConditions": [
+        "A package document is missing or malformed.",
+        "A claimed result contradicts the independently computed evidence.",
+        "A required check is represented as successful without a passing result.",
+        "A limitation or scope deviation is not disclosed."
+      ],
+      "authoritativeReferences": [
+        ".agent/contribution/README.md",
+        "scripts/validate-contribution-evidence.ts"
+      ],
+      "relatedComponents": [
+        "contribution-evidence-format",
+        "contribution-evidence-validator",
+        "contribution-evidence-examples"
+      ]
     }
   ]
 }

@@ -56,6 +56,12 @@ jobs:
       - name: Test agent contributor task validator
         run: bun run test:agent-tasks
 
+      - name: Validate contribution evidence packages
+        run: bun run validate:contribution
+
+      - name: Test contribution evidence validator
+        run: bun run test:contribution
+
       - name: Typecheck
         run: bun run typecheck
 

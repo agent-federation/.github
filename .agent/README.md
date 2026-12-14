@@ -37,7 +37,8 @@ bun run validate:agent-map
 Bounded contribution task specifications are documented in [tasks/README.md](tasks/README.md)
 and validated with `bun run validate:agent-tasks`. Contribution results are recorded in a
 separate Contribution Evidence Package documented in
-[contribution/README.md](contribution/README.md).
+[contribution/README.md](contribution/README.md) and validated with
+`bun run validate:contribution`.
 
 This validates the four JSON documents against their schemas and performs basic semantic checks.
 
