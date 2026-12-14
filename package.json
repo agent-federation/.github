@@ -24,7 +24,12 @@
     "verify:federation": "bun scripts/verify-federation.ts",
     "verify:full": "bun run check:pins --strict && bun run verify:all",
     "docs:generate": "bun scripts/generate-profile-docs.ts",
-    "docs:check": "bun scripts/generate-profile-docs.ts --check"
+    "docs:check": "bun scripts/generate-profile-docs.ts --check",
+    "ontology:generate": "bun scripts/ontology-inventory.ts",
+    "ontology:check": "bun scripts/ontology-inventory.ts --check",
+    "ontology:check:full": "bun scripts/ontology-inventory.ts --check --full",
+    "ontology:environment": "bun scripts/ontology-inventory.ts --environment",
+    "test:ontology": "bun test tests/ontology-inventory.test.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.6",

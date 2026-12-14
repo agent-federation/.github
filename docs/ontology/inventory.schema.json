@@ -1,0 +1,307 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://agent-federation.github.io/schemas/ontology-inventory-0.1.json",
+  "title": "Agent Federation ontology inventory 0.1",
+  "description": "Generated, read-only inventory of existing federation semantics. It records what was observed, what was declared and what a domain recognized; it makes no trust, authorization or conformance decisions.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "generatedFrom", "nodes", "relations", "findings"],
+  "properties": {
+    "schema": {
+      "const": "agent-federation/ontology-inventory/0.1"
+    },
+    "generatedFrom": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["controlPlaneSha", "generator"],
+      "properties": {
+        "controlPlaneSha": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}([0-9a-f]{24})?$"
+        },
+        "generator": {
+          "type": "string"
+        }
+      }
+    },
+    "nodes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "kind", "membership"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9._-]*(@[0-9A-Za-z._-]+)?$"
+          },
+          "kind": {
+            "enum": ["repository", "contract", "gate", "component", "external-tool"]
+          },
+          "membership": {
+            "enum": ["member", "evidence-provider", "external", "legacy"]
+          },
+          "remote": {
+            "type": ["string", "null"]
+          },
+          "pin": {
+            "type": ["object", "null"],
+            "additionalProperties": false,
+            "required": ["sha", "source"],
+            "properties": {
+              "sha": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{40}([0-9a-f]{24})?$"
+              },
+              "source": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "relations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "type",
+          "from",
+          "to",
+          "qualifiers",
+          "observations",
+          "declarations",
+          "recognitions"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^rel:"
+          },
+          "type": {
+            "enum": [
+              "consumes",
+              "provides",
+              "verifies",
+              "implements",
+              "enforces",
+              "duplicates",
+              "derived-from"
+            ]
+          },
+          "from": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9._-]*(@[0-9A-Za-z._-]+)?$"
+          },
+          "to": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9._-]*(@[0-9A-Za-z._-]+)?$"
+          },
+          "qualifiers": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "observations": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["id", "kind", "method", "ref"],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^(obs|decl|rec):[0-9a-f]{12}$"
+                },
+                "kind": {
+                  "enum": ["measured", "inferred"]
+                },
+                "method": {
+                  "enum": [
+                    "lock-file",
+                    "env-var-read",
+                    "env-assignment",
+                    "import-analysis",
+                    "spawn-analysis",
+                    "hash-equality",
+                    "git-remote",
+                    "manifest"
+                  ]
+                },
+                "ref": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["repo", "sha"],
+                  "properties": {
+                    "repo": {
+                      "type": "string",
+                      "pattern": "^[a-z0-9][a-z0-9._-]*(@[0-9A-Za-z._-]+)?$"
+                    },
+                    "sha": {
+                      "type": "string",
+                      "pattern": "^[0-9a-f]{40}([0-9a-f]{24})?$"
+                    },
+                    "path": {
+                      "type": "string"
+                    },
+                    "locator": {
+                      "type": "string"
+                    },
+                    "contentDigest": {
+                      "type": ["string", "null"],
+                      "pattern": "^sha256:[0-9a-f]{64}$"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "declarations": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["id", "form", "ref"],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^(obs|decl|rec):[0-9a-f]{12}$"
+                },
+                "form": {
+                  "enum": ["machine", "prose"]
+                },
+                "ref": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["repo", "sha"],
+                  "properties": {
+                    "repo": {
+                      "type": "string",
+                      "pattern": "^[a-z0-9][a-z0-9._-]*(@[0-9A-Za-z._-]+)?$"
+                    },
+                    "sha": {
+                      "type": "string",
+                      "pattern": "^[0-9a-f]{40}([0-9a-f]{24})?$"
+                    },
+                    "path": {
+                      "type": "string"
+                    },
+                    "locator": {
+                      "type": "string"
+                    },
+                    "contentDigest": {
+                      "type": ["string", "null"],
+                      "pattern": "^sha256:[0-9a-f]{64}$"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "recognitions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "relation",
+                "status",
+                "domain",
+                "subject",
+                "decisionRef",
+                "validity",
+                "basis"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^(obs|decl|rec):[0-9a-f]{12}$"
+                },
+                "relation": {
+                  "type": "string",
+                  "pattern": "^rel:"
+                },
+                "status": {
+                  "enum": ["unreviewed", "accepted", "rejected", "disputed"]
+                },
+                "domain": {
+                  "type": ["string", "null"]
+                },
+                "subject": {
+                  "type": ["string", "null"]
+                },
+                "decisionRef": {
+                  "type": ["string", "null"]
+                },
+                "validity": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "from": {
+                      "type": ["string", "null"]
+                    },
+                    "to": {
+                      "type": ["string", "null"]
+                    }
+                  }
+                },
+                "basis": {
+                  "type": ["string", "null"]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["category", "severity", "status", "subject", "evidenceRefs"],
+        "properties": {
+          "category": {
+            "enum": [
+              "declared-without-measured",
+              "inferred-without-declared",
+              "inferred-without-machine-declaration",
+              "duplicate-without-lineage",
+              "duplicate-partial",
+              "unresolved-target",
+              "checkout-not-in-topology",
+              "evidence-provider-unpinned"
+            ]
+          },
+          "severity": {
+            "enum": ["info", "warn", "error"]
+          },
+          "status": {
+            "enum": ["open", "classified"]
+          },
+          "classification": {
+            "enum": [null, "unavailable", "stale", "unresolved", "mismatch"]
+          },
+          "subject": {
+            "type": "string"
+          },
+          "evidenceRefs": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^(obs|decl|rec):[0-9a-f]{12}$"
+            }
+          },
+          "detail": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}
