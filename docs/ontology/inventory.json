@@ -1,7 +1,7 @@
 {
   "schema": "agent-federation/ontology-inventory/0.1",
   "generatedFrom": {
-    "controlPlaneSha": "642bfd3a985b972479a293a8c21aa72af77bd571123964ec44b44d999fd64751",
+    "controlPlaneSha": "5abcd40ddd636c41cb5e4e8f51b8e672eee957c18157a630be50a0b7d2404dea",
     "generator": "scripts/ontology-inventory.ts"
   },
   "nodes": [
@@ -30,6 +30,13 @@
       "kind": "repository",
       "membership": "member",
       "remote": "https://github.com/agent-federation/.github.git",
+      "pin": null
+    },
+    {
+      "id": "p-e",
+      "kind": "external-tool",
+      "membership": "external",
+      "remote": "https://github.com/zaebee/p-e.git",
       "pin": null
     },
     {
@@ -73,11 +80,11 @@
       "observations": [],
       "declarations": [
         {
-          "id": "decl:16937b41e013",
+          "id": "decl:fb8df7fe9567",
           "form": "prose",
           "ref": {
             "repo": "control-plane",
-            "sha": "642bfd3a985b972479a293a8c21aa72af77bd571123964ec44b44d999fd64751",
+            "sha": "5abcd40ddd636c41cb5e4e8f51b8e672eee957c18157a630be50a0b7d2404dea",
             "path": "compat-spec.json",
             "locator": "/repositories/contract-builder-independent/consumes/0"
           }
@@ -108,11 +115,11 @@
       "observations": [],
       "declarations": [
         {
-          "id": "decl:6f25d4e47c51",
+          "id": "decl:16fd048f9d42",
           "form": "prose",
           "ref": {
             "repo": "control-plane",
-            "sha": "642bfd3a985b972479a293a8c21aa72af77bd571123964ec44b44d999fd64751",
+            "sha": "5abcd40ddd636c41cb5e4e8f51b8e672eee957c18157a630be50a0b7d2404dea",
             "path": "compat-spec.json",
             "locator": "/repositories/contract-builder-independent/consumes/1"
           }
@@ -276,11 +283,11 @@
       "observations": [],
       "declarations": [
         {
-          "id": "decl:dcc3b4bf40c7",
+          "id": "decl:1df861ba59d4",
           "form": "prose",
           "ref": {
             "repo": "control-plane",
-            "sha": "642bfd3a985b972479a293a8c21aa72af77bd571123964ec44b44d999fd64751",
+            "sha": "5abcd40ddd636c41cb5e4e8f51b8e672eee957c18157a630be50a0b7d2404dea",
             "path": "compat-spec.json",
             "locator": "/repositories/pap-verifier/consumes/0"
           }
@@ -332,6 +339,17 @@
           }
         },
         {
+          "id": "obs:b42705eb581e",
+          "kind": "measured",
+          "method": "env-assignment",
+          "ref": {
+            "repo": "control-plane",
+            "sha": "5abcd40ddd636c41cb5e4e8f51b8e672eee957c18157a630be50a0b7d2404dea",
+            "path": "scripts/verify-federation.ts",
+            "locator": "L141:GATEWAY_CB_ROOT"
+          }
+        },
+        {
           "id": "obs:db5280b0f3ff",
           "kind": "inferred",
           "method": "env-var-read",
@@ -367,11 +385,11 @@
       ],
       "declarations": [
         {
-          "id": "decl:03ce96a696ce",
+          "id": "decl:1aea207f8e83",
           "form": "prose",
           "ref": {
             "repo": "control-plane",
-            "sha": "642bfd3a985b972479a293a8c21aa72af77bd571123964ec44b44d999fd64751",
+            "sha": "5abcd40ddd636c41cb5e4e8f51b8e672eee957c18157a630be50a0b7d2404dea",
             "path": "compat-spec.json",
             "locator": "/repositories/trust-aware-agent-gateway/consumes/0"
           }
@@ -467,6 +485,17 @@
           }
         },
         {
+          "id": "obs:dc421dd939ce",
+          "kind": "measured",
+          "method": "env-assignment",
+          "ref": {
+            "repo": "control-plane",
+            "sha": "5abcd40ddd636c41cb5e4e8f51b8e672eee957c18157a630be50a0b7d2404dea",
+            "path": "scripts/verify-federation.ts",
+            "locator": "L142:GATEWAY_UIA_ROOT"
+          }
+        },
+        {
           "id": "obs:eb07e879460b",
           "kind": "inferred",
           "method": "env-var-read",
@@ -480,11 +509,11 @@
       ],
       "declarations": [
         {
-          "id": "decl:72cb981bc7f9",
+          "id": "decl:ba94c207b4b6",
           "form": "prose",
           "ref": {
             "repo": "control-plane",
-            "sha": "642bfd3a985b972479a293a8c21aa72af77bd571123964ec44b44d999fd64751",
+            "sha": "5abcd40ddd636c41cb5e4e8f51b8e672eee957c18157a630be50a0b7d2404dea",
             "path": "compat-spec.json",
             "locator": "/repositories/trust-aware-agent-gateway/consumes/1"
           }
@@ -538,21 +567,21 @@
           }
         },
         {
-          "id": "decl:24ff74da8318",
+          "id": "decl:66e21ccad0bb",
           "form": "prose",
           "ref": {
             "repo": "control-plane",
-            "sha": "642bfd3a985b972479a293a8c21aa72af77bd571123964ec44b44d999fd64751",
+            "sha": "5abcd40ddd636c41cb5e4e8f51b8e672eee957c18157a630be50a0b7d2404dea",
             "path": "compat-spec.json",
             "locator": "/repositories/uia/consumes/0"
           }
         },
         {
-          "id": "decl:8cf2b6295e6a",
+          "id": "decl:bf40826e2271",
           "form": "machine",
           "ref": {
             "repo": "control-plane",
-            "sha": "642bfd3a985b972479a293a8c21aa72af77bd571123964ec44b44d999fd64751",
+            "sha": "5abcd40ddd636c41cb5e4e8f51b8e672eee957c18157a630be50a0b7d2404dea",
             "path": "compat-spec.json",
             "locator": "/enginePins/uia-core-001"
           }
@@ -583,7 +612,7 @@
       "classification": "unresolved",
       "subject": "rel:contract-builder-independent:consumes:contract-builder",
       "evidenceRefs": [
-        "decl:16937b41e013"
+        "decl:fb8df7fe9567"
       ],
       "detail": "no observation extractor covers this declaration in Spike 0"
     },
@@ -594,7 +623,7 @@
       "classification": "unresolved",
       "subject": "rel:contract-builder-independent:consumes:pap-verifier",
       "evidenceRefs": [
-        "decl:6f25d4e47c51"
+        "decl:16fd048f9d42"
       ],
       "detail": "no observation extractor covers this declaration in Spike 0"
     },
@@ -605,7 +634,7 @@
       "classification": "unresolved",
       "subject": "rel:pap-verifier:consumes:contract-builder",
       "evidenceRefs": [
-        "decl:dcc3b4bf40c7"
+        "decl:1df861ba59d4"
       ],
       "detail": "no observation extractor covers this declaration in Spike 0"
     },
@@ -660,7 +689,8 @@
         "obs:aa50d5bfc727",
         "obs:db5280b0f3ff",
         "obs:ecbd0aa460da",
-        "decl:03ce96a696ce"
+        "obs:b42705eb581e",
+        "decl:1aea207f8e83"
       ],
       "detail": "dependency is observed and declared only in prose, not as a machine-readable edge"
     },
@@ -677,7 +707,8 @@
         "obs:504a6db48590",
         "obs:eb07e879460b",
         "obs:dac39e5621a7",
-        "decl:72cb981bc7f9"
+        "obs:dc421dd939ce",
+        "decl:ba94c207b4b6"
       ],
       "detail": "dependency is observed and declared only in prose, not as a machine-readable edge"
     }

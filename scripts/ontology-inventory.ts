@@ -462,7 +462,11 @@ export function resolveEngineTargets(
   const measuredTarget = observedRepository
     ? (observedRepository.split("/").pop() ?? observedRepository)
     : null;
-  return { declaredTarget, measuredTarget, mismatch: measuredTarget !== null && measuredTarget !== declaredTarget };
+  return {
+    declaredTarget,
+    measuredTarget,
+    mismatch: measuredTarget !== null && measuredTarget !== declaredTarget,
+  };
 }
 
 function addRelation(
@@ -698,11 +702,7 @@ export function buildInventory(controlPlaneSha?: string): Inventory {
         severity: "error",
         status: "open",
         subject: declaredRelation.id,
-        evidenceRefs: [
-          observation.id,
-          specDeclaration.id,
-          ownerDeclaration.id,
-        ],
+        evidenceRefs: [observation.id, specDeclaration.id, ownerDeclaration.id],
         detail: `compat-spec pins ${enginePin.repository}@${enginePin.commit}, but ${sourcePath} pins @${lock.commit}`,
       });
     }
@@ -1305,7 +1305,9 @@ export function normalizeForComparison(inventory: Inventory): Inventory {
     relation.recognitions.sort((left, right) => (left.id < right.id ? -1 : 1));
   }
   for (const finding of clone.findings) {
-    finding.evidenceRefs = [...new Set(finding.evidenceRefs.map((id) => idMap.get(id) ?? id))].sort();
+    finding.evidenceRefs = [
+      ...new Set(finding.evidenceRefs.map((id) => idMap.get(id) ?? id)),
+    ].sort();
   }
   return clone;
 }

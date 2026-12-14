@@ -184,9 +184,13 @@ test("generation is deterministic", () => {
 });
 
 test("git grep lines parse with SHA-1 and SHA-256 object ids", () => {
-  const short = parseGrepLine("feafdfd3b41b7b0c67bf1410fadf3ad38f18ef33:src/demoServer.ts:265:  const resolve = ...");
+  const short = parseGrepLine(
+    "feafdfd3b41b7b0c67bf1410fadf3ad38f18ef33:src/demoServer.ts:265:  const resolve = ...",
+  );
   expect(short).toEqual({ path: "src/demoServer.ts", line: 265, text: "  const resolve = ..." });
-  const long = parseGrepLine(`${"a".repeat(64)}:scripts/verify-federation.ts:142:  env.GATEWAY_UIA_ROOT = sibling("uia");`);
+  const long = parseGrepLine(
+    `${"a".repeat(64)}:scripts/verify-federation.ts:142:  env.GATEWAY_UIA_ROOT = sibling("uia");`,
+  );
   expect(long).toEqual({
     path: "scripts/verify-federation.ts",
     line: 142,
@@ -201,7 +205,9 @@ test("canonical reads never fall back to the working tree", () => {
 });
 
 test("engine lock targets are resolved separately from declarations", () => {
-  expect(resolveEngineTargets("agent-federation/contract-builder", "agent-federation/contract-builder")).toEqual({
+  expect(
+    resolveEngineTargets("agent-federation/contract-builder", "agent-federation/contract-builder"),
+  ).toEqual({
     declaredTarget: "contract-builder",
     measuredTarget: "contract-builder",
     mismatch: false,
