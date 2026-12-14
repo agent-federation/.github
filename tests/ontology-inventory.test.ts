@@ -344,16 +344,34 @@ test("engine lock disagreement keeps declaration and measurement apart", () => {
     expect(declared).toBeDefined();
     expect(measured).toBeDefined();
     expect(declared!.observations).toHaveLength(0);
-    expect(declared!.declarations.length).toBeGreaterThan(0);
     expect(measured!.observations).toHaveLength(1);
-    expect(measured!.declarations.length).toBeGreaterThan(0);
+
+    // The declaration from compat-spec stays on the declared edge...
+    const specDeclaration = declared!.declarations.find(
+      (declaration) =>
+        declaration.ref.repo === "control-plane" &&
+        declaration.ref.path === "compat-spec.json" &&
+        declaration.ref.locator === "/enginePins/test",
+    );
+    expect(specDeclaration).toBeDefined();
+    // ...and the lock's own declaration stays on the measured edge.
+    const ownerDeclaration = measured!.declarations.find(
+      (declaration) =>
+        declaration.ref.repo === "engine-src" &&
+        declaration.ref.path === "engine.lock.json" &&
+        declaration.ref.locator === "/",
+    );
+    expect(ownerDeclaration).toBeDefined();
+    // Neither side borrows the other's evidence.
+    expect(measured!.declarations.some((item) => item.ref.path === "compat-spec.json")).toBe(false);
+    expect(declared!.declarations.some((item) => item.ref.path === "engine.lock.json")).toBe(false);
 
     const mismatch = inventory.findings.find(
       (finding) => finding.category === "pin-mismatch" && finding.subject === declared!.id,
     );
     expect(mismatch).toBeDefined();
     expect(mismatch!.evidenceRefs).toContain(measured!.observations[0]!.id);
-    for (const declaration of declared!.declarations) {
+    for (const declaration of [...declared!.declarations, ...measured!.declarations]) {
       expect(mismatch!.evidenceRefs).toContain(declaration.id);
     }
     expect(validateInventory(inventory, schema)).toEqual([]);
