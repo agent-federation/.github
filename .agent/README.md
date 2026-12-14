@@ -40,6 +40,9 @@ separate Contribution Evidence Package documented in
 [contribution/README.md](contribution/README.md) and validated with
 `bun run validate:contribution`.
 
+Protocol alignment between the Contribution Evidence Package and the Trust-Aware Agent
+Gateway is documented in [specs/CP-002.4.0-protocol-alignment.md](../specs/CP-002.4.0-protocol-alignment.md).
+
 This validates the four JSON documents against their schemas and performs basic semantic checks.
 
 ## Updating
