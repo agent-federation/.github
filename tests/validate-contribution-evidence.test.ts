@@ -3,6 +3,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import {
   canonicalJson,
+  compareRfc3339Timestamps,
   findDuplicateJsonKey,
   hasUnpairedSurrogate,
   loadContributionContext,
@@ -221,13 +222,46 @@ test("timestamps require real RFC 3339 calendar and clock components", () => {
     "2026-12-31T18:29:60-05:30",
   ])
     expect(parseRfc3339Timestamp(timestamp)).toBeDefined();
-  expect(parseRfc3339Timestamp("2026-01-01T00:00:00Z")).toBeLessThan(
-    parseRfc3339Timestamp("2026-01-01T00:00:01Z")!,
+
+  const parse = (value: string) => {
+    const timestamp = parseRfc3339Timestamp(value);
+    expect(timestamp).toBeDefined();
+    return timestamp!;
+  };
+  const compare = (a: string, b: string) => compareRfc3339Timestamps(parse(a), parse(b));
+
+  expect(compare("2026-01-01T00:00:00Z", "2026-01-01T00:00:01Z")).toBeLessThan(0);
+  expect(compare("2026-01-01T00:00:01Z", "2026-01-01T00:00:00.999Z")).toBeGreaterThan(0);
+  expect(parse("1970-01-01T00:00:00Z")).toEqual({
+    referenceSecond: 0,
+    leapPhase: 0,
+    fraction: 0,
+  });
+  expect(compare("2026-12-13T22:00:00+03:00", "2026-12-13T19:00:00Z")).toBe(0);
+
+  expect(compare("2026-12-31T23:59:60Z", "2027-01-01T00:00:00Z")).toBeLessThan(0);
+  expect(compare("2026-12-31T23:59:60Z", "2026-12-31T23:59:59Z")).toBeGreaterThan(0);
+  expect(compare("2026-12-31T23:59:59.9Z", "2026-12-31T23:59:60Z")).toBeLessThan(0);
+  expect(compare("2026-12-31T23:59:60.2Z", "2026-12-31T23:59:60.5Z")).toBeLessThan(0);
+  expect(compare("2026-12-31T23:59:60.5Z", "2027-01-01T00:00:00Z")).toBeLessThan(0);
+  expect(compare("2026-12-31T23:59:60Z", "2027-01-01T00:59:60+01:00")).toBe(0);
+  expect(compare("2026-12-31T23:59:60.25Z", "2027-01-01T00:59:60.25+01:00")).toBe(0);
+});
+
+test("a leap-second finishedAt cannot pass a later startedAt", () => {
+  const documents = readPackage("valid-minimal");
+  const tests = documents.tests as { results: Array<Record<string, unknown>> };
+  tests.results[0]!.startedAt = "2027-01-01T00:00:00Z";
+  tests.results[0]!.finishedAt = "2026-12-31T23:59:60Z";
+  expect(validateContributionPackage(documents, context).join("\n")).toContain(
+    "finishedAt precedes startedAt",
   );
-  expect(parseRfc3339Timestamp("1970-01-01T00:00:00Z")).toBe(0);
-  expect(parseRfc3339Timestamp("2026-12-13T22:00:00+03:00")).toBe(
-    parseRfc3339Timestamp("2026-12-13T19:00:00Z"),
-  );
+
+  const ordered = readPackage("valid-minimal");
+  const orderedTests = ordered.tests as { results: Array<Record<string, unknown>> };
+  orderedTests.results[0]!.startedAt = "2026-12-31T23:59:60Z";
+  orderedTests.results[0]!.finishedAt = "2027-01-01T00:00:00Z";
+  expect(validateContributionPackage(ordered, context)).toEqual([]);
 });
 
 test("task digest covers exact source bytes, not a reserialization", () => {

@@ -364,13 +364,34 @@ function civilFromDays(days: number): { year: number; month: number; day: number
 }
 
 /**
+ * Order-preserving representation of an RFC 3339 timestamp.
+ *
+ * `referenceSecond` is the POSIX second at which the represented second
+ * begins. For a leap second it is the second of the preceding UTC 23:59:59,
+ * with `leapPhase` 1; for an ordinary second `leapPhase` is 0. This keeps
+ * 23:59:59 < 23:59:60 < the following midnight without an epsilon.
+ */
+export interface Rfc3339Timestamp {
+  referenceSecond: number;
+  leapPhase: 0 | 1;
+  fraction: number;
+}
+
+/** Total order over parsed RFC 3339 timestamps, including leap seconds. */
+export function compareRfc3339Timestamps(a: Rfc3339Timestamp, b: Rfc3339Timestamp): number {
+  if (a.referenceSecond !== b.referenceSecond) return a.referenceSecond - b.referenceSecond;
+  if (a.leapPhase !== b.leapPhase) return a.leapPhase - b.leapPhase;
+  return a.fraction - b.fraction;
+}
+
+/**
  * Parses a strict RFC 3339 timestamp without Date.parse normalization.
- * Returns milliseconds since the Unix epoch, or undefined when any calendar,
+ * Returns an order-preserving representation, or undefined when any calendar,
  * clock, or offset component is invalid. Leap seconds (:60) are accepted only
  * at 23:59 UTC on the last day of a UTC month, evaluated after applying the
  * offset rather than against the local calendar fields.
  */
-export function parseRfc3339Timestamp(value: string): number | undefined {
+export function parseRfc3339Timestamp(value: string): Rfc3339Timestamp | undefined {
   const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(\.\d+)?(Z|[+-]\d{2}:\d{2})$/.exec(
     value,
   );
@@ -397,10 +418,9 @@ export function parseRfc3339Timestamp(value: string): number | undefined {
     offsetMinutes = sign * (offsetHours * 60 + offsetMinutePart);
   }
 
+  const days = daysFromCivil(year, month, day);
   if (second === 60) {
-    const localDays = daysFromCivil(year, month, day);
-    const precedingUtcSeconds =
-      localDays * 86400 + hour * 3600 + minute * 60 + 59 - offsetMinutes * 60;
+    const precedingUtcSeconds = days * 86400 + hour * 3600 + minute * 60 + 59 - offsetMinutes * 60;
     const utcDay = Math.floor(precedingUtcSeconds / 86400);
     const utcSecondOfDay = precedingUtcSeconds - utcDay * 86400;
     const utcHour = Math.floor(utcSecondOfDay / 3600);
@@ -414,14 +434,22 @@ export function parseRfc3339Timestamp(value: string): number | undefined {
       utcDate.day !== daysInMonth(utcDate.year, utcDate.month)
     )
       return undefined;
+    return { referenceSecond: precedingUtcSeconds, leapPhase: 1, fraction };
   }
 
-  const days = daysFromCivil(year, month, day);
   const seconds = hour * 3600 + minute * 60 + second;
-  return (days * 86400 + seconds + fraction - offsetMinutes * 60) * 1000;
+  return {
+    referenceSecond: days * 86400 + seconds - offsetMinutes * 60,
+    leapPhase: 0,
+    fraction,
+  };
 }
 
-function validateTimestamp(value: unknown, label: string, errors: string[]): number | undefined {
+function validateTimestamp(
+  value: unknown,
+  label: string,
+  errors: string[],
+): Rfc3339Timestamp | undefined {
   if (value === undefined) return undefined;
   if (typeof value !== "string") return undefined;
   const parsed = parseRfc3339Timestamp(value);
@@ -789,7 +817,11 @@ function validateTestsDocument(
       `tests.json: results[${index}].finishedAt`,
       errors,
     );
-    if (started !== undefined && finished !== undefined && finished < started)
+    if (
+      started !== undefined &&
+      finished !== undefined &&
+      compareRfc3339Timestamps(finished, started) < 0
+    )
       errors.push(`tests.json: results[${index}].finishedAt precedes startedAt`);
 
     validateEvidenceArray(raw.evidence, `tests.json: results[${index}].evidence`, errors);
