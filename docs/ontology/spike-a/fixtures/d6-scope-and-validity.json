@@ -1,0 +1,41 @@
+{
+  "relations": [
+    {
+      "type": "consumes",
+      "subject": "uia",
+      "object": "contract-builder",
+      "evidence": [
+        {
+          "kind": "declaration",
+          "form": "machine",
+          "asserts": "engine 0.1.0",
+          "producer": { "kind": "repository", "id": "uia" },
+          "scope": { "kind": "contract", "id": "UIA-CORE-001@0.3.3" },
+          "validity": { "from": "2026-09-01T00:00:00Z", "to": "2026-12-01T00:00:00Z" },
+          "recordedAt": "2026-09-01T00:00:00Z",
+          "provenance": {
+            "repo": "uia",
+            "sha": "ffe2e91c033100c84ecf6414ab180a45b32ed058",
+            "path": "contracts/core-001/engine.lock.json",
+            "locator": "/"
+          }
+        },
+        {
+          "kind": "declaration",
+          "form": "machine",
+          "asserts": "engine 0.1.0",
+          "producer": { "kind": "repository", "id": "uia" },
+          "scope": { "kind": "repository", "id": "uia" },
+          "validity": { "from": "2026-12-02T00:00:00Z", "to": null },
+          "recordedAt": "2026-12-02T00:00:00Z",
+          "provenance": {
+            "repo": "uia",
+            "sha": "ffe2e91c033100c84ecf6414ab180a45b32ed058",
+            "path": "contracts/core-001/engine.lock.json",
+            "locator": "/"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "relations": [
+    {
+      "type": "consumes",
+      "subject": "trust-aware-agent-gateway",
+      "object": "uia",
+      "evidence": [
+        {
+          "kind": "observation",
+          "method": "env-var-read",
+          "producer": { "kind": "repository", "id": "trust-aware-agent-gateway" },
+          "provenance": {
+            "repo": "trust-aware-agent-gateway",
+            "sha": "241b858926cef60334c7cd531a5712e4662bfb1d",
+            "path": "src/adapters/uiaAdapter.ts",
+            "locator": "L166"
+          }
+        }
+      ]
+    }
+  ]
+}

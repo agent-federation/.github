@@ -1,0 +1,14 @@
+{
+  "schema": "agent-federation/relation-types/0.1",
+  "types": {
+    "consumes": { "directed": true, "description": "subject depends on object" },
+    "provides": { "directed": true, "description": "subject provides object" },
+    "verifies": { "directed": true, "description": "subject verifies object" },
+    "implements": { "directed": true, "description": "subject implements object" },
+    "enforces": { "directed": true, "description": "subject enforces object" },
+    "derived-from": { "directed": true, "description": "subject was derived from object" },
+    "duplicates": { "directed": false, "description": "subject and object share content" },
+    "same-as": { "directed": false, "description": "subject and object denote the same thing" },
+    "contradicts": { "directed": false, "description": "subject and object disagree" }
+  }
+}

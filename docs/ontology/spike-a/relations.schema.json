@@ -1,0 +1,193 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://agent-federation.github.io/schemas/relation-graph-0.1.json",
+  "title": "Agent Federation typed relation graph 0.1",
+  "description": "Sealed Spike A graph. Structural validation only: kind-specific requirements, identity rules and the no-promotion invariants are enforced by scripts/ontology-relations.ts. The graph records what was observed, declared or recognized; it decides nothing.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "relations", "findings"],
+  "properties": {
+    "schema": {
+      "const": "agent-federation/relation-graph/0.1"
+    },
+    "relations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "type", "subject", "object", "qualifiers", "evidence"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^rel:"
+          },
+          "type": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]*$"
+          },
+          "subject": {
+            "type": "string",
+            "minLength": 1
+          },
+          "object": {
+            "type": "string",
+            "minLength": 1
+          },
+          "qualifiers": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "kind",
+                "producer",
+                "provenance",
+                "recordedAt",
+                "scope",
+                "validity"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^(obs|decl|rec):[0-9a-f]{12}$"
+                },
+                "kind": {
+                  "enum": ["observation", "declaration", "recognition"]
+                },
+                "method": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "form": {
+                  "enum": ["machine", "prose"]
+                },
+                "asserts": {
+                  "type": ["string", "null"]
+                },
+                "status": {
+                  "enum": ["unreviewed", "accepted", "rejected", "disputed"]
+                },
+                "recognizes": {
+                  "type": "string"
+                },
+                "producer": {
+                  "type": ["object", "null"],
+                  "additionalProperties": false,
+                  "required": ["kind", "id"],
+                  "properties": {
+                    "kind": {
+                      "enum": ["repository", "domain", "tool", "agent"]
+                    },
+                    "id": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  }
+                },
+                "provenance": {
+                  "type": ["object", "null"],
+                  "additionalProperties": false,
+                  "required": ["repo", "sha"],
+                  "properties": {
+                    "repo": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "sha": {
+                      "type": "string",
+                      "pattern": "^[0-9a-f]{40}([0-9a-f]{24})?$"
+                    },
+                    "path": {
+                      "type": "string"
+                    },
+                    "locator": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "recordedAt": {
+                  "type": ["string", "null"],
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$"
+                },
+                "scope": {
+                  "type": ["object", "null"],
+                  "additionalProperties": false,
+                  "required": ["kind", "id"],
+                  "properties": {
+                    "kind": {
+                      "enum": ["repository", "contract", "domain", "path"]
+                    },
+                    "id": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  }
+                },
+                "validity": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "from": {
+                      "type": ["string", "null"],
+                      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$"
+                    },
+                    "to": {
+                      "type": ["string", "null"],
+                      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$"
+                    }
+                  }
+                },
+                "decisionRef": {
+                  "type": ["string", "null"]
+                },
+                "basis": {
+                  "type": ["string", "null"]
+                }
+              }
+            },
+            "minItems": 1
+          }
+        }
+      }
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["category", "severity", "status", "subject", "evidenceRefs", "detail"],
+        "properties": {
+          "category": {
+            "type": "string",
+            "minLength": 1
+          },
+          "severity": {
+            "enum": ["info", "warn", "error"]
+          },
+          "status": {
+            "enum": ["open"]
+          },
+          "subject": {
+            "type": "string"
+          },
+          "evidenceRefs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "detail": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}
