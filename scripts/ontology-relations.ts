@@ -224,8 +224,16 @@ function evidenceBody(record: Evidence): unknown {
   }
 }
 
-function evidenceIdOf(record: Evidence): string {
-  return evidenceId(EVIDENCE_PREFIX[record.kind], evidenceBody(record));
+/**
+ * Evidence records are scoped to the relation that carries them: the owning
+ * relation is part of the identity tuple, so identical evidence under two
+ * relations cannot collide.
+ */
+function evidenceIdOf(record: Evidence, relationId: string): string {
+  return evidenceId(EVIDENCE_PREFIX[record.kind], {
+    relation: relationId,
+    ...(evidenceBody(record) as Record<string, unknown>),
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -287,12 +295,8 @@ function sealEvidence(
   errors: string[],
   path: string,
 ): Evidence | null {
-  if (!draft.producer) {
-    errors.push(`${path}: evidence requires an attributable producer`);
-    return null;
-  }
   const base = {
-    producer: draft.producer,
+    producer: draft.producer ?? null,
     provenance: draft.provenance ?? null,
     recordedAt: draft.recordedAt ?? null,
     scope: draft.scope ?? null,
@@ -305,7 +309,7 @@ function sealEvidence(
         return null;
       }
       const record = { ...base, kind: "observation" as const, method: draft.method };
-      return { id: evidenceIdOf({ ...record, id: "" }), ...record };
+      return { id: evidenceIdOf({ ...record, id: "" }, relationId), ...record };
     }
     case "declaration": {
       if (!draft.form) {
@@ -318,11 +322,15 @@ function sealEvidence(
         form: draft.form,
         asserts: draft.asserts ?? null,
       };
-      return { id: evidenceIdOf({ ...record, id: "" }), ...record };
+      return { id: evidenceIdOf({ ...record, id: "" }, relationId), ...record };
     }
     case "recognition": {
       if (!draft.status) {
         errors.push(`${path}: recognition requires a status`);
+        return null;
+      }
+      if (draft.status !== "unreviewed" && !draft.producer) {
+        errors.push(`${path}: a decided recognition requires an attributable producer`);
         return null;
       }
       if (draft.status !== "unreviewed" && !draft.decisionRef) {
@@ -338,7 +346,7 @@ function sealEvidence(
         decisionRef: draft.decisionRef ?? null,
         basis: draft.basis ?? null,
       };
-      return { id: evidenceIdOf({ ...record, id: "" }), ...record };
+      return { id: evidenceIdOf({ ...record, id: "" }, relationId), ...record };
     }
     default:
       errors.push(`${path}: unknown evidence kind`);
@@ -393,7 +401,7 @@ export function validateGraph(graph: Graph, registry: RelationTypeRegistry): str
     for (const evidence of relation.evidence) {
       if (evidenceIds.has(evidence.id)) errors.push(`duplicate evidence id: ${evidence.id}`);
       evidenceIds.add(evidence.id);
-      if (evidence.id !== evidenceIdOf(evidence)) {
+      if (evidence.id !== evidenceIdOf(evidence, relation.id)) {
         errors.push(`evidence id does not match its content: ${evidence.id}`);
       }
       if (!isTemporal(evidence.validity)) {
@@ -417,15 +425,12 @@ export function validateGraph(graph: Graph, registry: RelationTypeRegistry): str
       if (evidence.kind === "declaration" && !["machine", "prose"].includes(evidence.form)) {
         errors.push(`declaration ${evidence.id} has an invalid form`);
       }
-      if (!evidence.producer) {
-        errors.push(`evidence ${evidence.id} has no attributable producer`);
-      }
-      if (
-        evidence.kind === "recognition" &&
-        evidence.status !== "unreviewed" &&
-        !evidence.decisionRef
-      ) {
-        errors.push(`recognition ${evidence.id} is decided but has no decisionRef`);
+      if (evidence.kind === "recognition" && evidence.status !== "unreviewed") {
+        if (!evidence.producer)
+          errors.push(`recognition ${evidence.id} is decided but unattributed`);
+        if (!evidence.decisionRef) {
+          errors.push(`recognition ${evidence.id} is decided but has no decisionRef`);
+        }
       }
     }
   }
@@ -472,7 +477,11 @@ function earlier(left: string, right: string): string {
   return right;
 }
 
-/** Unknown bounds are not proof of non-overlap, so they do not exclude a conflict. */
+/**
+ * Validity intervals are half-open, [from, to): `from` is included, `to` is
+ * excluded, so intervals that only touch at a boundary do not overlap.
+ * Unknown bounds are not proof of non-overlap, so they do not exclude a conflict.
+ */
 function overlappingValidity(left: Temporal, right: Temporal): boolean {
   // ISO-8601 UTC strings compare lexicographically; Math.max would coerce to NaN.
   const start = later(left.from ?? "", right.from ?? "");
@@ -547,8 +556,8 @@ export function analyzeGraph(graph: Graph, registry: RelationTypeRegistry): Find
         if (!a.producer || !b.producer) continue;
         if (a.producer.kind === b.producer.kind && a.producer.id === b.producer.id) continue;
         const opposed =
-          (a.status === "accepted" && b.status !== "accepted") ||
-          (b.status === "accepted" && a.status !== "accepted");
+          (a.status === "accepted" && (b.status === "rejected" || b.status === "disputed")) ||
+          (b.status === "accepted" && (a.status === "rejected" || a.status === "disputed"));
         if (!opposed) continue;
         if (!comparableScope(a.scope, b.scope) || !overlappingValidity(a.validity, b.validity))
           continue;
@@ -632,15 +641,13 @@ export function fromSpike0(inventory: Spike0Inventory, registry: RelationTypeReg
         id: "",
         kind: "observation",
         method: observation.method ?? "unknown",
-        producer: observation.ref
-          ? { kind: "repository", id: observation.ref.repo }
-          : { kind: "tool", id: "ontology-relations" },
+        producer: observation.ref ? { kind: "repository", id: observation.ref.repo } : null,
         provenance: provenanceOf(observation),
         recordedAt: null,
         scope: null,
         validity: { from: null, to: null },
       };
-      const sealed = { ...record, id: evidenceIdOf(record) };
+      const sealed = { ...record, id: evidenceIdOf(record, id) };
       evidenceIdMap.set(observation.id, sealed.id);
       evidence.push(sealed);
     }
@@ -650,15 +657,13 @@ export function fromSpike0(inventory: Spike0Inventory, registry: RelationTypeReg
         kind: "declaration",
         form: declaration.form ?? "prose",
         asserts: null,
-        producer: declaration.ref
-          ? { kind: "repository", id: declaration.ref.repo }
-          : { kind: "tool", id: "ontology-relations" },
+        producer: declaration.ref ? { kind: "repository", id: declaration.ref.repo } : null,
         provenance: provenanceOf(declaration),
         recordedAt: null,
         scope: null,
         validity: { from: null, to: null },
       };
-      const sealed = { ...record, id: evidenceIdOf(record) };
+      const sealed = { ...record, id: evidenceIdOf(record, id) };
       evidenceIdMap.set(declaration.id, sealed.id);
       evidence.push(sealed);
     }
@@ -669,9 +674,7 @@ export function fromSpike0(inventory: Spike0Inventory, registry: RelationTypeReg
         status: recognition.status ?? "unreviewed",
         recognizes: id,
         subject: recognition.subject ?? null,
-        producer: recognition.domain
-          ? { kind: "domain", id: recognition.domain }
-          : { kind: "repository", id: "control-plane" },
+        producer: recognition.domain ? { kind: "domain", id: recognition.domain } : null,
         provenance: provenanceOf(recognition),
         recordedAt: null,
         scope: null,
@@ -679,7 +682,7 @@ export function fromSpike0(inventory: Spike0Inventory, registry: RelationTypeReg
         decisionRef: recognition.decisionRef ?? null,
         basis: recognition.basis ?? null,
       };
-      const sealed = { ...record, id: evidenceIdOf(record) };
+      const sealed = { ...record, id: evidenceIdOf(record, id) };
       evidenceIdMap.set(recognition.id, sealed.id);
       evidence.push(sealed);
     }

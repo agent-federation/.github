@@ -33,10 +33,11 @@ normalized into one another.
 3. **Recognition** is a record with `producer`, `recognizes` (a relation or
    evidence id), `subject` (what the recognition is about, kept apart from
    `recognizes`), `status`, `decisionRef`, `basis`, `scope` and `validity`.
-   Every evidence record needs a producer; a decided recognition
-   (`accepted`/`rejected`/`disputed`) additionally needs a `decisionRef`.
-   Multiple domains may recognize the same relation differently; nothing is
-   collapsed into a global verdict.
+   Attribution is explicit: `producer` may be `null` when the origin is
+   genuinely unknown, and no importer may fill it in. A decided recognition
+   (`accepted`/`rejected`/`disputed`) must have both a producer and a
+   `decisionRef`. Multiple domains may recognize the same relation
+   differently; nothing is collapsed into a global verdict.
 4. **Time** distinguishes `recordedAt` (when the record was created or
    detected) from `validity {from,to}` (when its content claims to apply).
    Unknown bounds are `null`; no date is invented and no indefinite validity is
@@ -47,9 +48,10 @@ normalized into one another.
    winner. Two records are compared only when their scopes are compatible
    (equal or unspecified) and their validity intervals may overlap; provably
    disjoint records are not called conflicting. `conflicting-recognitions`
-   compares acceptances with rejections/disputes from *different* producers
-   under the same rule. Unknown bounds are treated as unspecified, never as
-   proof of non-overlap.
+   compares acceptances only with rejections or disputes from *different*
+   producers under the same rule; `unreviewed` is neither. Validity intervals
+   are half-open `[from, to)`: touching boundaries do not overlap. Unknown
+   bounds are treated as unspecified, never as proof of non-overlap.
 
 ## Fixtures are unsealed drafts
 
@@ -82,7 +84,7 @@ not extended: the import is a consumer of its output.
 | `relation.from/to/qualifiers` | `subject/object/qualifiers` (id recomputed by the registry) |
 | `observations[].method/ref` | `observation.method`, `producer = ref.repo`, `provenance = ref` |
 | `declarations[].form/ref` | `declaration.form`, `producer = ref.repo`, `provenance = ref` |
-| `recognitions[].domain` | `recognition.producer = {kind: domain}`; absent domain is attributed to the control plane |
+| `recognitions[].domain` | `recognition.producer = {kind: domain}`; an absent domain stays `null` (no invented attribution) |
 | `recognitions[].subject` | `recognition.subject` (not `recognizes`) |
 | `recognitions[].validity` | `recognition.validity` |
 | `recognitions[].decisionRef/basis` | same fields |
@@ -90,7 +92,11 @@ not extended: the import is a consumer of its output.
 | `nodes` | not carried: Spike A treats entities as opaque ids |
 
 No evidence field is dropped or conflated; the import test checks relation and
-evidence counts per kind.
+evidence counts per kind, and compares recognition producer ids against the
+source domains.
+
+Evidence ids are relation-scoped: the owning relation is part of the identity
+tuple, so identical records under different relations never collide.
 
 ## Non-goals
 
