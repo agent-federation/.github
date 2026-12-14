@@ -1,0 +1,685 @@
+{
+  "schema": "agent-federation/ontology-inventory/0.1",
+  "generatedFrom": {
+    "controlPlaneSha": "642bfd3a985b972479a293a8c21aa72af77bd571123964ec44b44d999fd64751",
+    "generator": "scripts/ontology-inventory.ts"
+  },
+  "nodes": [
+    {
+      "id": "contract-builder",
+      "kind": "repository",
+      "membership": "member",
+      "remote": "https://github.com/agent-federation/contract-builder.git",
+      "pin": {
+        "sha": "feafdfd3b41b7b0c67bf1410fadf3ad38f18ef33",
+        "source": "compat-spec.json#/repositories/contract-builder/pinnedSha"
+      }
+    },
+    {
+      "id": "contract-builder-independent",
+      "kind": "repository",
+      "membership": "evidence-provider",
+      "remote": "https://github.com/agent-federation/contract-builder-independent.git",
+      "pin": {
+        "sha": "c568051f6a4b8feaf8c0b5fabfd5e3e735e2af98",
+        "source": "compat-spec.json#/repositories/contract-builder-independent/pinnedSha"
+      }
+    },
+    {
+      "id": "control-plane",
+      "kind": "repository",
+      "membership": "member",
+      "remote": "https://github.com/agent-federation/.github.git",
+      "pin": null
+    },
+    {
+      "id": "pap-verifier",
+      "kind": "repository",
+      "membership": "evidence-provider",
+      "remote": "https://github.com/agent-federation/pap-verifier.git",
+      "pin": {
+        "sha": "03e47a588849e8a42b8a1249d63a74911a3cd898",
+        "source": "compat-spec.json#/repositories/pap-verifier/pinnedSha"
+      }
+    },
+    {
+      "id": "trust-aware-agent-gateway",
+      "kind": "repository",
+      "membership": "member",
+      "remote": "https://github.com/agent-federation/trust-aware-agent-gateway.git",
+      "pin": {
+        "sha": "241b858926cef60334c7cd531a5712e4662bfb1d",
+        "source": "compat-spec.json#/repositories/trust-aware-agent-gateway/pinnedSha"
+      }
+    },
+    {
+      "id": "uia",
+      "kind": "repository",
+      "membership": "member",
+      "remote": "https://github.com/agent-federation/uia.git",
+      "pin": {
+        "sha": "ffe2e91c033100c84ecf6414ab180a45b32ed058",
+        "source": "compat-spec.json#/repositories/uia/pinnedSha"
+      }
+    }
+  ],
+  "relations": [
+    {
+      "id": "rel:contract-builder-independent:consumes:contract-builder",
+      "type": "consumes",
+      "from": "contract-builder-independent",
+      "to": "contract-builder",
+      "qualifiers": {},
+      "observations": [],
+      "declarations": [
+        {
+          "id": "decl:16937b41e013",
+          "form": "prose",
+          "ref": {
+            "repo": "control-plane",
+            "sha": "642bfd3a985b972479a293a8c21aa72af77bd571123964ec44b44d999fd64751",
+            "path": "compat-spec.json",
+            "locator": "/repositories/contract-builder-independent/consumes/0"
+          }
+        }
+      ],
+      "recognitions": [
+        {
+          "id": "rec:80c47ba3d27e",
+          "relation": "rel:contract-builder-independent:consumes:contract-builder",
+          "status": "unreviewed",
+          "domain": null,
+          "subject": null,
+          "decisionRef": null,
+          "validity": {
+            "from": null,
+            "to": null
+          },
+          "basis": null
+        }
+      ]
+    },
+    {
+      "id": "rel:contract-builder-independent:consumes:pap-verifier",
+      "type": "consumes",
+      "from": "contract-builder-independent",
+      "to": "pap-verifier",
+      "qualifiers": {},
+      "observations": [],
+      "declarations": [
+        {
+          "id": "decl:6f25d4e47c51",
+          "form": "prose",
+          "ref": {
+            "repo": "control-plane",
+            "sha": "642bfd3a985b972479a293a8c21aa72af77bd571123964ec44b44d999fd64751",
+            "path": "compat-spec.json",
+            "locator": "/repositories/contract-builder-independent/consumes/1"
+          }
+        }
+      ],
+      "recognitions": [
+        {
+          "id": "rec:cf0fdcfe58ad",
+          "relation": "rel:contract-builder-independent:consumes:pap-verifier",
+          "status": "unreviewed",
+          "domain": null,
+          "subject": null,
+          "decisionRef": null,
+          "validity": {
+            "from": null,
+            "to": null
+          },
+          "basis": null
+        }
+      ]
+    },
+    {
+      "id": "rel:contract-builder-independent:duplicates:pap-verifier",
+      "type": "duplicates",
+      "from": "contract-builder-independent",
+      "to": "pap-verifier",
+      "qualifiers": {},
+      "observations": [
+        {
+          "id": "obs:c6f84d965bf1",
+          "kind": "measured",
+          "method": "hash-equality",
+          "ref": {
+            "repo": "contract-builder-independent",
+            "sha": "c568051f6a4b8feaf8c0b5fabfd5e3e735e2af98",
+            "path": "pap/",
+            "locator": "matchedFiles=74",
+            "contentDigest": "sha256:d80d4bcd6dd13a6ee29244a68e65a551beeed490e509c61040ebef00847f4c86"
+          }
+        }
+      ],
+      "declarations": [],
+      "recognitions": [
+        {
+          "id": "rec:82c6c0d87202",
+          "relation": "rel:contract-builder-independent:duplicates:pap-verifier",
+          "status": "unreviewed",
+          "domain": null,
+          "subject": null,
+          "decisionRef": null,
+          "validity": {
+            "from": null,
+            "to": null
+          },
+          "basis": null
+        }
+      ]
+    },
+    {
+      "id": "rel:contract-builder:duplicates:contract-builder-independent",
+      "type": "duplicates",
+      "from": "contract-builder",
+      "to": "contract-builder-independent",
+      "qualifiers": {},
+      "observations": [
+        {
+          "id": "obs:ae19accfe4f0",
+          "kind": "measured",
+          "method": "hash-equality",
+          "ref": {
+            "repo": "contract-builder",
+            "sha": "feafdfd3b41b7b0c67bf1410fadf3ad38f18ef33",
+            "path": ".",
+            "locator": "matchedFiles=74",
+            "contentDigest": "sha256:d80d4bcd6dd13a6ee29244a68e65a551beeed490e509c61040ebef00847f4c86"
+          }
+        }
+      ],
+      "declarations": [
+        {
+          "id": "decl:c2d7ac1b8f0f",
+          "form": "prose",
+          "ref": {
+            "repo": "contract-builder",
+            "sha": "feafdfd3b41b7b0c67bf1410fadf3ad38f18ef33",
+            "path": "AGENTS.md",
+            "locator": "mentions contract-builder-independent"
+          }
+        }
+      ],
+      "recognitions": [
+        {
+          "id": "rec:e1a06a24455c",
+          "relation": "rel:contract-builder:duplicates:contract-builder-independent",
+          "status": "unreviewed",
+          "domain": null,
+          "subject": null,
+          "decisionRef": null,
+          "validity": {
+            "from": null,
+            "to": null
+          },
+          "basis": null
+        }
+      ]
+    },
+    {
+      "id": "rel:contract-builder:duplicates:pap-verifier",
+      "type": "duplicates",
+      "from": "contract-builder",
+      "to": "pap-verifier",
+      "qualifiers": {},
+      "observations": [
+        {
+          "id": "obs:3d4d01430c3e",
+          "kind": "measured",
+          "method": "hash-equality",
+          "ref": {
+            "repo": "contract-builder",
+            "sha": "feafdfd3b41b7b0c67bf1410fadf3ad38f18ef33",
+            "path": "pap/",
+            "locator": "matchedFiles=171",
+            "contentDigest": "sha256:1d9d57b0ac6849cd2b770201f0651e673bfbc3585e6a429f4dafd35c59b3dd7f"
+          }
+        }
+      ],
+      "declarations": [
+        {
+          "id": "decl:1837a442414a",
+          "form": "prose",
+          "ref": {
+            "repo": "contract-builder",
+            "sha": "feafdfd3b41b7b0c67bf1410fadf3ad38f18ef33",
+            "path": "README.md",
+            "locator": "mentions pap-verifier"
+          }
+        }
+      ],
+      "recognitions": [
+        {
+          "id": "rec:5777ede89aa8",
+          "relation": "rel:contract-builder:duplicates:pap-verifier",
+          "status": "unreviewed",
+          "domain": null,
+          "subject": null,
+          "decisionRef": null,
+          "validity": {
+            "from": null,
+            "to": null
+          },
+          "basis": null
+        }
+      ]
+    },
+    {
+      "id": "rel:pap-verifier:consumes:contract-builder",
+      "type": "consumes",
+      "from": "pap-verifier",
+      "to": "contract-builder",
+      "qualifiers": {},
+      "observations": [],
+      "declarations": [
+        {
+          "id": "decl:dcc3b4bf40c7",
+          "form": "prose",
+          "ref": {
+            "repo": "control-plane",
+            "sha": "642bfd3a985b972479a293a8c21aa72af77bd571123964ec44b44d999fd64751",
+            "path": "compat-spec.json",
+            "locator": "/repositories/pap-verifier/consumes/0"
+          }
+        }
+      ],
+      "recognitions": [
+        {
+          "id": "rec:6c323102c782",
+          "relation": "rel:pap-verifier:consumes:contract-builder",
+          "status": "unreviewed",
+          "domain": null,
+          "subject": null,
+          "decisionRef": null,
+          "validity": {
+            "from": null,
+            "to": null
+          },
+          "basis": null
+        }
+      ]
+    },
+    {
+      "id": "rel:trust-aware-agent-gateway:consumes:contract-builder",
+      "type": "consumes",
+      "from": "trust-aware-agent-gateway",
+      "to": "contract-builder",
+      "qualifiers": {},
+      "observations": [
+        {
+          "id": "obs:a9aa4e01a2c3",
+          "kind": "inferred",
+          "method": "env-var-read",
+          "ref": {
+            "repo": "trust-aware-agent-gateway",
+            "sha": "241b858926cef60334c7cd531a5712e4662bfb1d",
+            "path": "scripts/demo.ts",
+            "locator": "L158:GATEWAY_CB_ROOT"
+          }
+        },
+        {
+          "id": "obs:aa50d5bfc727",
+          "kind": "inferred",
+          "method": "env-var-read",
+          "ref": {
+            "repo": "trust-aware-agent-gateway",
+            "sha": "241b858926cef60334c7cd531a5712e4662bfb1d",
+            "path": "src/demoServer.ts",
+            "locator": "L251:GATEWAY_CB_ROOT"
+          }
+        },
+        {
+          "id": "obs:db5280b0f3ff",
+          "kind": "inferred",
+          "method": "env-var-read",
+          "ref": {
+            "repo": "trust-aware-agent-gateway",
+            "sha": "241b858926cef60334c7cd531a5712e4662bfb1d",
+            "path": "src/demoServer.ts",
+            "locator": "L265:GATEWAY_CB_ROOT"
+          }
+        },
+        {
+          "id": "obs:dda0e93a21d0",
+          "kind": "inferred",
+          "method": "env-var-read",
+          "ref": {
+            "repo": "trust-aware-agent-gateway",
+            "sha": "241b858926cef60334c7cd531a5712e4662bfb1d",
+            "path": "scripts/demo.ts",
+            "locator": "L207:GATEWAY_CB_ROOT"
+          }
+        },
+        {
+          "id": "obs:ecbd0aa460da",
+          "kind": "inferred",
+          "method": "env-var-read",
+          "ref": {
+            "repo": "trust-aware-agent-gateway",
+            "sha": "241b858926cef60334c7cd531a5712e4662bfb1d",
+            "path": "src/demoServer.ts",
+            "locator": "L1458:GATEWAY_CB_ROOT"
+          }
+        }
+      ],
+      "declarations": [
+        {
+          "id": "decl:03ce96a696ce",
+          "form": "prose",
+          "ref": {
+            "repo": "control-plane",
+            "sha": "642bfd3a985b972479a293a8c21aa72af77bd571123964ec44b44d999fd64751",
+            "path": "compat-spec.json",
+            "locator": "/repositories/trust-aware-agent-gateway/consumes/0"
+          }
+        }
+      ],
+      "recognitions": [
+        {
+          "id": "rec:5bdd0b8c82c8",
+          "relation": "rel:trust-aware-agent-gateway:consumes:contract-builder",
+          "status": "unreviewed",
+          "domain": null,
+          "subject": null,
+          "decisionRef": null,
+          "validity": {
+            "from": null,
+            "to": null
+          },
+          "basis": null
+        }
+      ]
+    },
+    {
+      "id": "rel:trust-aware-agent-gateway:consumes:uia",
+      "type": "consumes",
+      "from": "trust-aware-agent-gateway",
+      "to": "uia",
+      "qualifiers": {},
+      "observations": [
+        {
+          "id": "obs:083a18c8a108",
+          "kind": "inferred",
+          "method": "env-var-read",
+          "ref": {
+            "repo": "trust-aware-agent-gateway",
+            "sha": "241b858926cef60334c7cd531a5712e4662bfb1d",
+            "path": "scripts/record-review.ts",
+            "locator": "L55:GATEWAY_UIA_ROOT"
+          }
+        },
+        {
+          "id": "obs:446a261d4775",
+          "kind": "inferred",
+          "method": "env-var-read",
+          "ref": {
+            "repo": "trust-aware-agent-gateway",
+            "sha": "241b858926cef60334c7cd531a5712e4662bfb1d",
+            "path": "scripts/demo.ts",
+            "locator": "L119:GATEWAY_UIA_ROOT"
+          }
+        },
+        {
+          "id": "obs:504a6db48590",
+          "kind": "inferred",
+          "method": "env-var-read",
+          "ref": {
+            "repo": "trust-aware-agent-gateway",
+            "sha": "241b858926cef60334c7cd531a5712e4662bfb1d",
+            "path": "src/demoServer.ts",
+            "locator": "L251:GATEWAY_UIA_ROOT"
+          }
+        },
+        {
+          "id": "obs:66479438c544",
+          "kind": "inferred",
+          "method": "env-var-read",
+          "ref": {
+            "repo": "trust-aware-agent-gateway",
+            "sha": "241b858926cef60334c7cd531a5712e4662bfb1d",
+            "path": "src/adapters/uiaAdapter.ts",
+            "locator": "L166:GATEWAY_UIA_ROOT"
+          }
+        },
+        {
+          "id": "obs:d5ee88056184",
+          "kind": "inferred",
+          "method": "env-var-read",
+          "ref": {
+            "repo": "trust-aware-agent-gateway",
+            "sha": "241b858926cef60334c7cd531a5712e4662bfb1d",
+            "path": "scripts/revoke-acceptance.ts",
+            "locator": "L43:GATEWAY_UIA_ROOT"
+          }
+        },
+        {
+          "id": "obs:dac39e5621a7",
+          "kind": "inferred",
+          "method": "env-var-read",
+          "ref": {
+            "repo": "trust-aware-agent-gateway",
+            "sha": "241b858926cef60334c7cd531a5712e4662bfb1d",
+            "path": "src/demoServer.ts",
+            "locator": "L1459:GATEWAY_UIA_ROOT"
+          }
+        },
+        {
+          "id": "obs:eb07e879460b",
+          "kind": "inferred",
+          "method": "env-var-read",
+          "ref": {
+            "repo": "trust-aware-agent-gateway",
+            "sha": "241b858926cef60334c7cd531a5712e4662bfb1d",
+            "path": "src/demoServer.ts",
+            "locator": "L266:GATEWAY_UIA_ROOT"
+          }
+        }
+      ],
+      "declarations": [
+        {
+          "id": "decl:72cb981bc7f9",
+          "form": "prose",
+          "ref": {
+            "repo": "control-plane",
+            "sha": "642bfd3a985b972479a293a8c21aa72af77bd571123964ec44b44d999fd64751",
+            "path": "compat-spec.json",
+            "locator": "/repositories/trust-aware-agent-gateway/consumes/1"
+          }
+        }
+      ],
+      "recognitions": [
+        {
+          "id": "rec:00b0451f0a91",
+          "relation": "rel:trust-aware-agent-gateway:consumes:uia",
+          "status": "unreviewed",
+          "domain": null,
+          "subject": null,
+          "decisionRef": null,
+          "validity": {
+            "from": null,
+            "to": null
+          },
+          "basis": null
+        }
+      ]
+    },
+    {
+      "id": "rel:uia:consumes:contract-builder",
+      "type": "consumes",
+      "from": "uia",
+      "to": "contract-builder",
+      "qualifiers": {},
+      "observations": [
+        {
+          "id": "obs:8f10f2511b0e",
+          "kind": "measured",
+          "method": "lock-file",
+          "ref": {
+            "repo": "uia",
+            "sha": "ffe2e91c033100c84ecf6414ab180a45b32ed058",
+            "path": "contracts/core-001/engine.lock.json",
+            "locator": "/commit",
+            "contentDigest": "sha256:a7019f83f59651987fc40933c0a98d1aa12928e29cb986e6053da33292c787f0"
+          }
+        }
+      ],
+      "declarations": [
+        {
+          "id": "decl:1c618d9922a3",
+          "form": "machine",
+          "ref": {
+            "repo": "uia",
+            "sha": "ffe2e91c033100c84ecf6414ab180a45b32ed058",
+            "path": "contracts/core-001/engine.lock.json",
+            "locator": "/"
+          }
+        },
+        {
+          "id": "decl:24ff74da8318",
+          "form": "prose",
+          "ref": {
+            "repo": "control-plane",
+            "sha": "642bfd3a985b972479a293a8c21aa72af77bd571123964ec44b44d999fd64751",
+            "path": "compat-spec.json",
+            "locator": "/repositories/uia/consumes/0"
+          }
+        },
+        {
+          "id": "decl:8cf2b6295e6a",
+          "form": "machine",
+          "ref": {
+            "repo": "control-plane",
+            "sha": "642bfd3a985b972479a293a8c21aa72af77bd571123964ec44b44d999fd64751",
+            "path": "compat-spec.json",
+            "locator": "/enginePins/uia-core-001"
+          }
+        }
+      ],
+      "recognitions": [
+        {
+          "id": "rec:e596cae590c2",
+          "relation": "rel:uia:consumes:contract-builder",
+          "status": "unreviewed",
+          "domain": null,
+          "subject": null,
+          "decisionRef": null,
+          "validity": {
+            "from": null,
+            "to": null
+          },
+          "basis": null
+        }
+      ]
+    }
+  ],
+  "findings": [
+    {
+      "category": "declared-without-measured",
+      "severity": "info",
+      "status": "classified",
+      "classification": "unresolved",
+      "subject": "rel:contract-builder-independent:consumes:contract-builder",
+      "evidenceRefs": [
+        "decl:16937b41e013"
+      ],
+      "detail": "no observation extractor covers this declaration in Spike 0"
+    },
+    {
+      "category": "declared-without-measured",
+      "severity": "info",
+      "status": "classified",
+      "classification": "unresolved",
+      "subject": "rel:contract-builder-independent:consumes:pap-verifier",
+      "evidenceRefs": [
+        "decl:6f25d4e47c51"
+      ],
+      "detail": "no observation extractor covers this declaration in Spike 0"
+    },
+    {
+      "category": "declared-without-measured",
+      "severity": "info",
+      "status": "classified",
+      "classification": "unresolved",
+      "subject": "rel:pap-verifier:consumes:contract-builder",
+      "evidenceRefs": [
+        "decl:dcc3b4bf40c7"
+      ],
+      "detail": "no observation extractor covers this declaration in Spike 0"
+    },
+    {
+      "category": "duplicate-partial",
+      "severity": "warn",
+      "status": "open",
+      "subject": "rel:contract-builder-independent:duplicates:pap-verifier",
+      "evidenceRefs": [
+        "obs:c6f84d965bf1"
+      ],
+      "detail": "74 identical files; 356 extra under contract-builder-independent:pap/ and 629 extra under pap-verifier:. (copies have diverged)"
+    },
+    {
+      "category": "duplicate-partial",
+      "severity": "warn",
+      "status": "open",
+      "subject": "rel:contract-builder:duplicates:contract-builder-independent",
+      "evidenceRefs": [
+        "obs:ae19accfe4f0"
+      ],
+      "detail": "74 identical files; 814 extra under contract-builder:. and 364 extra under contract-builder-independent:. (copies have diverged)"
+    },
+    {
+      "category": "duplicate-partial",
+      "severity": "warn",
+      "status": "open",
+      "subject": "rel:contract-builder:duplicates:pap-verifier",
+      "evidenceRefs": [
+        "obs:3d4d01430c3e"
+      ],
+      "detail": "171 identical files; 510 extra under contract-builder:pap/ and 532 extra under pap-verifier:. (copies have diverged)"
+    },
+    {
+      "category": "duplicate-without-lineage",
+      "severity": "warn",
+      "status": "open",
+      "subject": "rel:contract-builder-independent:duplicates:pap-verifier",
+      "evidenceRefs": [
+        "obs:c6f84d965bf1"
+      ],
+      "detail": "74 identical files shared, but neither repository declares a lineage"
+    },
+    {
+      "category": "inferred-without-machine-declaration",
+      "severity": "warn",
+      "status": "open",
+      "subject": "rel:trust-aware-agent-gateway:consumes:contract-builder",
+      "evidenceRefs": [
+        "obs:a9aa4e01a2c3",
+        "obs:dda0e93a21d0",
+        "obs:aa50d5bfc727",
+        "obs:db5280b0f3ff",
+        "obs:ecbd0aa460da",
+        "decl:03ce96a696ce"
+      ],
+      "detail": "dependency is observed and declared only in prose, not as a machine-readable edge"
+    },
+    {
+      "category": "inferred-without-machine-declaration",
+      "severity": "warn",
+      "status": "open",
+      "subject": "rel:trust-aware-agent-gateway:consumes:uia",
+      "evidenceRefs": [
+        "obs:446a261d4775",
+        "obs:083a18c8a108",
+        "obs:d5ee88056184",
+        "obs:66479438c544",
+        "obs:504a6db48590",
+        "obs:eb07e879460b",
+        "obs:dac39e5621a7",
+        "decl:72cb981bc7f9"
+      ],
+      "detail": "dependency is observed and declared only in prose, not as a machine-readable edge"
+    }
+  ]
+}

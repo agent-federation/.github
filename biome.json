@@ -7,6 +7,7 @@
       "!**/.git",
       "!**/.agents",
       "!**/.agent/contribution/examples",
+      "!docs/ontology/inventory.json",
       "!**/*.md",
       "!node_modules",
       "!contract-builder",
