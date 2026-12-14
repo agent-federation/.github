@@ -275,7 +275,9 @@
               "duplicate-partial",
               "unresolved-target",
               "checkout-not-in-topology",
-              "evidence-provider-unpinned"
+              "evidence-provider-unpinned",
+              "pin-mismatch",
+              "unavailable-checkout"
             ]
           },
           "severity": {

@@ -292,8 +292,8 @@ function gitMaybe(dir: string, args: string[]): string | null {
   }
 }
 
-function checkoutPath(name: string): string | null {
-  for (const candidate of [resolve(ROOT, "..", name), resolve(ROOT, name)]) {
+function checkoutPath(name: string, root = ROOT): string | null {
+  for (const candidate of [resolve(root, "..", name), resolve(root, name)]) {
     if (existsSync(resolve(candidate, ".git"))) return candidate;
   }
   return null;
@@ -311,8 +311,8 @@ function readAt(dir: string, sha: string, path: string): Buffer | null {
  * Canonical read: only tracked content at the given SHA. A missing blob is a
  * missing input, never a reason to substitute the working tree.
  */
-export function readControlPlaneFile(path: string, sha: string): Buffer | null {
-  return readAt(ROOT, sha, path);
+export function readControlPlaneFile(path: string, sha: string, root = ROOT): Buffer | null {
+  return readAt(root, sha, path);
 }
 
 function listTree(dir: string, sha: string): TreeEntry[] {
@@ -409,20 +409,20 @@ interface Semantics {
   externalNodes?: NodeRecord[];
 }
 
-function loadSemantics(sha: string): Semantics {
-  const bytes = readControlPlaneFile("docs/ontology/semantics.json", sha);
+function loadSemantics(sha: string, root: string): Semantics {
+  const bytes = readControlPlaneFile("docs/ontology/semantics.json", sha, root);
   if (!bytes) return {};
   return JSON.parse(bytes.toString("utf8")) as Semantics;
 }
 
-function loadSpec(sha: string): CompatSpec {
-  const bytes = readControlPlaneFile("compat-spec.json", sha);
+function loadSpec(sha: string, root: string): CompatSpec {
+  const bytes = readControlPlaneFile("compat-spec.json", sha, root);
   if (!bytes) throw new Error("compat-spec.json not found");
   return JSON.parse(bytes.toString("utf8")) as CompatSpec;
 }
 
-function controlPlaneRemote(sha: string): string | null {
-  const mapBytes = readControlPlaneFile(".agent/map.json", sha);
+function controlPlaneRemote(sha: string, root: string): string | null {
+  const mapBytes = readControlPlaneFile(".agent/map.json", sha, root);
   if (!mapBytes) return null;
   const map = JSON.parse(mapBytes.toString("utf8")) as { repository?: string };
   return map.repository ? `https://github.com/${map.repository}.git` : null;
@@ -505,11 +505,14 @@ function pushDeclaration(relation: Relation, declaration: Declaration): void {
   }
 }
 
-export function buildInventory(controlPlaneSha?: string): Inventory {
-  const cpSha = controlPlaneSha ?? gitText(ROOT, ["rev-parse", "HEAD"]).trim();
-  const spec = loadSpec(cpSha);
+export function buildInventory(
+  options: { root?: string; controlPlaneSha?: string } = {},
+): Inventory {
+  const root = options.root ?? ROOT;
+  const cpSha = options.controlPlaneSha ?? gitText(root, ["rev-parse", "HEAD"]).trim();
+  const spec = loadSpec(cpSha, root);
   const repoIds = Object.keys(spec.repositories).sort();
-  const semantics = loadSemantics(cpSha);
+  const semantics = loadSemantics(cpSha, root);
   const aliases = semantics.tokens ?? {};
 
   const nodes: NodeRecord[] = [
@@ -517,7 +520,7 @@ export function buildInventory(controlPlaneSha?: string): Inventory {
       id: "control-plane",
       kind: "repository",
       membership: "member",
-      remote: controlPlaneRemote(cpSha),
+      remote: controlPlaneRemote(cpSha, root),
       pin: null,
     },
   ];
@@ -541,7 +544,7 @@ export function buildInventory(controlPlaneSha?: string): Inventory {
   const findings: Finding[] = [];
   const checkouts = new Map<string, Checkout>();
   for (const repoId of repoIds) {
-    const dir = checkoutPath(repoId);
+    const dir = checkoutPath(repoId, root);
     checkouts.set(repoId, { key: repoId, dir, pin: spec.repositories[repoId]?.pinnedSha ?? null });
   }
 
@@ -741,7 +744,7 @@ export function buildInventory(controlPlaneSha?: string): Inventory {
   }
 
   // ...and the matching assignments that wire those roots in CI.
-  for (const hit of gitGrep(ROOT, cpSha, "env\\.[A-Z0-9_]+_ROOT", ["scripts/*.ts"])) {
+  for (const hit of gitGrep(root, cpSha, "env\\.[A-Z0-9_]+_ROOT", ["scripts/*.ts"])) {
     const match = /env\.([A-Z0-9_]+_ROOT)\s*=\s*sibling\(\s*"([a-z0-9-]+)"\s*\)/.exec(hit.text);
     if (!match) continue;
     const name = match[1]!;
@@ -837,7 +840,8 @@ export function buildInventory(controlPlaneSha?: string): Inventory {
         contentDigest: `sha256:${sha256Hex([...accumulator.oids].sort().join("\n"))}`,
       }),
     );
-    const mention = findMention(left, leftContent, right) ?? findMention(right, rightContent, left);
+    const mention =
+      findMention(left, leftContent, right, root) ?? findMention(right, rightContent, left, root);
     if (mention) pushDeclaration(relation, makeDeclaration("prose", mention));
     if (mention === null) {
       findings.push({
@@ -933,8 +937,9 @@ function findMention(
   repoId: string,
   content: { sha: string; entries: TreeEntry[] },
   target: string,
+  root: string,
 ): SourceRef | null {
-  const dir = checkoutPath(repoId);
+  const dir = checkoutPath(repoId, root);
   if (!dir) return null;
   for (const entry of content.entries) {
     if (!/\.(md|txt)$/.test(entry.path)) continue;
@@ -1020,7 +1025,7 @@ function findNestedCheckouts(dir: string): Array<{ path: string; head: string | 
 }
 
 export function buildEnvironmentReport(): EnvironmentReport {
-  const spec = loadSpec(gitText(ROOT, ["rev-parse", "HEAD"]).trim());
+  const spec = loadSpec(gitText(ROOT, ["rev-parse", "HEAD"]).trim(), ROOT);
   const repoIds = Object.keys(spec.repositories).sort();
   const checkouts: EnvironmentReport["checkouts"] = [];
   const findings: Finding[] = [];

@@ -1,6 +1,8 @@
 import { expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { execFileSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
 import {
   aggregateRelations,
   buildInventory,
@@ -241,4 +243,121 @@ test("externally declared tools stay explicit nodes", () => {
   const external = committed.nodes.find((node) => node.id === "p-e");
   expect(external?.membership).toBe("external");
   expect(external?.kind).toBe("external-tool");
+});
+
+function git(dir: string, ...args: string[]): string {
+  return execFileSync("git", ["-C", dir, ...args], {
+    encoding: "utf8",
+    stdio: ["ignore", "pipe", "ignore"],
+  }).trim();
+}
+
+function initRepo(dir: string): void {
+  mkdirSync(dir, { recursive: true });
+  git(dir, "init", "-q");
+  git(dir, "config", "user.email", "test@example.com");
+  git(dir, "config", "user.name", "test");
+}
+
+function commitAll(dir: string, message: string): string {
+  git(dir, "add", "-A");
+  git(dir, "commit", "-q", "-m", message);
+  return git(dir, "rev-parse", "HEAD");
+}
+
+test("schema admits every canonical finding category the generator emits", () => {
+  const sample = structuredClone(committed);
+  const relation = sample.relations.find((item) => item.observations.length > 0)!;
+  sample.findings.push(
+    {
+      category: "pin-mismatch",
+      severity: "error",
+      status: "open",
+      subject: relation.id,
+      evidenceRefs: [relation.observations[0]!.id],
+      detail: "regression fixture",
+    },
+    {
+      category: "unavailable-checkout",
+      severity: "warn",
+      status: "classified",
+      classification: "unavailable",
+      subject: sample.nodes[0]!.id,
+      evidenceRefs: [],
+      detail: "regression fixture",
+    },
+  );
+  expect(validateInventory(sample, schema)).toEqual([]);
+});
+
+test("engine lock disagreement keeps declaration and measurement apart", () => {
+  const sandbox = mkdtempSync(join(tmpdir(), "ontology-fixture-"));
+  const workspace = join(sandbox, "control");
+  const engineSource = join(sandbox, "engine-src");
+  try {
+    initRepo(engineSource);
+    writeFileSync(
+      join(engineSource, "engine.lock.json"),
+      `${JSON.stringify({ repository: "agent-federation/engine-actual", commit: "b".repeat(40), version: "0.1" }, null, 2)}\n`,
+    );
+    const engineSha = commitAll(engineSource, "engine");
+
+    initRepo(workspace);
+    mkdirSync(join(workspace, ".agent"), { recursive: true });
+    mkdirSync(join(workspace, "scripts"), { recursive: true });
+    writeFileSync(
+      join(workspace, ".agent/map.json"),
+      `${JSON.stringify({ repository: "agent-federation/.github" }, null, 2)}\n`,
+    );
+    writeFileSync(join(workspace, "scripts/verify-federation.ts"), "export const fixture = 1;\n");
+    writeFileSync(
+      join(workspace, "compat-spec.json"),
+      `${JSON.stringify(
+        {
+          repositories: {
+            "engine-src": { slug: "agent-federation/engine-src", pinnedSha: engineSha },
+            "engine-declared": { slug: "agent-federation/engine-declared" },
+            "engine-actual": { slug: "agent-federation/engine-actual" },
+          },
+          enginePins: {
+            test: {
+              repository: "engine-declared",
+              commit: "a".repeat(40),
+              version: "0.1",
+              source: "engine-src/engine.lock.json",
+            },
+          },
+        },
+        null,
+        2,
+      )}\n`,
+    );
+    const controlPlaneSha = commitAll(workspace, "spec");
+
+    const inventory = buildInventory({ root: workspace, controlPlaneSha });
+    const declared = inventory.relations.find(
+      (relation) => relation.id === "rel:engine-src:consumes:engine-declared",
+    );
+    const measured = inventory.relations.find(
+      (relation) => relation.id === "rel:engine-src:consumes:engine-actual",
+    );
+    expect(declared).toBeDefined();
+    expect(measured).toBeDefined();
+    expect(declared!.observations).toHaveLength(0);
+    expect(declared!.declarations.length).toBeGreaterThan(0);
+    expect(measured!.observations).toHaveLength(1);
+    expect(measured!.declarations.length).toBeGreaterThan(0);
+
+    const mismatch = inventory.findings.find(
+      (finding) => finding.category === "pin-mismatch" && finding.subject === declared!.id,
+    );
+    expect(mismatch).toBeDefined();
+    expect(mismatch!.evidenceRefs).toContain(measured!.observations[0]!.id);
+    for (const declaration of declared!.declarations) {
+      expect(mismatch!.evidenceRefs).toContain(declaration.id);
+    }
+    expect(validateInventory(inventory, schema)).toEqual([]);
+  } finally {
+    rmSync(sandbox, { recursive: true, force: true });
+  }
 });
