@@ -1,0 +1,56 @@
+{
+  "relations": [
+    {
+      "type": "consumes",
+      "subject": "uia",
+      "object": "contract-builder",
+      "evidence": [
+        {
+          "kind": "observation",
+          "method": "lock-file",
+          "producer": { "kind": "repository", "id": "uia" },
+          "provenance": {
+            "repo": "uia",
+            "sha": "ffe2e91c033100c84ecf6414ab180a45b32ed058",
+            "path": "contracts/core-001/engine.lock.json",
+            "locator": "/commit"
+          }
+        },
+        {
+          "kind": "observation",
+          "method": "env-var-read",
+          "producer": { "kind": "repository", "id": "trust-aware-agent-gateway" },
+          "provenance": {
+            "repo": "trust-aware-agent-gateway",
+            "sha": "241b858926cef60334c7cd531a5712e4662bfb1d",
+            "path": "src/adapters/uiaAdapter.ts",
+            "locator": "L166"
+          }
+        },
+        {
+          "kind": "declaration",
+          "form": "machine",
+          "producer": { "kind": "repository", "id": "uia" },
+          "provenance": {
+            "repo": "uia",
+            "sha": "ffe2e91c033100c84ecf6414ab180a45b32ed058",
+            "path": "contracts/core-001/engine.lock.json",
+            "locator": "/"
+          }
+        },
+        {
+          "kind": "declaration",
+          "form": "prose",
+          "asserts": "uia depends on the contract-builder engine",
+          "producer": { "kind": "repository", "id": "control-plane" },
+          "provenance": {
+            "repo": "control-plane",
+            "sha": "642bfd3a985b972479a293a8c21aa72af77bd571123964ec44b44d999fd64751",
+            "path": "compat-spec.json",
+            "locator": "/repositories/uia/consumes/0"
+          }
+        }
+      ]
+    }
+  ]
+}

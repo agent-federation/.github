@@ -1,0 +1,23 @@
+{
+  "relations": [
+    {
+      "type": "consumes",
+      "subject": "pap-verifier",
+      "object": "contract-builder",
+      "evidence": [
+        {
+          "kind": "declaration",
+          "form": "prose",
+          "asserts": "consumes contract-builder PAP v0.1 packages",
+          "producer": { "kind": "repository", "id": "pap-verifier" },
+          "provenance": {
+            "repo": "pap-verifier",
+            "sha": "03e47a588849e8a42b8a1249d63a74911a3cd898",
+            "path": "README.md",
+            "locator": "introduction"
+          }
+        }
+      ]
+    }
+  ]
+}

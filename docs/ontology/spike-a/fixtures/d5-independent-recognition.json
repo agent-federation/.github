@@ -1,0 +1,43 @@
+{
+  "relations": [
+    {
+      "type": "verifies",
+      "subject": "pap-verifier",
+      "object": "contract-builder",
+      "evidence": [
+        {
+          "kind": "observation",
+          "method": "independent-run",
+          "producer": { "kind": "repository", "id": "pap-verifier" },
+          "provenance": {
+            "repo": "pap-verifier",
+            "sha": "03e47a588849e8a42b8a1249d63a74911a3cd898",
+            "path": "tests/conformance.test.ts",
+            "locator": "L1"
+          }
+        },
+        {
+          "kind": "declaration",
+          "form": "machine",
+          "producer": { "kind": "repository", "id": "pap-verifier" },
+          "provenance": {
+            "repo": "pap-verifier",
+            "sha": "03e47a588849e8a42b8a1249d63a74911a3cd898",
+            "path": "schemas/verification-report.schema.json",
+            "locator": "/"
+          }
+        },
+        {
+          "kind": "recognition",
+          "status": "accepted",
+          "producer": { "kind": "domain", "id": "assurance-domain" },
+          "scope": { "kind": "contract", "id": "PAP@0.1" },
+          "validity": { "from": "2026-11-04T00:00:00Z", "to": null },
+          "recordedAt": "2026-11-05T00:00:00Z",
+          "decisionRef": "agent-federation/contract-builder#62",
+          "basis": "Gate 3 closure for PAP Phase 2a"
+        }
+      ]
+    }
+  ]
+}

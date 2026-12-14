@@ -1,0 +1,35 @@
+{
+  "relations": [
+    {
+      "type": "consumes",
+      "subject": "trust-aware-agent-gateway",
+      "object": "contract-builder",
+      "evidence": [
+        {
+          "kind": "declaration",
+          "form": "prose",
+          "asserts": "contract-builder v0.1",
+          "producer": { "kind": "repository", "id": "control-plane" },
+          "provenance": {
+            "repo": "control-plane",
+            "sha": "642bfd3a985b972479a293a8c21aa72af77bd571123964ec44b44d999fd64751",
+            "path": "compat-spec.json",
+            "locator": "/repositories/trust-aware-agent-gateway/consumes/0"
+          }
+        },
+        {
+          "kind": "declaration",
+          "form": "prose",
+          "asserts": "contract-builder v0.2",
+          "producer": { "kind": "domain", "id": "partner-domain" },
+          "provenance": {
+            "repo": "trust-aware-agent-gateway",
+            "sha": "241b858926cef60334c7cd531a5712e4662bfb1d",
+            "path": "docs/pin.md",
+            "locator": "L10"
+          }
+        }
+      ]
+    }
+  ]
+}

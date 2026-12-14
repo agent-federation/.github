@@ -29,7 +29,11 @@
     "ontology:check": "bun scripts/ontology-inventory.ts --check",
     "ontology:check:full": "bun scripts/ontology-inventory.ts --check --full",
     "ontology:environment": "bun scripts/ontology-inventory.ts --environment",
-    "test:ontology": "bun test tests/ontology-inventory.test.ts"
+    "test:ontology": "bun test tests/ontology-inventory.test.ts",
+    "relations:check": "bun scripts/ontology-relations.ts",
+    "relations:report": "bun scripts/ontology-relations.ts --report",
+    "relations:spike0": "bun scripts/ontology-relations.ts --from-spike0",
+    "test:relations": "bun test tests/ontology-relations.test.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.6",

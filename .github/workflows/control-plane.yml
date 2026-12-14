@@ -59,6 +59,12 @@ jobs:
       - name: Test ontology inventory
         run: bun run test:ontology
 
+      - name: Validate typed relation fixtures
+        run: bun run relations:check
+
+      - name: Test typed relation semantics
+        run: bun run test:relations
+
       - name: Test agent contributor task validator
         run: bun run test:agent-tasks
 
