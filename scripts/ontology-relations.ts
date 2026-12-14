@@ -82,6 +82,7 @@ export interface Recognition extends EvidenceBase {
   kind: "recognition";
   status: RecognitionStatus;
   recognizes: string;
+  subject: string | null;
   decisionRef: string | null;
   basis: string | null;
 }
@@ -101,6 +102,7 @@ export interface Finding {
   category: string;
   severity: "info" | "warn" | "error";
   status: "open";
+  classification?: string | null;
   subject: string;
   evidenceRefs: string[];
   detail: string;
@@ -120,6 +122,7 @@ export interface RelationTypeRegistry {
 export interface EvidenceDraft {
   kind: EvidenceKind;
   method?: string;
+  subject?: string | null;
   form?: "machine" | "prose";
   asserts?: string | null;
   status?: RecognitionStatus;
@@ -165,11 +168,14 @@ export function normalizeRelationId(
 ): string {
   const symmetric = registry?.types[type]?.directed === false;
   const [left, right] = symmetric && subject > object ? [object, subject] : [subject, object];
+  // Components are percent-encoded, so ":", ",", "=" and "@" inside a value
+  // can never be confused with a delimiter.
+  const encode = (value: string): string => encodeURIComponent(value);
   const qualifierText = Object.entries(qualifiers)
     .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
-    .map(([key, value]) => `${key}=${value}`)
+    .map(([key, value]) => `${encode(key)}=${encode(value)}`)
     .join(",");
-  return `rel:${left}:${type}:${right}${qualifierText ? `@${qualifierText}` : ""}`;
+  return `rel:${encode(left)}:${encode(type)}:${encode(right)}${qualifierText ? `@${qualifierText}` : ""}`;
 }
 
 const EVIDENCE_PREFIX: Record<EvidenceKind, "obs" | "decl" | "rec"> = {
@@ -206,6 +212,7 @@ function evidenceBody(record: Evidence): unknown {
         kind: record.kind,
         status: record.status,
         recognizes: record.recognizes,
+        subject: record.subject,
         producer: record.producer,
         provenance: record.provenance,
         recordedAt: record.recordedAt,
@@ -232,19 +239,22 @@ export function sealGraph(
   const errors: string[] = [];
   const byId = new Map<string, Relation>();
   for (const [index, relationDraft] of draft.relations.entries()) {
-    const qualifiers = relationDraft.qualifiers ?? {};
-    const id = normalizeRelationId(
-      relationDraft.subject,
-      relationDraft.type,
-      relationDraft.object,
-      qualifiers,
-      registry,
+    const qualifiers = Object.fromEntries(
+      Object.entries(relationDraft.qualifiers ?? {}).sort(([a], [b]) =>
+        a < b ? -1 : a > b ? 1 : 0,
+      ),
     );
+    const symmetric = registry.types[relationDraft.type]?.directed === false;
+    const [subject, object] =
+      symmetric && relationDraft.subject > relationDraft.object
+        ? [relationDraft.object, relationDraft.subject]
+        : [relationDraft.subject, relationDraft.object];
+    const id = normalizeRelationId(subject, relationDraft.type, object, qualifiers, registry);
     const relation = byId.get(id) ?? {
       id,
       type: relationDraft.type,
-      subject: relationDraft.subject,
-      object: relationDraft.object,
+      subject,
+      object,
       qualifiers,
       evidence: [],
     };
@@ -277,8 +287,12 @@ function sealEvidence(
   errors: string[],
   path: string,
 ): Evidence | null {
+  if (!draft.producer) {
+    errors.push(`${path}: evidence requires an attributable producer`);
+    return null;
+  }
   const base = {
-    producer: draft.producer ?? null,
+    producer: draft.producer,
     provenance: draft.provenance ?? null,
     recordedAt: draft.recordedAt ?? null,
     scope: draft.scope ?? null,
@@ -311,11 +325,16 @@ function sealEvidence(
         errors.push(`${path}: recognition requires a status`);
         return null;
       }
+      if (draft.status !== "unreviewed" && !draft.decisionRef) {
+        errors.push(`${path}: a decided recognition requires a decisionRef`);
+        return null;
+      }
       const record = {
         ...base,
         kind: "recognition" as const,
         status: draft.status,
         recognizes: draft.recognizes ?? relationId,
+        subject: draft.subject ?? null,
         decisionRef: draft.decisionRef ?? null,
         basis: draft.basis ?? null,
       };
@@ -398,6 +417,16 @@ export function validateGraph(graph: Graph, registry: RelationTypeRegistry): str
       if (evidence.kind === "declaration" && !["machine", "prose"].includes(evidence.form)) {
         errors.push(`declaration ${evidence.id} has an invalid form`);
       }
+      if (!evidence.producer) {
+        errors.push(`evidence ${evidence.id} has no attributable producer`);
+      }
+      if (
+        evidence.kind === "recognition" &&
+        evidence.status !== "unreviewed" &&
+        !evidence.decisionRef
+      ) {
+        errors.push(`recognition ${evidence.id} is decided but has no decisionRef`);
+      }
     }
   }
 
@@ -425,6 +454,30 @@ export function validateGraph(graph: Graph, registry: RelationTypeRegistry): str
     }
   }
   return errors;
+}
+
+/** Unspecified scope is not a different scope. */
+function comparableScope(left: Scope | null, right: Scope | null): boolean {
+  if (!left || !right) return true;
+  return left.kind === right.kind && left.id === right.id;
+}
+
+function later(left: string, right: string): string {
+  if (left > right) return left;
+  return right;
+}
+
+function earlier(left: string, right: string): string {
+  if (left < right) return left;
+  return right;
+}
+
+/** Unknown bounds are not proof of non-overlap, so they do not exclude a conflict. */
+function overlappingValidity(left: Temporal, right: Temporal): boolean {
+  // ISO-8601 UTC strings compare lexicographically; Math.max would coerce to NaN.
+  const start = later(left.from ?? "", right.from ?? "");
+  const end = earlier(left.to ?? "~", right.to ?? "~");
+  return start < end;
 }
 
 /** Findings are a computed view. They are never promoted into the graph. */
@@ -464,42 +517,54 @@ export function analyzeGraph(graph: Graph, registry: RelationTypeRegistry): Find
         detail: "declared, but no observation covers it",
       });
     }
-    const asserted = new Map<string, string[]>();
-    for (const declaration of declarations) {
-      if (declaration.asserts === null) continue;
-      const ids = asserted.get(declaration.asserts) ?? [];
-      ids.push(declaration.id);
-      asserted.set(declaration.asserts, ids);
+    const declarationConflicts: string[] = [];
+    for (let left = 0; left < declarations.length; left += 1) {
+      for (let right = left + 1; right < declarations.length; right += 1) {
+        const a = declarations[left]!;
+        const b = declarations[right]!;
+        if (a.asserts === null || b.asserts === null || a.asserts === b.asserts) continue;
+        if (!comparableScope(a.scope, b.scope) || !overlappingValidity(a.validity, b.validity))
+          continue;
+        declarationConflicts.push(`${a.asserts} (${a.id}) vs ${b.asserts} (${b.id})`);
+      }
     }
-    if (asserted.size > 1) {
+    if (declarationConflicts.length > 0) {
       findings.push({
         category: "conflicting-declarations",
         severity: "warn",
         status: "open",
         subject: relation.id,
-        evidenceRefs: [...asserted.values()].flat().sort(),
-        detail: `declarations disagree (${[...asserted.keys()].sort().join(" | ")}); no winner is selected`,
+        evidenceRefs: declarations.map((item) => item.id).sort(),
+        detail: `${declarationConflicts.join("; ")}; no winner is selected`,
       });
     }
-    const recognized = new Set(recognitions.map((item) => item.status));
-    if (recognized.has("accepted") && (recognized.has("rejected") || recognized.has("disputed"))) {
+
+    const recognitionConflicts: string[] = [];
+    for (let left = 0; left < recognitions.length; left += 1) {
+      for (let right = left + 1; right < recognitions.length; right += 1) {
+        const a = recognitions[left]!;
+        const b = recognitions[right]!;
+        if (!a.producer || !b.producer) continue;
+        if (a.producer.kind === b.producer.kind && a.producer.id === b.producer.id) continue;
+        const opposed =
+          (a.status === "accepted" && b.status !== "accepted") ||
+          (b.status === "accepted" && a.status !== "accepted");
+        if (!opposed) continue;
+        if (!comparableScope(a.scope, b.scope) || !overlappingValidity(a.validity, b.validity))
+          continue;
+        recognitionConflicts.push(
+          `${a.producer.id} (${a.status}) vs ${b.producer.id} (${b.status})`,
+        );
+      }
+    }
+    if (recognitionConflicts.length > 0) {
       findings.push({
         category: "conflicting-recognitions",
         severity: "warn",
         status: "open",
         subject: relation.id,
         evidenceRefs: recognitions.map((item) => item.id).sort(),
-        detail: "different domains recognize the same relation differently",
-      });
-    }
-    if (recognitions.length === 0) {
-      findings.push({
-        category: "unrecognized-relation",
-        severity: "info",
-        status: "open",
-        subject: relation.id,
-        evidenceRefs: [],
-        detail: "no domain has recognized this relation",
+        detail: `${recognitionConflicts.join("; ")}; each domain keeps its own decision`,
       });
     }
   }
@@ -567,7 +632,9 @@ export function fromSpike0(inventory: Spike0Inventory, registry: RelationTypeReg
         id: "",
         kind: "observation",
         method: observation.method ?? "unknown",
-        producer: observation.ref ? { kind: "repository", id: observation.ref.repo } : null,
+        producer: observation.ref
+          ? { kind: "repository", id: observation.ref.repo }
+          : { kind: "tool", id: "ontology-relations" },
         provenance: provenanceOf(observation),
         recordedAt: null,
         scope: null,
@@ -583,7 +650,9 @@ export function fromSpike0(inventory: Spike0Inventory, registry: RelationTypeReg
         kind: "declaration",
         form: declaration.form ?? "prose",
         asserts: null,
-        producer: declaration.ref ? { kind: "repository", id: declaration.ref.repo } : null,
+        producer: declaration.ref
+          ? { kind: "repository", id: declaration.ref.repo }
+          : { kind: "tool", id: "ontology-relations" },
         provenance: provenanceOf(declaration),
         recordedAt: null,
         scope: null,
@@ -599,7 +668,10 @@ export function fromSpike0(inventory: Spike0Inventory, registry: RelationTypeReg
         kind: "recognition",
         status: recognition.status ?? "unreviewed",
         recognizes: id,
-        producer: recognition.domain ? { kind: "domain", id: recognition.domain } : null,
+        subject: recognition.subject ?? null,
+        producer: recognition.domain
+          ? { kind: "domain", id: recognition.domain }
+          : { kind: "repository", id: "control-plane" },
         provenance: provenanceOf(recognition),
         recordedAt: null,
         scope: null,

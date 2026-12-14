@@ -35,6 +35,9 @@ const supportedKeywords = new Set([
   "format",
   "items",
   "minItems",
+  "if",
+  "then",
+  "else",
 ]);
 
 const jsonTypes = new Set(["object", "array", "string", "number", "integer", "boolean", "null"]);
@@ -209,6 +212,15 @@ export function validateJsonSchema(schema: unknown, data: unknown, path = "$"): 
     if (!supportedKeywords.has(key)) errors.push(`${path}: unsupported JSON Schema keyword ${key}`);
   }
   if (errors.length > 0) return errors;
+
+  if (schema.if !== undefined) {
+    const condition = validateJsonSchema(schema.if, data, path);
+    if (condition.length === 0) {
+      if (schema.then !== undefined) errors.push(...validateJsonSchema(schema.then, data, path));
+    } else if (schema.else !== undefined) {
+      errors.push(...validateJsonSchema(schema.else, data, path));
+    }
+  }
 
   if (schema.type !== undefined) {
     const actual = data === null ? "null" : Array.isArray(data) ? "array" : typeof data;

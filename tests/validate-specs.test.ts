@@ -159,3 +159,25 @@ test("rejects non-HTTP URI values", () => {
   ).toBe(true);
   expect(validateJsonSchema(schema, "https://example.com")).toEqual([]);
 });
+
+test("supports conditional if/then/else", () => {
+  const schema = {
+    type: "object",
+    if: { properties: { kind: { const: "a" } }, required: ["kind"] },
+    // biome-ignore lint/suspicious/noThenProperty: JSON Schema keyword under test
+    then: { required: ["x"] },
+    else: { required: ["y"] },
+  };
+  expect(validateJsonSchema(schema, { kind: "a", x: 1 })).toEqual([]);
+  expect(
+    validateJsonSchema(schema, { kind: "a" }).some((error: string) =>
+      error.includes("missing required property x"),
+    ),
+  ).toBe(true);
+  expect(validateJsonSchema(schema, { kind: "b", y: 1 })).toEqual([]);
+  expect(
+    validateJsonSchema(schema, { kind: "b" }).some((error: string) =>
+      error.includes("missing required property y"),
+    ),
+  ).toBe(true);
+});
