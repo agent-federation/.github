@@ -51,7 +51,10 @@ The exact diagnostic codes below are part of the contract. A case marked
 | V25 | All existing PAP v0.1 fixtures | Unchanged verdicts |
 | V26 | A `papVersion: "0.2"` package on `pap-verifier@03e47a5` with `claims.relationEvidence` | Never `PASS`. Measured: `FAIL` (structural unknown). `pending-ordering`: after the check-order prerequisite, `UNSUPPORTED` (`pap.compat.minor-newer`) |
 | V27 | A `papVersion: "0.2"` package using only v0.1 claim kinds on `pap-verifier@03e47a5` | Never `PASS`; `UNSUPPORTED` (`pap.compat.minor-newer`) |
-| V28 | The verification report of any v0.2 package | Contains no `trusted` or `authorized` boolean |
+| V28 | The verification report of any v0.2 package | The v0.1 report schema is unchanged: `producerClaims.trusted` is still present and `false`, and no new trust/authorization field appears. The field is not interpreted as evidence of trust or authorization |
+| V28b | A report generated for a v0.2 package | Validates against the unchanged v0.1 `verification-report` schema |
+| V29 | A v0.2 approval with `target` (edge/relationType/evidence) | It is target-scoped only: `dimensions.humanReview` is unaffected, and no package-level trust or verdict changes because of it |
+| V30 | A v0.1 package-level approval in `claims/reviews.json` | It keeps the previous package-level human-review behaviour |
 
 ## M - mapping between Spike A and PAP
 
