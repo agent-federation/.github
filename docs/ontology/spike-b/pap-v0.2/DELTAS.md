@@ -135,10 +135,12 @@ At the item level add:
   same instant with different offsets are the same instant.
 - **A4.** `reviewer.identity` is opaque. It MUST NOT be parsed or normalized into
   a structured producer.
-- **A5.** A v0.2 approval carrying `target` is target-scoped: it refers only to
-  that relation target, never participates in package-level human review
-  (`dimensions.humanReview`), and by itself changes no package-level trust or
-  verdict. Package-level human review stays in a v0.1 reviews claim.
+- **A5.** A v0.2 approval carrying `target` is target-scoped: its *decision* is
+  never aggregated into package-level human review (`dimensions.humanReview`),
+  trust or verdict. It is still subject to normal claim, schema and
+  cross-document validation: a malformed approval or an unresolved target can
+  still make package integrity `FAIL`. Package-level human review stays in a
+  v0.1 reviews claim.
 
 ## 3. `manifest.schema.json` -> v0.2
 
@@ -220,11 +222,16 @@ include the features the package relies on:
 ## 5. Compatibility
 
 - v0.1 packages unchanged; v0.1 claim documents may coexist with v0.2 ones.
-- A v0.1 verifier must never return `PASS` for a v0.2 package. Measured on
-  `pap-verifier@03e47a5`: a manifest declaring `claims.relationEvidence` is a
-  structural unknown, so `integrity.package = FAIL` and the verdict is `FAIL`
-  before `UNSUPPORTED`. RFC §4.9 requires `UNSUPPORTED`; aligning the verifier's
-  check order is a prerequisite of adoption, not an assumption of this contract.
+- A v0.1 verifier must never return `PASS` for a v0.2 package. Historical
+  measurement on `pap-verifier@03e47a5` (before PR #15): a manifest declaring
+  `claims.relationEvidence` was a structural unknown, so
+  `integrity.package = FAIL` and the verdict was `FAIL` before `UNSUPPORTED`.
+  RFC §4.9 requires `UNSUPPORTED`.
+- The ordering prerequisite is completed by `pap-verifier` PR #15, merge commit
+  `d21ab32f427fdaaec6fc695424aadc107fb924c4`: an unsupported minor is classified
+  as `UNSUPPORTED` (`pap.compat.minor-newer`) before the v0.1 schema is applied,
+  while version-independent structural violations (manifest self-reference,
+  duplicate or invalid declared paths) still `FAIL`.
 - Strict core schema stays strict: unknown fields are `INVALID`.
 - The verification report schema is unchanged. `producerClaims.trusted` stays
   present and `const: false`; no new trust or authorization assertion is added

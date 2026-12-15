@@ -7,8 +7,9 @@ is executable in this repository today. Every case names its level:
 - **M** - producer/mapping behaviour between Spike A and PAP;
 - **S** - JSON Schema validity of one document.
 
-The exact diagnostic codes below are part of the contract. A case marked
-`pending-ordering` depends on the prerequisite described in `DELTAS.md` §5.
+The exact diagnostic codes below are part of the contract. V26 is the
+historical pre-PR #15 measurement; V26b-V26e pin the current expectation on the
+compatibility-fixed verifier (merge commit `d21ab32`).
 
 ## V - verifier behaviour
 
@@ -49,11 +50,18 @@ The exact diagnostic codes below are part of the contract. A case marked
 | V24c | A v0.2 claim document in a package whose manifest says `papVersion: "0.1"` | `pap.package.claim-invalid` |
 | V24d | A v0.1 reviews claim (package-level approval, no `target`) inside a `"0.2"` package | Valid; v0.1 semantics preserved |
 | V25 | All existing PAP v0.1 fixtures | Unchanged verdicts |
-| V26 | A `papVersion: "0.2"` package on `pap-verifier@03e47a5` with `claims.relationEvidence` | Never `PASS`. Measured: `FAIL` (structural unknown). `pending-ordering`: after the check-order prerequisite, `UNSUPPORTED` (`pap.compat.minor-newer`) |
-| V27 | A `papVersion: "0.2"` package using only v0.1 claim kinds on `pap-verifier@03e47a5` | Never `PASS`; `UNSUPPORTED` (`pap.compat.minor-newer`) |
+| V26 | A `papVersion: "0.2"` package on `pap-verifier@03e47a5` with `claims.relationEvidence` (historical, before PR #15) | Never `PASS`. Measured: `FAIL` (structural unknown) |
+| V26b | The same package on `d21ab32` (PR #15 merge) | `UNSUPPORTED` with `pap.compat.minor-newer`; never `PASS` |
+| V26c | On `d21ab32`: a v0.2 manifest whose field shape the v0.1 schema rejects | Not misreported as `FAIL`: `UNSUPPORTED`, schema mismatch not counted as an integrity failure |
+| V26d | On `d21ab32`: v0.2 with artifact path `assurance-package.json` | `FAIL` with `pap.package.manifest-self-reference` |
+| V26e | On `d21ab32`: v0.2 with duplicate or invalid declared paths | `FAIL` (`pap.package.path-duplicate` / `pap.package.path-invalid`) |
+| V27 | A `papVersion: "0.2"` package using only v0.1 claim kinds on `d21ab32` | `UNSUPPORTED` (`pap.compat.minor-newer`); never `PASS` |
 | V28 | The verification report of any v0.2 package | The v0.1 report schema is unchanged: `producerClaims.trusted` is still present and `false`, and no new trust/authorization field appears. The field is not interpreted as evidence of trust or authorization |
 | V28b | A report generated for a v0.2 package | Validates against the unchanged v0.1 `verification-report` schema |
-| V29 | A v0.2 approval with `target` (edge/relationType/evidence) | It is target-scoped only: `dimensions.humanReview` is unaffected, and no package-level trust or verdict changes because of it |
+| V29 | A valid v0.2 approval with `target` and decision `approved` | Its decision is target-scoped: `dimensions.humanReview` is unaffected, and no package-level trust or verdict changes |
+| V29b | A valid v0.2 approval with `target` and decision `rejected` | Same: target-scoped evidence, not a package-level rejection |
+| V29c | A malformed v0.2 target-scoped approval | Claim validation still applies: package integrity may `FAIL`; target scoping excuses nothing |
+| V29d | A v0.2 approval targeting an unresolved edge | `pap.package.claim-invalid`, `integrity.package: FAIL` |
 | V30 | A v0.1 package-level approval in `claims/reviews.json` | It keeps the previous package-level human-review behaviour |
 
 ## M - mapping between Spike A and PAP
@@ -82,6 +90,6 @@ The exact diagnostic codes below are part of the contract. A case marked
 
 - V2, V5-V9, V11-V16 and V24 are claim cross-field invariants: they fail package
   integrity, not a check outcome.
-- V26 records measured behaviour, not a promise. The `UNSUPPORTED` expectation
-  is conditional on the verifier ordering prerequisite.
+- V26 is the historical measurement on `03e47a5`. V26b-V26e are the current
+  expectations on `d21ab32`; the ordering prerequisite is no longer pending.
 - No case in this contract makes a trust, authorization or conformance decision.

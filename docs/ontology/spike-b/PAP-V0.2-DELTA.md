@@ -235,17 +235,16 @@ Approvals gain:
 - `requiredFeatures` entries make partial support impossible to mistake for a
   `PASS`: `pap.relations.edge-identity`, `pap.claims.relation-evidence`,
   `pap.claims.reviews.recognition-target`.
-- A v0.1 verifier must never return `PASS` for a v0.2 package. The measured
-  behaviour of `pap-verifier@03e47a5` is narrower than that: `papVersion: "0.2"`
-  is recorded as `pap.compat.minor-newer`, but decoding continues; a manifest
-  that declares the new `claims.relationEvidence` kind hits a structural unknown
-  (`pap.package.unknown-field`), so `integrity.package = FAIL` and
-  `computeVerdict` returns `FAIL` before `UNSUPPORTED`. The guarantee in this
-  proposal is therefore **never `PASS`**, not "always `UNSUPPORTED`".
-- RFC §4.9 requires an `UNSUPPORTED` verdict for an unsupported version.
-  Aligning the pinned verifier (classify by version before strict claim
-  decoding) is a prerequisite of v0.2 adoption and an acceptance test, not an
-  assumption of this proposal.
+- A v0.1 verifier must never return `PASS` for a v0.2 package. Historical
+  measurement on `pap-verifier@03e47a5`: `papVersion: "0.2"` was recorded as
+  `pap.compat.minor-newer`, but decoding continued; a manifest declaring
+  `claims.relationEvidence` hit a structural unknown
+  (`pap.package.unknown-field`), so `integrity.package = FAIL` and the verdict
+  was `FAIL` before `UNSUPPORTED`. The guarantee is therefore **never `PASS`**.
+- RFC §4.9 requires an `UNSUPPORTED` verdict for an unsupported version. The
+  ordering prerequisite is completed by `pap-verifier` PR #15 (merge
+  `d21ab32f427fdaaec6fc695424aadc107fb924c4`): classify by version before strict
+  claim decoding, while version-independent violations still `FAIL`.
 - The `extensions` route is documented as rejected for this use: extension data
   is opaque to a v0.1 verifier, is not claim-integrity checked as a claim file,
   and would force the evidence binding into inline manifest data instead of a
@@ -296,10 +295,11 @@ Approvals gain:
     while `semanticScope` carries the new meaning.
 14. **Validity**: half-open boundary cases; unknown bounds stay optional.
 15. **v0.1 regression**: all existing PAP v0.1 fixtures produce the same verdicts.
-16. **Forward refusal**: a v0.2 package on a v0.1 verifier is never `PASS`. On
-    `pap-verifier@03e47a5` it is currently `FAIL` for a manifest with
-    `claims.relationEvidence`; after the version-ordering prerequisite it must be
-    `UNSUPPORTED`.
+16. **Forward refusal**: a v0.2 package on a v0.1 verifier is never `PASS`.
+    Historical: on `pap-verifier@03e47a5` a manifest with
+    `claims.relationEvidence` measured `FAIL`. Current: on `d21ab32` it must be
+    `UNSUPPORTED`, while manifest self-reference and duplicate/invalid paths
+    still `FAIL`.
 17. **Strictness**: an unknown field is still `INVALID`.
 18. **No trust fields**: the verification report gains no `trusted` or
     `authorized` boolean.

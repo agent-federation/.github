@@ -35,10 +35,11 @@ copy that could drift.
   decides trust, authorization, conformance or acceptance.
 - `reviewer.identity` is opaque and is never parsed into a structured producer;
   the structured mapping is documented as `null` with an explicit loss.
-- A v0.1 verifier must never return `PASS` for a v0.2 package. The measured
-  behaviour of `pap-verifier@03e47a5` is `FAIL` for a manifest declaring
-  `claims.relationEvidence`; RFC §4.9 requires `UNSUPPORTED`, and aligning the
-  check order is a prerequisite of adoption, not an assumption here.
+- A v0.1 verifier must never return `PASS` for a v0.2 package. Historically
+  (`pap-verifier@03e47a5`) a manifest declaring `claims.relationEvidence` measured
+  `FAIL`; RFC §4.9 requires `UNSUPPORTED`. The ordering prerequisite is completed
+  by `pap-verifier` PR #15 (merge `d21ab32`), which now classifies an unsupported
+  minor as `UNSUPPORTED` while keeping version-independent violations `FAIL`.
 
 ## What this package does not do
 
