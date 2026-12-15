@@ -261,18 +261,18 @@ Approvals gain:
 11. **Recognition attribution**: with `recognitionRef`, a binding carrying its
     own `producer` is `INVALID`; with inline status, the binding producer is
     independent and never compared with a reviewer.
-10. **Disputed preserved**: `disputed` survives verification and is neither
+12. **Disputed preserved**: `disputed` survives verification and is neither
     dropped nor converted into `rejected`.
-11. **Scope separation**: `approvals.scope` keeps its v0.1 package/artifact shape
+13. **Scope separation**: `approvals.scope` keeps its v0.1 package/artifact shape
     while `semanticScope` carries the new meaning.
-12. **Validity**: half-open boundary cases; unknown bounds stay optional.
-13. **v0.1 regression**: all existing PAP v0.1 fixtures produce the same verdicts.
-14. **Forward refusal**: a v0.2 package on a v0.1 verifier is never `PASS`. On
+14. **Validity**: half-open boundary cases; unknown bounds stay optional.
+15. **v0.1 regression**: all existing PAP v0.1 fixtures produce the same verdicts.
+16. **Forward refusal**: a v0.2 package on a v0.1 verifier is never `PASS`. On
     `pap-verifier@03e47a5` it is currently `FAIL` for a manifest with
     `claims.relationEvidence`; after the version-ordering prerequisite it must be
     `UNSUPPORTED`.
-12. **Strictness**: an unknown field is still `INVALID`.
-13. **No trust fields**: the verification report gains no `trusted` or
+17. **Strictness**: an unknown field is still `INVALID`.
+18. **No trust fields**: the verification report gains no `trusted` or
     `authorized` boolean.
 
 ## 6. Security considerations
