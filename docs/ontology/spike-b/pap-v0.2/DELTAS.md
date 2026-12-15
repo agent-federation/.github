@@ -71,7 +71,9 @@ In `properties.approvals.items.properties`:
   "required": ["kind", "id"],
   "properties": {
     "kind": { "enum": ["edge", "relationType", "evidence"] },
-    "id": { "type": "string", "minLength": 1, "maxLength": 256 }
+    // no independent maxLength: an edge target must be able to carry the
+    // full canonical id from R2, which has no 256-character cap
+    "id": { "type": "string", "minLength": 1 }
   }
 },
 "semanticScope": {

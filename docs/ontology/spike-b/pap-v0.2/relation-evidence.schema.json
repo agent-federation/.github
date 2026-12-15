@@ -28,10 +28,10 @@
         },
         "id": {
           "type": "string",
-          "minLength": 1,
-          "maxLength": 256
+          "minLength": 1
         }
-      }
+      },
+      "description": "No independent length cap: the id is bounded by the referenced object (canonical edge id per R2, relation type name, or binding id)."
     },
     "producer": {
       "type": "object",

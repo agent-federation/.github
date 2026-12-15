@@ -68,6 +68,8 @@ The exact diagnostic codes below are part of the contract. A case marked
 | S2 | `examples/invalid-recognition-ref-with-status.json` | Invalid |
 | S3 | `examples/invalid-decided-without-producer.json` | Invalid |
 | S4 | An edge with a canonical `edgeId` longer than 256 characters but within the derived bound | Valid; no 256-character limit exists |
+| V25b | A `relation-evidence` binding targeting an edge whose canonical id is longer than 256 characters | Target resolves; claim valid |
+| V25c | A v0.2 approval targeting the same long edge id, referenced by a binding through `recognitionRef` | Approval target resolves and equals the binding target exactly; claim valid |
 
 ## Notes
 
