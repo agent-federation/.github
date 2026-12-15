@@ -31,7 +31,7 @@
       "pinnedSha": "4cd1d8d2edf5e87eef8f00d8cdf99314db788135",
       "contractVersion": "PAP v0.1 and v0.2 verifier (Tier B)",
       "provides": ["offline PAP v0.1 and v0.2 verification (pap verify)"],
-      "consumes": ["contract-builder PAP v0.1 and v0.2 packages"],
+      "consumes": ["contract-builder PAP v0.1 packages"],
       "trackingRef": "main"
     },
     "contract-builder-independent": {
@@ -73,7 +73,7 @@
   "provides": {
     "contract-builder": ["CORE-000 spec", "PAP v0.1", "trust policy"],
     "uia": ["UIA-CORE-001@0.3.3"],
-    "pap-verifier": ["PAP v0.1 Tier B verifier"],
+    "pap-verifier": ["PAP v0.1 and v0.2 Tier B verifier"],
     "contract-builder-independent": ["Phase 2a blind interop harness"],
     "trust-aware-agent-gateway": [
       "MCP evaluate_delegation",
