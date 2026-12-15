@@ -1,0 +1,185 @@
+{
+  "format": "agent-federation-contributor-task",
+  "contractVersion": "0.1.0",
+  "taskId": "PAP-VERIFIER-IMPLEMENT-V0.2",
+  "objective": "Implement the ratified PAP v0.2 contract in pap-verifier: edge identity and qualifiers, edge-scoped relation evidence, target-scoped recognition, explicit producer attribution and instant-based validity comparison, while preserving v0.1 behaviour, the CLI surface, the exit-code contract and the verification-report schema.",
+  "scope": {
+    "allowedPaths": ["src/**", "tests/**", "schemas/**"],
+    "forbiddenPaths": [
+      "fixtures/**",
+      "scripts/**",
+      "bin/**",
+      "release/**",
+      "dist/**",
+      "docs/**",
+      "package.json",
+      "bun.lock",
+      ".github/workflows/**",
+      "README.md",
+      "AGENTS.md"
+    ]
+  },
+  "invariants": [
+    "INV-SKIP-NOT-SUCCESS",
+    "INV-PASS-NOT-INDEPENDENT",
+    "INV-SELF-ASSERTED-NOT-AUTHORITY",
+    "INV-CROSS-REPO-CONTRACT-UPDATE"
+  ],
+  "permissions": {
+    "declaredOperations": [
+      "read-repository-files",
+      "modify-files-in-scope",
+      "execute-verification-commands",
+      "create-commits"
+    ],
+    "enforcementStatement": "Declared operations describe intent only. The execution host, CI, or runtime is responsible for granting and enforcing actual permissions."
+  },
+  "acceptanceCriteria": [
+    {
+      "id": "AC-CONTRACT-V",
+      "description": "Every applicable V-case in docs/ontology/spike-b/pap-v0.2/ACCEPTANCE.md passes and is covered by a named automated test. Producer-side mapping cases M1-M6 are out of scope for the verifier.",
+      "verificationMode": "machine-checkable",
+      "reference": ".github@2a7240d92e38706404e34cc0dcff4f5505594ff1354b16ffdff889415c718f1e docs/ontology/spike-b/pap-v0.2/ACCEPTANCE.md"
+    },
+    {
+      "id": "AC-CONTRACT-S",
+      "description": "Every S-case in the acceptance contract passes against the v0.2 claim schemas, including the three example vectors.",
+      "verificationMode": "machine-checkable",
+      "reference": "docs/ontology/spike-b/pap-v0.2/ACCEPTANCE.md §S"
+    },
+    {
+      "id": "AC-V01-PARITY",
+      "description": "All existing PAP v0.1 fixtures retain their exact previous verdicts, dimensions and diagnostics.",
+      "verificationMode": "machine-checkable",
+      "reference": "bun run test"
+    },
+    {
+      "id": "AC-PUBLIC-UNCHANGED",
+      "description": "CLI surface (RFC §9.2), exit-code contract (RFC §9.7) and verification-report schema are unchanged.",
+      "verificationMode": "human-reviewed",
+      "reference": "Diff review plus bun test tests/cli.test.ts"
+    },
+    {
+      "id": "AC-NO-TRUST",
+      "description": "No trust scoring, adjudication, authorization, inference or auto-acceptance is introduced. A target-scoped approval decision is never aggregated into package-level human review, trust or verdict, and is still subject to normal claim validation.",
+      "verificationMode": "human-reviewed",
+      "reference": "Contract invariants A5, E7-E10"
+    },
+    {
+      "id": "AC-ATTRIBUTION",
+      "description": "Unknown producer attribution stays null and is never synthesized or inherited. A decided recognition requires a non-null producer and a decisionRef.",
+      "verificationMode": "machine-checkable",
+      "reference": "Contract invariants E6, E8"
+    },
+    {
+      "id": "AC-INSTANT",
+      "description": "Validity bounds are compared as absolute instants with offsets applied, never as strings. Half-open [from, to) semantics and one-sided intervals are preserved.",
+      "verificationMode": "machine-checkable",
+      "reference": "Contract invariants A3, E11, E12"
+    },
+    {
+      "id": "AC-AMBIGUITY",
+      "description": "If the contract does not decide a behaviour, the work stops and records the question instead of inventing semantics.",
+      "verificationMode": "human-reviewed",
+      "reference": "unresolvedQuestions"
+    },
+    {
+      "id": "AC-EVIDENCE",
+      "description": "The pull request carries a Contribution Evidence Package recording commands, results and limitations as contributor claims.",
+      "verificationMode": "human-reviewed",
+      "reference": ".agent/contribution/README.md"
+    },
+    {
+      "id": "AC-INDEPENDENT-REVIEW",
+      "description": "An independent-family pre-review of the final head is recorded in the pull request before merge.",
+      "verificationMode": "human-reviewed",
+      "reference": "pap-verifier AGENTS.md merge policy"
+    }
+  ],
+  "verificationPlan": [
+    {
+      "id": "VP-INSTALL",
+      "commandOrCheck": "bun install --frozen-lockfile",
+      "expectedOutcome": "No dependency changes.",
+      "required": true
+    },
+    {
+      "id": "VP-TYPECHECK",
+      "commandOrCheck": "bun run typecheck",
+      "expectedOutcome": "No type errors.",
+      "required": true
+    },
+    {
+      "id": "VP-LINT",
+      "commandOrCheck": "bun run lint",
+      "expectedOutcome": "Biome check passes in a clean checkout.",
+      "required": true
+    },
+    {
+      "id": "VP-FORMAT",
+      "commandOrCheck": "bun run format:check",
+      "expectedOutcome": "Formatting is clean.",
+      "required": true
+    },
+    {
+      "id": "VP-BUILD",
+      "commandOrCheck": "bun run build",
+      "expectedOutcome": "Build succeeds and the implementation digest reaches a fixed point.",
+      "required": true
+    },
+    {
+      "id": "VP-H2",
+      "commandOrCheck": "bun run h2",
+      "expectedOutcome": "REPRODUCIBLE_BYTE_IDENTICAL.",
+      "required": true
+    },
+    {
+      "id": "VP-SMOKE",
+      "commandOrCheck": "bun test tests/package-smoke.test.ts",
+      "expectedOutcome": "The packaged Node entry point behaves like the development entry point.",
+      "required": true
+    },
+    {
+      "id": "VP-TEST",
+      "commandOrCheck": "bun run test",
+      "expectedOutcome": "The whole suite passes, including the new V- and S-case tests and the unchanged v0.1 suite.",
+      "required": true
+    },
+    {
+      "id": "VP-V01-PARITY",
+      "commandOrCheck": "Compare v0.1 fixture verdicts and diagnostics with the pre-change baseline.",
+      "expectedOutcome": "Byte-identical verdicts and diagnostics for v0.1 packages.",
+      "required": true
+    },
+    {
+      "id": "VP-PRE-REVIEW",
+      "commandOrCheck": "Independent-family pre-review of the final head.",
+      "expectedOutcome": "Reviewer confirms contract conformance and records findings and dispositions.",
+      "required": true
+    }
+  ],
+  "constraints": [
+    "Target repository: agent-federation/pap-verifier at d21ab32f427fdaaec6fc695424aadc107fb924c4 (PR #15 merged).",
+    "Requirement source: agent-federation/.github at 2a7240d92e38706404e34cc0dcff4f5505594ff1354b16ffdff889415c718f1e, docs/ontology/spike-b/pap-v0.2/ (DELTAS.md, ACCEPTANCE.md, relation-evidence.schema.json).",
+    "Implement the ratified contract only. Do not change the contract, the RFC or any sibling repository.",
+    "Do not implement the Spike A mapping M1-M6 as a verifier function.",
+    "Do not add trust scoring, adjudication, authorization, inference or auto-acceptance.",
+    "Do not change the CLI, the exit-code contract or the verification-report schema.",
+    "Keep every version-independent violation a FAIL, including manifest self-reference and duplicate or invalid declared paths.",
+    "Keep the v0.1 behaviour intact; newer unsupported versions remain UNSUPPORTED and never PASS.",
+    "Use RFC 3339 absolute instants for validity; never compare timestamp strings.",
+    "When the contract is silent or ambiguous, stop and request a decision instead of inventing semantics.",
+    "A successful implementation does not authorize changing the contract or the federation pins."
+  ],
+  "dependencies": [
+    "PAP-VERIFIER-COMPAT-ORDERING (completed: pap-verifier PR #15, merge commit d21ab32f427fdaaec6fc695424aadc107fb924c4)"
+  ],
+  "unresolvedQuestions": [
+    "How are v0.2 claim schemas laid out under schemas/ while v0.1 packages must stay valid: parallel v0.2 documents or a single versioned document per claim kind?",
+    "Does claims.relationEvidence need its own payload limits, or does it reuse the existing claim limits?",
+    "Are new cross-document diagnostics limited to pap.package.claim-invalid, or does the verifier need more specific codes and severities?",
+    "How are relationType approvals surfaced, given that they are informational and never package-level review?",
+    "Does semanticScope feed any existing dimension, or is it report-only data in v0.2?",
+    "compat-spec still pins pap-verifier at 03e47a5; updating the pin after PR #15 and after this implementation is a separate control-plane change."
+  ]
+}

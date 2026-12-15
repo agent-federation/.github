@@ -51,7 +51,9 @@ jobs:
         run: bun run validate:agent-map
 
       - name: Validate agent contributor tasks
-        run: bun run validate:agent-tasks
+        run: |
+          bun run validate:agent-tasks
+          bun run validate:agent-tasks .agent/tasks/PAP-VERIFIER-IMPLEMENT-V0.2.json
 
       - name: Validate ontology inventory
         run: bun run ontology:check
