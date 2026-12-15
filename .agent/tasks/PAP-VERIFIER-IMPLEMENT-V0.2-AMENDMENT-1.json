@@ -85,9 +85,9 @@
     },
     {
       "id": "AC-AMBIGUITY",
-      "description": "If the contract does not decide a behaviour, the work stops and records the question instead of inventing semantics.",
+      "description": "The ratified decision plan (docs/ontology/spike-b/pap-v0.2/DECISION-PLAN.md) governs: U1/U2 are IMPLEMENTATION-DEFINED, U3/U4/U5 are CONTRACT-DEFINED, U6 is OUT-OF-SCOPE. The listed unresolvedQuestions are not blockers. The work stops only for a new ambiguity outside those decisions, and requests a separate decision instead of inventing semantics.",
       "verificationMode": "human-reviewed",
-      "reference": "unresolvedQuestions"
+      "reference": "docs/ontology/spike-b/pap-v0.2/DECISION-PLAN.md; unresolvedQuestions"
     },
     {
       "id": "AC-EVIDENCE",
@@ -103,7 +103,7 @@
     },
     {
       "id": "AC-CORPUS-UPDATE",
-      "description": "F10-newer-minor declares papVersion 0.3 and keeps its unsupported-minor expectation (UNSUPPORTED, pap.compat.minor-newer, exit code 4). A new F89-supported-minor fixture declares a supported PAP v0.2 package and asserts its expected verdict. The characterization baseline and the packaged-CLI corpus outcomes are regenerated consistently, and no other fixture changes.",
+      "description": "F10-newer-minor declares papVersion 0.3 and keeps its unsupported-minor expectation (UNSUPPORTED, pap.compat.minor-newer, exit code 4). A new F89-supported-minor fixture is a valid package with papVersion 0.2, only v0.1 claim kinds and papClaimsVersion 0.1 claim documents, and asserts verdict PASS; this proves version support is unconditional, not dependent on claim composition. The characterization baseline and the packaged-CLI corpus outcomes are regenerated consistently, and no other fixture changes.",
       "verificationMode": "machine-checkable",
       "reference": "bun run test"
     }
