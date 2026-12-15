@@ -22,15 +22,20 @@ In `properties.edges.items.properties`, add:
 ```jsonc
 "edgeId": {
   "type": "string",
-  "minLength": 1,
-  "maxLength": 256
+  "minLength": 1
+  // no maxLength: the id is derived and can legitimately exceed 256
 },
 "qualifiers": {
   "type": "object",
+  "maxProperties": 16,
   "propertyNames": { "pattern": "^[A-Za-z][A-Za-z0-9._-]{0,63}$" },
   "additionalProperties": { "type": "string", "maxLength": 256 }
 }
 ```
+
+A fixed `maxLength: 256` on `edgeId` was wrong: percent-encoding can expand bounded
+inputs well past it. The id length is bounded by its constituents (endpoints
+256, type 128, at most 16 qualifier entries) and is not capped separately.
 
 `required` stays `["relation", "from", "to"]`.
 
@@ -40,12 +45,17 @@ In `properties.edges.items.properties`, add:
 - **R2.** Canonical id:
   `rel:` + `pe(from)` + `:` + `pe(relation)` + `:` + `pe(to)` plus
   `@` + sorted `pe(key)=pe(value)` joined by `,` when qualifiers are non-empty;
-  `pe` is percent-encoding; absent qualifiers equal `{}`.
+  absent qualifiers equal `{}`. `pe(value)` is defined exactly: encode the UTF-8
+  bytes of the string; leave only RFC 3986 unreserved characters
+  (`A-Z a-z 0-9 - . _ ~`) as-is; write every other byte as `%XX` with uppercase
+  hex. No Unicode normalization (NFC/NFD) is applied: strings are encoded as
+  given. Qualifier keys are sorted by Unicode code point order of the raw key
+  before encoding (the key pattern is ASCII, so this is plain byte order).
 - **R3.** A relation is symmetric when its declaration has
   `inverse === name`; then endpoints are ordered lexicographically for R2.
 - **R4.** If `edgeId` is present it MUST equal the R2 id of its own edge.
 - **R5.** Edge instance identity is `edgeId` when present, otherwise the R2 id.
-  Two edges MUST NOT share an identity.
+  Two edges MUST NOT share an identity, whether it is explicit or computed.
 
 ## 2. `claims-reviews.schema.json` -> v0.2
 
@@ -87,6 +97,17 @@ In `properties.approvals.items.properties`:
 packageIdentity}`. `semanticScope` is a different field with a different
 meaning.
 
+`reviewer` and `decidedAt` are removed from the unconditional
+`required` array of the v0.1 approval item. It becomes:
+
+```jsonc
+"required": ["id", "decision", "target"]
+```
+
+`target` is required in a `papClaimsVersion: "0.2"` reviews document. A
+package-level approval, which has no relation to target, stays in a v0.1 reviews
+document (mixed claim versions are allowed, section 3).
+
 At the item level add:
 
 ```jsonc
@@ -104,7 +125,9 @@ At the item level add:
 - **A2.** An `unreviewed` approval is an explicit record that a recognition
   exists without a decision. Absence of an approval is not that record.
 - **A3.** `validity`, when present, is half-open `[from, to)` and MUST satisfy
-  `from < to` when both are present.
+  `from < to` when both are present; equal or reversed bounds are `INVALID`.
+  One-sided intervals (only `from`, only `to`) are allowed. The same rule
+  applies to `relation-evidence.validity` (E11).
 - **A4.** `reviewer.identity` is opaque. It MUST NOT be parsed or normalized into
   a structured producer.
 
@@ -116,7 +139,25 @@ In `properties.claims.properties`, add:
 "relationEvidence": { "$ref": "#/$defs/claimRef" }
 ```
 
-`papVersion` is `"0.2"` when a v0.2 feature is used. `requiredFeatures` MUST
+`papVersion` is `"0.2"` when a v0.2 feature is used.
+
+## 3. Claim version transitions
+
+- A v0.1 claim document keeps `papClaimsVersion: "0.1"` and its v0.1 schema
+  unchanged.
+- A v0.2 document of a changed kind replaces the base `const: "0.1"` with
+  `const: "0.2"`.
+- New fields (`edgeId`, `qualifiers`, `target`, `semanticScope`, `validity`,
+  `decision: disputed/unreviewed`, `claims.relationEvidence`) are valid **only**
+  in a v0.2 document. In a v0.1 document they are unknown fields and `INVALID`.
+- `manifest.papVersion` MUST be `"0.2"` when any claim document is v0.2 or
+  `claims.relationEvidence` is declared. A v0.2 claim document in a package
+  whose manifest says `"0.1"` is `INVALID` (inconsistent declaration).
+- A v0.1 claim document inside a `"0.2"` package is allowed and keeps v0.1
+  semantics; for example package-level approvals stay in a v0.1 reviews claim.
+- An unknown `papClaimsVersion` keeps the RFC behaviour: `UNSUPPORTED`
+  (`pap.claim.unsupported-version`), dependent check `NOT_EVALUATED`, package
+  integrity not failed. `requiredFeatures` MUST
 include the features the package relies on:
 
 - `pap.relations.edge-identity`
@@ -156,6 +197,15 @@ include the features the package relies on:
   `disputed <-> disputed`, `unreviewed <-> unreviewed`.
 - **E10.** An approval without a binding and a binding with inline status and no
   approval are both valid and stay distinguishable.
+- **E11.** `relation-evidence.validity` follows A3 exactly: half-open
+  `[from, to)`, `from < to` when both are present, one-sided intervals allowed.
+  Unknown bounds are never proof of non-overlap.
+- **E12.** Normative overlap predicate for `[fromA, toA)` and `[fromB, toB)`,
+  with an absent bound read as unbounded on that side:
+  `overlaps = max(fromA, fromB) < min(toA, toB)`.
+  `[a, b)` and `[b, c)` do not overlap; `[a, c)` and `[b, d)` with
+  `a < b < c < d` do. v0.2 introduces no conflict diagnostic; if one is added
+  later it MUST use this predicate and MUST NOT select a winner.
 
 ## 5. Compatibility
 
