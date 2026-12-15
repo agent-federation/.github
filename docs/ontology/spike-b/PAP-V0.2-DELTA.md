@@ -161,8 +161,9 @@ For `evidenceKind: recognition`, exactly one of:
   same package, and the referenced approval's `target` MUST equal this binding's
   `target` (same `kind` and `id`; a `relationType` approval never covers an
   `edge` binding in v0.2). Then `status`, `decisionRef`, `basis` and `producer`
-  MUST be absent: the decision and its attribution are read from the approval's
-  `reviewer.identity`, and no second producer is recorded. If the referenced
+  MUST be absent: the decision is read from the approval, and no second
+  producer is recorded. `reviewer.identity` is an opaque attribution label (see
+  below). If the referenced
   approval is `unreviewed`, it may have no reviewer (D3); the effective
   attribution is then unknown (`null`), which is valid because an undecided
   recognition requires no attribution. The decided-recognition rule is always
@@ -176,6 +177,19 @@ Producer semantics are therefore unambiguous: with `recognitionRef` attribution
 is exclusively the approval's reviewer; with inline status it is exclusively the
 binding's producer. There is no inheritance and no implicit matching between
 them.
+
+Reviewer identity is opaque. `approvals.reviewer.identity` is an arbitrary
+string and is never parsed, split or normalized into Spike A's structured
+`producer {kind, id}`: `domain:assurance` does NOT become
+`{kind: "domain", id: "assurance"}`. The deterministic mapping is:
+
+- PAP approval -> Spike A producer: `null` (unknown structured attribution),
+  while the raw identity string remains preserved in the PAP record;
+- Spike A producer -> PAP: no existing field carries it losslessly. It needs an
+  adapter or a future structured `reviewer.producer` field, which is not part of
+  this delta.
+
+This is an explicit, documented loss, not a silent conversion.
 
 Both records may exist independently: an approval without a binding is a
 decision not used as edge evidence; a binding with inline status is an external
@@ -268,9 +282,11 @@ Approvals gain:
 11. **Recognition attribution**: with `recognitionRef`, a binding carrying its
     own `producer` is `INVALID`; a reference to an `unreviewed` approval without
     a reviewer is valid and leaves attribution unknown; a reference to a decided
-    approval takes attribution from `reviewer.identity`; with inline status, a
-    decided recognition with `producer: null` is `INVALID`, and the binding
-    producer is independent and never compared with a reviewer.
+    approval leaves structured attribution unknown (the identity string
+    `domain:assurance` maps to `null`, never to `{kind: domain, id: assurance}`,
+    and stays preserved in PAP); with inline status, a decided recognition with
+    `producer: null` is `INVALID`, and the binding producer is independent and
+    never compared with a reviewer.
 12. **Disputed preserved**: `disputed` survives verification and is neither
     dropped nor converted into `rejected`.
 13. **Scope separation**: `approvals.scope` keeps its v0.1 package/artifact shape
