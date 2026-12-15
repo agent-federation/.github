@@ -135,6 +135,10 @@ At the item level add:
   same instant with different offsets are the same instant.
 - **A4.** `reviewer.identity` is opaque. It MUST NOT be parsed or normalized into
   a structured producer.
+- **A5.** A v0.2 approval carrying `target` is target-scoped: it refers only to
+  that relation target, never participates in package-level human review
+  (`dimensions.humanReview`), and by itself changes no package-level trust or
+  verdict. Package-level human review stays in a v0.1 reviews claim.
 
 ## 3. `manifest.schema.json` -> v0.2
 
@@ -222,3 +226,6 @@ include the features the package relies on:
   before `UNSUPPORTED`. RFC §4.9 requires `UNSUPPORTED`; aligning the verifier's
   check order is a prerequisite of adoption, not an assumption of this contract.
 - Strict core schema stays strict: unknown fields are `INVALID`.
+- The verification report schema is unchanged. `producerClaims.trusted` stays
+  present and `const: false`; no new trust or authorization assertion is added
+  for v0.2, and that field is never evidence of trust or authorization.
