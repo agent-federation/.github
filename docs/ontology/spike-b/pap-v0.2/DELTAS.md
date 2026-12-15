@@ -129,7 +129,10 @@ At the item level add:
 - **A3.** `validity`, when present, is half-open `[from, to)` and MUST satisfy
   `from < to` when both are present; equal or reversed bounds are `INVALID`.
   One-sided intervals (only `from`, only `to`) are allowed. The same rule
-  applies to `relation-evidence.validity` (E11).
+  applies to `relation-evidence.validity` (E11). Bounds are compared as
+  **absolute instants**: each RFC 3339 `date-time` is interpreted with its UTC
+  offset applied, never compared as a string. Two timestamps that denote the
+  same instant with different offsets are the same instant.
 - **A4.** `reviewer.identity` is opaque. It MUST NOT be parsed or normalized into
   a structured producer.
 
@@ -203,8 +206,9 @@ include the features the package relies on:
   `[from, to)`, `from < to` when both are present, one-sided intervals allowed.
   Unknown bounds are never proof of non-overlap.
 - **E12.** Normative overlap predicate for `[fromA, toA)` and `[fromB, toB)`,
-  with an absent bound read as unbounded on that side:
-  `overlaps = max(fromA, fromB) < min(toA, toB)`.
+  with an absent bound read as unbounded on that side and every bound read as
+  an absolute instant (A3):
+  `overlaps = max(instant(fromA), instant(fromB)) < min(instant(toA), instant(toB))`.
   `[a, b)` and `[b, c)` do not overlap; `[a, c)` and `[b, d)` with
   `a < b < c < d` do. v0.2 introduces no conflict diagnostic; if one is added
   later it MUST use this predicate and MUST NOT select a winner.
