@@ -28,7 +28,7 @@
       "slug": "agent-federation/pap-verifier",
       "role": "Offline Assurance",
       "checkout": "../pap-verifier",
-      "pinnedSha": "03e47a588849e8a42b8a1249d63a74911a3cd898",
+      "pinnedSha": "4cd1d8d2edf5e87eef8f00d8cdf99314db788135",
       "contractVersion": "PAP v0.1 Tier B verifier",
       "provides": ["offline PAP v0.1 verification (pap verify)"],
       "consumes": ["contract-builder PAP v0.1 packages"],
