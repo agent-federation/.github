@@ -1,0 +1,14 @@
+{
+  "papClaimsVersion": "0.2",
+  "bindings": [
+    {
+      "id": "binding-1",
+      "target": { "kind": "edge", "id": "rel:uia:consumes:contract-builder" },
+      "evidenceKind": "observation",
+      "producer": { "kind": "repository", "id": "uia" },
+      "provenanceRef": "prov-1",
+      "semanticScope": { "kind": "contract", "id": "UIA-CORE-001@0.3.3" },
+      "validity": { "from": "2026-09-01T00:00:00Z", "to": "2026-12-01T00:00:00Z" }
+    }
+  ]
+}

@@ -1,0 +1,71 @@
+# PAP v0.2 acceptance contract
+
+Status: contract proposal. These cases define what "implemented" will mean; none
+is executable in this repository today. Every case names its level:
+
+- **V** - verifier behaviour (package verdict, claim status, diagnostics);
+- **M** - producer/mapping behaviour between Spike A and PAP;
+- **S** - JSON Schema validity of one document.
+
+The exact diagnostic codes below are part of the contract. A case marked
+`pending-ordering` depends on the prerequisite described in `DELTAS.md` §5.
+
+## V - verifier behaviour
+
+| ID | Given | Then |
+| --- | --- | --- |
+| V1 | A package with a `relation-evidence` binding whose `edge` target matches an edge identity | Claim valid; `integrity.package` is not `FAIL` because of it |
+| V2 | Same, with a `target: {kind: "edge", id}` that matches no edge | `pap.package.claim-invalid`, `integrity.package: FAIL` |
+| V3 | Same, with `target: {kind: "relationType", id}` naming a declared relation | Claim valid |
+| V4 | An edge-evidence binding that uses `{kind: "relationType"}` | Claim valid as type-level evidence, but it never counts as edge evidence |
+| V5 | Two edges with the same `edgeId` | `pap.package.claim-invalid`, `integrity.package: FAIL` |
+| V6 | Two bindings with the same `id` | `pap.package.claim-invalid`, `integrity.package: FAIL` |
+| V7 | A binding targeting itself by `{kind: "evidence", id: <own id>}` | `pap.package.claim-invalid` |
+| V8 | Two bindings targeting each other by `{kind: "evidence"}` | Valid; no closure is computed and no cycle is reported as an error |
+| V9 | `provenanceRef` that matches no provenance binding | `pap.package.claim-invalid` |
+| V10 | No `provenanceRef` | Valid; provenance is not synthesized |
+| V11 | Inline decided recognition (`accepted`) with `producer: null` | `pap.package.claim-invalid` |
+| V12 | Inline decided recognition with no `producer` key | `pap.package.claim-invalid` |
+| V13 | Inline recognition `unreviewed` with no `producer` | Valid |
+| V14 | `recognitionRef` to an approval whose `target` differs from the binding's target | `pap.package.claim-invalid` |
+| V15 | `recognitionRef` to a `relationType` approval from an `edge` binding | `pap.package.claim-invalid` |
+| V16 | `recognitionRef` plus a binding-level `producer` | `pap.package.claim-invalid` |
+| V17 | `recognitionRef` to an `unreviewed` approval with no `reviewer` | Valid; structured attribution is unknown |
+| V18 | `recognitionRef` to an `approved` approval | Valid; no binding-level producer is required |
+| V19 | An `approved` approval with no `reviewer` | `pap.package.claim-invalid` |
+| V20 | An `unreviewed` approval with no `reviewer` and no `decidedAt` | Valid |
+| V21 | A package with no approvals | Valid; it stays distinguishable from one containing an `unreviewed` approval (the latter is a record) |
+| V22 | `validity: {from: X, to: X}` or `from > to` | `pap.package.claim-invalid` |
+| V23 | `validity: {from: X, to: Y}` where X and Y touch another record's interval | No conflict is created by the boundary (half-open `[from, to)`) |
+| V24 | An unknown field in `relation-evidence` | `pap.package.claim-invalid` |
+| V25 | All existing PAP v0.1 fixtures | Unchanged verdicts |
+| V26 | A `papVersion: "0.2"` package on `pap-verifier@03e47a5` with `claims.relationEvidence` | Never `PASS`. Measured: `FAIL` (structural unknown). `pending-ordering`: after the check-order prerequisite, `UNSUPPORTED` (`pap.compat.minor-newer`) |
+| V27 | A `papVersion: "0.2"` package using only v0.1 claim kinds on `pap-verifier@03e47a5` | Never `PASS`; `UNSUPPORTED` (`pap.compat.minor-newer`) |
+| V28 | The verification report of any v0.2 package | Contains no `trusted` or `authorized` boolean |
+
+## M - mapping between Spike A and PAP
+
+| ID | Given | Then |
+| --- | --- | --- |
+| M1 | A sealed Spike A graph, mapped to PAP and back | Byte-identical relation ids |
+| M2 | A qualifier-bearing relation | Qualifiers survive the round trip and participate in the id |
+| M3 | A symmetric relation with reversed endpoints | Same canonical id and same PAP edge identity |
+| M4 | Absent qualifiers vs `{}` | Same canonical id |
+| M5 | `edgeId` present but unequal to the canonical id | `pap.package.claim-invalid` |
+| M6 | `reviewer.identity = "domain:assurance"` | Structured Spike A producer is `null`; the string is preserved in PAP and never parsed into `{kind: "domain", id: "assurance"}` |
+
+## S - schema validity
+
+| ID | Given | Then |
+| --- | --- | --- |
+| S1 | `examples/valid-binding.json` | Valid against `relation-evidence.schema.json` |
+| S2 | `examples/invalid-recognition-ref-with-status.json` | Invalid |
+| S3 | `examples/invalid-decided-without-producer.json` | Invalid |
+
+## Notes
+
+- V2, V5-V9, V11-V16 and V24 are claim cross-field invariants: they fail package
+  integrity, not a check outcome.
+- V26 records measured behaviour, not a promise. The `UNSUPPORTED` expectation
+  is conditional on the verifier ordering prerequisite.
+- No case in this contract makes a trust, authorization or conformance decision.
