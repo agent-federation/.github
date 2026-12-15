@@ -4,9 +4,18 @@ Status: **proposal for ratification**. No implementation is authorized by this
 document. It follows the Spike B mapping study (`docs/ontology/spike-b/MAPPING.md`)
 and its CONTINUE decision.
 
-Sources read at the pinned checkouts: PAP v0.1 schemas (`pap/schemas/*.schema.json`)
-and the PAP RFC (`docs/architecture/portable-assurance-package-rfc.md`, §4.7-§4.9,
-§15) in `contract-builder`.
+Sources read at the pinned checkouts:
+
+- **`pap-verifier`** (the authoritative verifier): `schemas/*.schema.json`,
+  `src/manifest.ts`, `src/verify.ts` and `src/verify/loading.ts` for the
+  version/compatibility behaviour;
+- **`contract-builder`**: the PAP RFC
+  (`docs/architecture/portable-assurance-package-rfc.md`, §4.7-§4.9, §15), which
+  defines the format and to which `pap-verifier/AGENTS.md` itself points.
+
+`contract-builder/pap/` is a leftover copy from before the ODR-PAP-010 split. Its
+schemas are byte-identical to `pap-verifier/schemas` today, but it is not treated
+as authority and should not be cited as the verifier's source.
 
 ## 1. Why a delta at all
 
