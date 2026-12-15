@@ -29,9 +29,9 @@
       "role": "Offline Assurance",
       "checkout": "../pap-verifier",
       "pinnedSha": "4cd1d8d2edf5e87eef8f00d8cdf99314db788135",
-      "contractVersion": "PAP v0.1 Tier B verifier",
-      "provides": ["offline PAP v0.1 verification (pap verify)"],
-      "consumes": ["contract-builder PAP v0.1 packages"],
+      "contractVersion": "PAP v0.1 and v0.2 verifier (Tier B)",
+      "provides": ["offline PAP v0.1 and v0.2 verification (pap verify)"],
+      "consumes": ["contract-builder PAP v0.1 and v0.2 packages"],
       "trackingRef": "main"
     },
     "contract-builder-independent": {
