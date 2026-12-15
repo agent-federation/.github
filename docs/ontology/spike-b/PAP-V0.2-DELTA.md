@@ -157,10 +157,19 @@ The status mapping is fixed: `accepted <-> approved`, `rejected <-> rejected`,
 For `evidenceKind: recognition`, exactly one of:
 
 - `recognitionRef`: an approval id that resolves in `claims/reviews.json` of the
-  same package. Then `status`, `decisionRef` and `basis` MUST be absent (read
-  from the approval), and no inline value may contradict it;
+  same package, and the referenced approval's `target` MUST equal this binding's
+  `target` (same `kind` and `id`; a `relationType` approval never covers an
+  `edge` binding in v0.2). Then `status`, `decisionRef`, `basis` and `producer`
+  MUST be absent: the decision and its attribution are read from the approval's
+  `reviewer.identity`, and no second producer is recorded;
 - inline `status`: `producer` and `decisionRef` are required when decided,
-  `basis` is optional.
+  `basis` is optional. Here `producer` is the attribution of this external
+  recognition record itself.
+
+Producer semantics are therefore unambiguous: with `recognitionRef` attribution
+is exclusively the approval's reviewer; with inline status it is exclusively the
+binding's producer. There is no inheritance and no implicit matching between
+them.
 
 Both records may exist independently: an approval without a binding is a
 decision not used as edge evidence; a binding with inline status is an external
@@ -204,14 +213,21 @@ Approvals gain:
 - `requiredFeatures` entries make partial support impossible to mistake for a
   `PASS`: `pap.relations.edge-identity`, `pap.claims.relation-evidence`,
   `pap.claims.reviews.recognition-target`.
-- A v0.1 verifier seeing `papVersion: "0.2"` reports `UNSUPPORTED`
-  (`pap.compat.minor-newer`), never `PASS` (RFC §4.9).
-- The strict core schema stays strict: no unknown fields are tolerated; the new
-  fields are known to a v0.2 verifier and a version error precedes schema
-  interpretation for a v0.1 verifier.
+- A v0.1 verifier must never return `PASS` for a v0.2 package. The measured
+  behaviour of `pap-verifier@03e47a5` is narrower than that: `papVersion: "0.2"`
+  is recorded as `pap.compat.minor-newer`, but decoding continues; a manifest
+  that declares the new `claims.relationEvidence` kind hits a structural unknown
+  (`pap.package.unknown-field`), so `integrity.package = FAIL` and
+  `computeVerdict` returns `FAIL` before `UNSUPPORTED`. The guarantee in this
+  proposal is therefore **never `PASS`**, not "always `UNSUPPORTED`".
+- RFC §4.9 requires an `UNSUPPORTED` verdict for an unsupported version.
+  Aligning the pinned verifier (classify by version before strict claim
+  decoding) is a prerequisite of v0.2 adoption and an acceptance test, not an
+  assumption of this proposal.
 - The `extensions` route is documented as rejected for this use: extension data
-  is opaque to the verifier, so scope/validity/recognition semantics would not be
-  checked at all.
+  is opaque to a v0.1 verifier, is not claim-integrity checked as a claim file,
+  and would force the evidence binding into inline manifest data instead of a
+  digested document.
 - No removal, no rename, no default change; v0.1 documents remain valid.
 
 ## 5. Acceptance tests (to be written after ratification)
@@ -239,16 +255,24 @@ Approvals gain:
 9. **Recognition records**: `recognitionRef` and inline status are mutually
    exclusive; the four mappings hold; an approval without a binding and a binding
    without an approval are both valid and remain distinguishable.
+10. **Recognition target correspondence**: a binding targeting edge A that
+    references an approval targeting edge B is `INVALID`; a `relationType`
+    approval does not cover an `edge` binding.
+11. **Recognition attribution**: with `recognitionRef`, a binding carrying its
+    own `producer` is `INVALID`; with inline status, the binding producer is
+    independent and never compared with a reviewer.
 10. **Disputed preserved**: `disputed` survives verification and is neither
     dropped nor converted into `rejected`.
 11. **Scope separation**: `approvals.scope` keeps its v0.1 package/artifact shape
     while `semanticScope` carries the new meaning.
 12. **Validity**: half-open boundary cases; unknown bounds stay optional.
 13. **v0.1 regression**: all existing PAP v0.1 fixtures produce the same verdicts.
-14. **Forward refusal**: a v0.2 package on a v0.1 verifier is `UNSUPPORTED`,
-    never `PASS`.
-15. **Strictness**: an unknown field is still `INVALID`.
-16. **No trust fields**: the verification report gains no `trusted` or
+14. **Forward refusal**: a v0.2 package on a v0.1 verifier is never `PASS`. On
+    `pap-verifier@03e47a5` it is currently `FAIL` for a manifest with
+    `claims.relationEvidence`; after the version-ordering prerequisite it must be
+    `UNSUPPORTED`.
+12. **Strictness**: an unknown field is still `INVALID`.
+13. **No trust fields**: the verification report gains no `trusted` or
     `authorized` boolean.
 
 ## 6. Security considerations
