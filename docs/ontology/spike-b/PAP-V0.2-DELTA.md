@@ -301,8 +301,10 @@ Approvals gain:
     `UNSUPPORTED`, while manifest self-reference and duplicate/invalid paths
     still `FAIL`.
 17. **Strictness**: an unknown field is still `INVALID`.
-18. **No trust fields**: the verification report gains no `trusted` or
-    `authorized` boolean.
+18. **No new trust fields**: the existing v0.1 verification-report schema
+    remains unchanged; `producerClaims.trusted` remains present and `false`; no
+    new trust/authorization fields or assertions are introduced, and the
+    existing field is not evidence of trust or authorization.
 
 ## 6. Security considerations
 
