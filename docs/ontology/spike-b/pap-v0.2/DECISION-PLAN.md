@@ -13,7 +13,7 @@ BLOCKING, CONTRACT-DEFINED, IMPLEMENTATION-DEFINED or OUT-OF-SCOPE.
 
 | Question | Category | Separate decision needed |
 | --- | --- | --- |
-| U1 schema layout | CONTRACT-DEFINED (file names are an implementation detail) | no |
+| U1 schema layout | IMPLEMENTATION-DEFINED | no |
 | U2 payload limits | IMPLEMENTATION-DEFINED | no |
 | U3 diagnostic granularity | CONTRACT-DEFINED | no |
 | U4 `relationType` approvals | CONTRACT-DEFINED | no for A5; yes if report output is wanted |
@@ -43,10 +43,21 @@ input.
 **v0.1 parity / public interface:** editing v0.1 files would violate "v0.1
 schema unchanged". Adding new files does not.
 
-**Classification: CONTRACT-DEFINED.** Because v0.1 schemas must stay unchanged
-and valid, v0.2 schemas exist in parallel rather than replacing them. The exact
-layout (`claims-relations.v0.2.schema.json` or a `v0.2/` directory) is not
-observable to the verifier and is decided in the implementation.
+**Classification: IMPLEMENTATION-DEFINED.** The contract fixes a normative
+requirement - v0.1 schema *semantics* remain unchanged and v0.1 packages stay
+valid - but it does not mandate a physical layout. `DELTAS.md` deliberately
+expresses the existing schemas as exact patches so that v0.1 remains the single
+source text and no second copy is introduced; an unchanged v0.1 schema does not
+by itself imply parallel full v0.2 documents.
+
+Constraints on the chosen layout:
+
+- v0.1 entry points keep their meaning and their documents stay valid;
+- no competing source of truth and no unjustified duplicated schema
+  definitions (prefer shared definitions with versioned entry points over
+  copy-pasted v0.2 files);
+- the rationale is recorded in the implementation, including why the layout is
+  not observable to the verifier.
 
 **Decision needed:** no. No contract change.
 
