@@ -82,6 +82,8 @@ compatibility-fixed verifier (merge commit `d21ab32`).
 | S1 | `examples/valid-binding.json` | Valid against `relation-evidence.schema.json` |
 | S2 | `examples/invalid-recognition-ref-with-status.json` | Invalid |
 | S3 | `examples/invalid-decided-without-producer.json` | Invalid |
+| S5 | `examples/unreviewed-without-decision.json` | Invalid: every inline recognition requires `decisionRef` (E7) |
+| S6 | `examples/unreviewed-with-decision.json` | Valid: `unreviewed` needs `decisionRef` but not a producer |
 | S4 | An edge with a canonical `edgeId` longer than 256 characters but within the derived bound | Valid; no 256-character limit exists |
 | V25b | A `relation-evidence` binding targeting an edge whose canonical id is longer than 256 characters | Target resolves; claim valid |
 | V25c | A v0.2 approval targeting the same long edge id, referenced by a binding through `recognitionRef` | Approval target resolves and equals the binding target exactly; claim valid |

@@ -171,7 +171,7 @@
               }
             },
             "else": {
-              "required": ["status"],
+              "required": ["status", "decisionRef"],
               "if": {
                 "properties": {
                   "status": {
@@ -181,15 +181,17 @@
                 "required": ["status"]
               },
               "then": {
-                "required": ["producer", "decisionRef"],
+                "required": ["producer"],
                 "properties": {
                   "producer": {
                     "type": "object"
-                  },
-                  "decisionRef": {
-                    "type": "string",
-                    "minLength": 1
                   }
+                }
+              },
+              "properties": {
+                "decisionRef": {
+                  "type": "string",
+                  "minLength": 1
                 }
               }
             }
