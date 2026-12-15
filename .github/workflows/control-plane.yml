@@ -54,6 +54,7 @@ jobs:
         run: |
           bun run validate:agent-tasks
           bun run validate:agent-tasks .agent/tasks/PAP-VERIFIER-IMPLEMENT-V0.2.json
+          bun run validate:agent-tasks .agent/tasks/PAP-VERIFIER-IMPLEMENT-V0.2-AMENDMENT-1.json
 
       - name: Validate ontology inventory
         run: bun run ontology:check
