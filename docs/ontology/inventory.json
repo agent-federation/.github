@@ -1,7 +1,7 @@
 {
   "schema": "agent-federation/ontology-inventory/0.1",
   "generatedFrom": {
-    "controlPlaneSha": "fc9b3f496761ec04f36484a52f5660be636f99a9e0bb070caf69fe8ca7e553b4",
+    "controlPlaneSha": "3ea2d65b81f4efaf74062f790076172fa330e17f131585904a867065100ad456",
     "generator": "scripts/ontology-inventory.ts"
   },
   "nodes": [
@@ -45,7 +45,7 @@
       "membership": "evidence-provider",
       "remote": "https://github.com/agent-federation/pap-verifier.git",
       "pin": {
-        "sha": "03e47a588849e8a42b8a1249d63a74911a3cd898",
+        "sha": "4cd1d8d2edf5e87eef8f00d8cdf99314db788135",
         "source": "compat-spec.json#/repositories/pap-verifier/pinnedSha"
       }
     },
@@ -80,11 +80,11 @@
       "observations": [],
       "declarations": [
         {
-          "id": "decl:7ca7f05960a6",
+          "id": "decl:f70d9dc2923a",
           "form": "prose",
           "ref": {
             "repo": "control-plane",
-            "sha": "fc9b3f496761ec04f36484a52f5660be636f99a9e0bb070caf69fe8ca7e553b4",
+            "sha": "3ea2d65b81f4efaf74062f790076172fa330e17f131585904a867065100ad456",
             "path": "compat-spec.json",
             "locator": "/repositories/contract-builder-independent/consumes/0"
           }
@@ -115,11 +115,11 @@
       "observations": [],
       "declarations": [
         {
-          "id": "decl:8497c29c3588",
+          "id": "decl:d26fbb75f4bb",
           "form": "prose",
           "ref": {
             "repo": "control-plane",
-            "sha": "fc9b3f496761ec04f36484a52f5660be636f99a9e0bb070caf69fe8ca7e553b4",
+            "sha": "3ea2d65b81f4efaf74062f790076172fa330e17f131585904a867065100ad456",
             "path": "compat-spec.json",
             "locator": "/repositories/contract-builder-independent/consumes/1"
           }
@@ -234,15 +234,15 @@
       "qualifiers": {},
       "observations": [
         {
-          "id": "obs:3d4d01430c3e",
+          "id": "obs:0c8b2e7cbefc",
           "kind": "measured",
           "method": "hash-equality",
           "ref": {
             "repo": "contract-builder",
             "sha": "feafdfd3b41b7b0c67bf1410fadf3ad38f18ef33",
             "path": "pap/",
-            "locator": "matchedFiles=171",
-            "contentDigest": "sha256:1d9d57b0ac6849cd2b770201f0651e673bfbc3585e6a429f4dafd35c59b3dd7f"
+            "locator": "matchedFiles=162",
+            "contentDigest": "sha256:ee9bb174c416c2e3d0514e54d8c4479a84b0357dddab5e4cfaa864a67ef8c0e1"
           }
         }
       ],
@@ -283,11 +283,11 @@
       "observations": [],
       "declarations": [
         {
-          "id": "decl:c301bf6da10f",
+          "id": "decl:7f8fcbfefb3b",
           "form": "prose",
           "ref": {
             "repo": "control-plane",
-            "sha": "fc9b3f496761ec04f36484a52f5660be636f99a9e0bb070caf69fe8ca7e553b4",
+            "sha": "3ea2d65b81f4efaf74062f790076172fa330e17f131585904a867065100ad456",
             "path": "compat-spec.json",
             "locator": "/repositories/pap-verifier/consumes/0"
           }
@@ -317,12 +317,12 @@
       "qualifiers": {},
       "observations": [
         {
-          "id": "obs:53ce16e27c67",
+          "id": "obs:82a924ed6e31",
           "kind": "measured",
           "method": "env-assignment",
           "ref": {
             "repo": "control-plane",
-            "sha": "fc9b3f496761ec04f36484a52f5660be636f99a9e0bb070caf69fe8ca7e553b4",
+            "sha": "3ea2d65b81f4efaf74062f790076172fa330e17f131585904a867065100ad456",
             "path": "scripts/verify-federation.ts",
             "locator": "L141:GATEWAY_CB_ROOT"
           }
@@ -385,11 +385,11 @@
       ],
       "declarations": [
         {
-          "id": "decl:6a5469a4fab7",
+          "id": "decl:4781c9a0ac2d",
           "form": "prose",
           "ref": {
             "repo": "control-plane",
-            "sha": "fc9b3f496761ec04f36484a52f5660be636f99a9e0bb070caf69fe8ca7e553b4",
+            "sha": "3ea2d65b81f4efaf74062f790076172fa330e17f131585904a867065100ad456",
             "path": "compat-spec.json",
             "locator": "/repositories/trust-aware-agent-gateway/consumes/0"
           }
@@ -441,6 +441,17 @@
           }
         },
         {
+          "id": "obs:4a7474ff89f0",
+          "kind": "measured",
+          "method": "env-assignment",
+          "ref": {
+            "repo": "control-plane",
+            "sha": "3ea2d65b81f4efaf74062f790076172fa330e17f131585904a867065100ad456",
+            "path": "scripts/verify-federation.ts",
+            "locator": "L142:GATEWAY_UIA_ROOT"
+          }
+        },
+        {
           "id": "obs:504a6db48590",
           "kind": "inferred",
           "method": "env-var-read",
@@ -460,17 +471,6 @@
             "sha": "241b858926cef60334c7cd531a5712e4662bfb1d",
             "path": "src/adapters/uiaAdapter.ts",
             "locator": "L166:GATEWAY_UIA_ROOT"
-          }
-        },
-        {
-          "id": "obs:82f7c17551db",
-          "kind": "measured",
-          "method": "env-assignment",
-          "ref": {
-            "repo": "control-plane",
-            "sha": "fc9b3f496761ec04f36484a52f5660be636f99a9e0bb070caf69fe8ca7e553b4",
-            "path": "scripts/verify-federation.ts",
-            "locator": "L142:GATEWAY_UIA_ROOT"
           }
         },
         {
@@ -509,11 +509,11 @@
       ],
       "declarations": [
         {
-          "id": "decl:74b0df1535f1",
+          "id": "decl:e3a2e394e0be",
           "form": "prose",
           "ref": {
             "repo": "control-plane",
-            "sha": "fc9b3f496761ec04f36484a52f5660be636f99a9e0bb070caf69fe8ca7e553b4",
+            "sha": "3ea2d65b81f4efaf74062f790076172fa330e17f131585904a867065100ad456",
             "path": "compat-spec.json",
             "locator": "/repositories/trust-aware-agent-gateway/consumes/1"
           }
@@ -567,23 +567,23 @@
           }
         },
         {
-          "id": "decl:24de9f571d1f",
-          "form": "machine",
-          "ref": {
-            "repo": "control-plane",
-            "sha": "fc9b3f496761ec04f36484a52f5660be636f99a9e0bb070caf69fe8ca7e553b4",
-            "path": "compat-spec.json",
-            "locator": "/enginePins/uia-core-001"
-          }
-        },
-        {
-          "id": "decl:81d601d34ed1",
+          "id": "decl:9b735dbe7671",
           "form": "prose",
           "ref": {
             "repo": "control-plane",
-            "sha": "fc9b3f496761ec04f36484a52f5660be636f99a9e0bb070caf69fe8ca7e553b4",
+            "sha": "3ea2d65b81f4efaf74062f790076172fa330e17f131585904a867065100ad456",
             "path": "compat-spec.json",
             "locator": "/repositories/uia/consumes/0"
+          }
+        },
+        {
+          "id": "decl:c5e6af8d8635",
+          "form": "machine",
+          "ref": {
+            "repo": "control-plane",
+            "sha": "3ea2d65b81f4efaf74062f790076172fa330e17f131585904a867065100ad456",
+            "path": "compat-spec.json",
+            "locator": "/enginePins/uia-core-001"
           }
         }
       ],
@@ -612,7 +612,7 @@
       "classification": "unresolved",
       "subject": "rel:contract-builder-independent:consumes:contract-builder",
       "evidenceRefs": [
-        "decl:7ca7f05960a6"
+        "decl:f70d9dc2923a"
       ],
       "detail": "no observation extractor covers this declaration in Spike 0"
     },
@@ -623,7 +623,7 @@
       "classification": "unresolved",
       "subject": "rel:contract-builder-independent:consumes:pap-verifier",
       "evidenceRefs": [
-        "decl:8497c29c3588"
+        "decl:d26fbb75f4bb"
       ],
       "detail": "no observation extractor covers this declaration in Spike 0"
     },
@@ -634,7 +634,7 @@
       "classification": "unresolved",
       "subject": "rel:pap-verifier:consumes:contract-builder",
       "evidenceRefs": [
-        "decl:c301bf6da10f"
+        "decl:7f8fcbfefb3b"
       ],
       "detail": "no observation extractor covers this declaration in Spike 0"
     },
@@ -646,7 +646,7 @@
       "evidenceRefs": [
         "obs:c6f84d965bf1"
       ],
-      "detail": "74 identical files; 356 extra under contract-builder-independent:pap/ and 629 extra under pap-verifier:. (copies have diverged)"
+      "detail": "74 identical files; 356 extra under contract-builder-independent:pap/ and 648 extra under pap-verifier:. (copies have diverged)"
     },
     {
       "category": "duplicate-partial",
@@ -664,9 +664,9 @@
       "status": "open",
       "subject": "rel:contract-builder:duplicates:pap-verifier",
       "evidenceRefs": [
-        "obs:3d4d01430c3e"
+        "obs:0c8b2e7cbefc"
       ],
-      "detail": "171 identical files; 510 extra under contract-builder:pap/ and 532 extra under pap-verifier:. (copies have diverged)"
+      "detail": "162 identical files; 519 extra under contract-builder:pap/ and 560 extra under pap-verifier:. (copies have diverged)"
     },
     {
       "category": "duplicate-without-lineage",
@@ -689,8 +689,8 @@
         "obs:aa50d5bfc727",
         "obs:db5280b0f3ff",
         "obs:ecbd0aa460da",
-        "obs:53ce16e27c67",
-        "decl:6a5469a4fab7"
+        "obs:82a924ed6e31",
+        "decl:4781c9a0ac2d"
       ],
       "detail": "dependency is observed and declared only in prose, not as a machine-readable edge"
     },
@@ -707,8 +707,8 @@
         "obs:504a6db48590",
         "obs:eb07e879460b",
         "obs:dac39e5621a7",
-        "obs:82f7c17551db",
-        "decl:74b0df1535f1"
+        "obs:4a7474ff89f0",
+        "decl:e3a2e394e0be"
       ],
       "detail": "dependency is observed and declared only in prose, not as a machine-readable edge"
     }

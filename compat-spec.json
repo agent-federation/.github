@@ -48,7 +48,7 @@
       "slug": "agent-federation/trust-aware-agent-gateway",
       "role": "Runtime Enforcement",
       "checkout": "../trust-aware-agent-gateway",
-      "pinnedSha": "241b858926cef60334c7cd531a5712e4662bfb1d",
+      "pinnedSha": "c27fab7d40b115b298200b9ccfaaf749038b71f6",
       "contractVersion": "MCP evaluate_delegation / discover_agents, demo.strict@0.1",
       "provides": [
         "MCP evaluate_delegation",

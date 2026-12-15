@@ -8,7 +8,7 @@
     "repository": "agent-federation/trust-aware-agent-gateway"
   },
   "pinnedContracts": {
-    "compatSpecDigest": "sha256:91634a5086cdb9bc0ff3513c7942c152c5947b9d0bb358e6ade214b56bc1cd7a",
+    "compatSpecDigest": "sha256:d4da6f7b84748c34c981deb2471cb0864cf41e2439faea5bad48ca37dea501b0",
     "engine": "contract-builder@feafdfd3b41b7b0c67bf1410fadf3ad38f18ef33 (0.1.0)",
     "identityCore": "UIA-CORE-001@0.3.3",
     "assuranceFormat": "PAP v0.1"
