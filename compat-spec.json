@@ -133,7 +133,7 @@
         "origin": "https://zae.life",
         "status": "planned",
         "repo": "agent-federation/pap-verifier",
-        "description": "Stateless offline PAP v0.1 verification sandbox."
+        "description": "Stateless offline PAP v0.1 and v0.2 verification sandbox."
       },
       {
         "id": "node:registry",
