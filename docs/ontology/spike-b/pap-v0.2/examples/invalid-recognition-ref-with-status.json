@@ -1,0 +1,12 @@
+{
+  "papClaimsVersion": "0.2",
+  "bindings": [
+    {
+      "id": "binding-1",
+      "target": { "kind": "edge", "id": "rel:uia:consumes:contract-builder" },
+      "evidenceKind": "recognition",
+      "recognitionRef": "approval-1",
+      "status": "accepted"
+    }
+  ]
+}
