@@ -6,12 +6,13 @@ and its CONTINUE decision.
 
 Sources read at the pinned checkouts:
 
-- **`pap-verifier`** (the authoritative verifier): `schemas/*.schema.json`,
-  `src/manifest.ts`, `src/verify.ts` and `src/verify/loading.ts` for the
-  version/compatibility behaviour;
-- **`contract-builder`**: the PAP RFC
-  (`docs/architecture/portable-assurance-package-rfc.md`, §4.7-§4.9, §15), which
-  defines the format and to which `pap-verifier/AGENTS.md` itself points.
+- **`pap-verifier`** at `03e47a588849e8a42b8a1249d63a74911a3cd898` (the
+  authoritative verifier): `schemas/*.schema.json`, `src/manifest.ts`,
+  `src/verify.ts` and `src/verify/loading.ts` for the version/compatibility
+  behaviour;
+- **`contract-builder`** at `feafdfd3b41b7b0c67bf1410fadf3ad38f18ef33`: the PAP
+  RFC (`docs/architecture/portable-assurance-package-rfc.md`, §4.7-§4.9, §15),
+  which defines the format and to which `pap-verifier/AGENTS.md` itself points.
 
 `contract-builder/pap/` is a leftover copy from before the ODR-PAP-010 split. Its
 schemas are byte-identical to `pap-verifier/schemas` today, but it is not treated
@@ -51,6 +52,25 @@ From RFC §4.9 and §15, as implemented today:
 
 All changes are additive and optional. Nothing is renamed or removed.
 
+The `target` contract is shared by D2 and D3:
+
+```jsonc
+{ "kind": "edge" | "relationType" | "evidence", "id": "<string>" }
+```
+
+Resolution is one hop, inside the same package, and never a transitive closure:
+
+- `edge`: `id` matches an edge's `edgeId` (or its canonical id, D1) in
+  `claims/relations.json`;
+- `relationType`: `id` matches a declared `relations[].name` or an edge's
+  `relation`;
+- `evidence`: `id` matches a `bindings[].id` in `claims/relation-evidence.json`.
+
+Duplicate ids (two edges with one `edgeId`, two bindings with one `id`) make the
+claim `INVALID`. A self-reference (`{kind: "evidence", id: <own id>}`) is
+`INVALID`. Longer cycles are structurally allowed but never traversed, because
+no closure is defined.
+
 ### D1 - Edge identity and qualifiers (`claims/relations.json`)
 
 `edges` items gain:
@@ -65,17 +85,30 @@ All changes are additive and optional. Nothing is renamed or removed.
 }
 ```
 
-Identity rule: an edge is identified by `edgeId` when present, otherwise by the
-tuple `(relation, from, to, canonical(qualifiers))`. `edgeId` is an instance
-reference, never a relation type. `relation` stays the declared type name.
-
-`papClaimsVersion` of this claim document becomes `"0.2"` when either field is
-used.
+- `edgeId` is unique within the relations claim document of a package.
+- `qualifiers` absent and `{}` are the same value.
+- The canonical instance id is computed exactly as Spike A
+  `normalizeRelationId`:
+  1. qualifiers are serialized in canonical (JCS) key order; absent = `{}`;
+  2. a relation is symmetric when its declaration has `inverse === name`
+     (already expressible in PAP v0.1, no new field);
+  3. for a symmetric relation the endpoints are ordered lexicographically;
+  4. `id = "rel:" + pe(subject) + ":" + pe(type) + ":" + pe(object)` plus an
+     optional `"@" + sorted(pe(key) + "=" + pe(value)).join(",")`, where `pe` is
+     percent-encoding.
+- When `edgeId` is present it MUST equal the canonical id; a mismatch is
+  `INVALID`. It exists so other records can address an instance without
+  re-deriving the tuple.
+- Mapping to Spike A: `edgeId` (or the canonical id when absent) is
+  `relation.id`, `relation` is `relation.type`, `from`/`to` are
+  `subject`/`object`, `qualifiers` are copied.
+- Round-trip acceptance cases: a symmetric relation with reversed endpoints and
+  no qualifiers; a qualifier-bearing relation; absent vs empty qualifiers
+  produce the same id.
 
 ### D2 - Edge-scoped evidence (`claims/relation-evidence.json`, new claim kind)
 
-A new claim document, declared in the manifest as
-`claims.relationEvidence: {path, digest}`:
+Manifest: `claims.relationEvidence: {path, digest}`.
 
 ```jsonc
 {
@@ -83,41 +116,61 @@ A new claim document, declared in the manifest as
   "bindings": [
     {
       "id": "binding-1",
-      "target": { "kind": "edge", "edgeId": "rel:uia:consumes:contract-builder" },
-      "evidenceKind": "observation",        // observation | declaration | recognition
+      "target": { "kind": "edge", "id": "rel:uia:consumes:contract-builder" },
+      "evidenceKind": "observation",
       "producer": { "kind": "repository", "id": "uia" },
-      "provenanceRef": "binding-1-source",  // refers to a provenance binding
-      "scope": { "kind": "contract", "id": "UIA-CORE-001@0.3.3" },  // optional
-      "validity": { "from": "2026-09-01T00:00:00Z", "to": null },   // optional
-      "status": null,                      // recognition only
-      "decisionRef": null,                 // recognition only
-      "basis": null                        // recognition only
+      "provenanceRef": "prov-binding-1",
+      "semanticScope": { "kind": "contract", "id": "UIA-CORE-001@0.3.3" },
+      "validity": { "from": "2026-09-01T00:00:00Z", "to": null }
     }
   ]
 }
 ```
 
-Target is discriminated, so type and instance can never be confused:
+Field rules:
 
-- `{kind: "edge", edgeId}` - about one relation instance;
-- `{kind: "relationType", relation}` - about the type, not an instance;
-- `{kind: "evidence", evidenceId}` - about another binding.
+- `producer`: `{kind: repository|domain|tool|agent, id}` or `null`. `null` means
+  unknown attribution and is preserved; an importer never replaces it. It is
+  required only for a decided recognition (`status != unreviewed`), as in
+  Spike A.
+- `provenanceRef`: the id of a `ProvenanceBinding` in `claims/provenance.json`
+  of the same package. It is a reference, not a copy. If present it MUST
+  resolve; unresolved is `INVALID`. Absent means unknown provenance, never
+  synthesized.
+- `semanticScope` and `validity` are optional; validity is half-open
+  `[from, to)`.
+- `evidenceKind`: `observation | declaration | recognition`.
 
-Cross-field invariants (claim `INVALID` when broken, like the existing
-"provenance binding names an undeclared source" rule):
+### D2/D3 - Two recognition records, one meaning
 
-- every `edgeId` / `evidenceId` resolves within the same package;
-- a `recognition` binding carries `status`, and a decided status also carries
-  `producer` and `decisionRef`;
-- `validity.from` and `validity.to` are RFC 3339 UTC and `from < to` when both
-  are present; intervals are half-open `[from, to)`.
+A recognition can appear as a D2 evidence binding and as a D3 review approval.
+They are different record types, never substitutes:
 
-Why a separate document rather than an `evidence` array on edges: bindings have
-their own ids, provenance and optional temporal fields, and they grow faster than
-the edge set. Separate claim files are the existing PAP pattern (provenance,
-reviews, producer report are already separate).
+- the **approval** is the review act: who decided, with which key, when;
+- the **binding** is evidence about an edge: a pointer to that act
+  (`recognitionRef`) or an inline external recognition when no review record
+  exists.
+
+The status mapping is fixed: `accepted <-> approved`, `rejected <-> rejected`,
+`disputed <-> disputed`, `unreviewed <-> unreviewed`.
+
+For `evidenceKind: recognition`, exactly one of:
+
+- `recognitionRef`: an approval id that resolves in `claims/reviews.json` of the
+  same package. Then `status`, `decisionRef` and `basis` MUST be absent (read
+  from the approval), and no inline value may contradict it;
+- inline `status`: `producer` and `decisionRef` are required when decided,
+  `basis` is optional.
+
+Both records may exist independently: an approval without a binding is a
+decision not used as edge evidence; a binding with inline status is an external
+recognition with no PAP review record.
 
 ### D3 - Recognition target and status (`claims/reviews.json`)
+
+Existing `approvals.scope` keeps its v0.1 meaning
+`{packageId, artifacts, packageIdentity}`. The new semantic scope is a separate
+field and never redefines it.
 
 Approvals gain:
 
@@ -125,22 +178,22 @@ Approvals gain:
 {
   "id": "approval-1",
   "reviewer": { "identity": "domain:assurance", "keyId": "..." },
-  "decision": "approved",                    // approved | rejected | disputed | unreviewed
+  "decision": "approved",                 // approved | rejected | disputed | unreviewed
   "decidedAt": "2026-11-05T00:00:00Z",
   "target": { "kind": "edge", "id": "rel:uia:consumes:contract-builder" },
-  "scope": { "kind": "contract", "id": "PAP@0.1" },     // optional
-  "validity": { "from": null, "to": null },              // optional
+  "semanticScope": { "kind": "contract", "id": "PAP@0.1" },  // optional
+  "validity": { "from": null, "to": null },                   // optional
   "evidence": { "path": "...", "digest": "..." }
 }
 ```
 
-- `target` names what is recognized; a separate `subject` field is not
-  introduced here, and `target` is never conflated with the package scope.
+- `target` uses the shared contract above; for approvals, `edge` and `evidence`
+  targets resolve as in D2, and `relationType` is allowed but informational.
 - `decision` adds `disputed` and `unreviewed`.
 - `reviewer` and `decidedAt` are required except for `unreviewed`, which is an
   explicit record that a recognition exists with no decision. Absence of an
   approval is still not the same as an `unreviewed` record.
-- `scope` and `validity` are optional and use the same shapes as D2.
+- `semanticScope` and `validity` are optional and use the same shapes as D2.
 
 ## 4. Versioning and compatibility strategy
 
@@ -164,23 +217,38 @@ Approvals gain:
 ## 5. Acceptance tests (to be written after ratification)
 
 1. **Round trip**: seal a Spike A graph, map to PAP v0.2 claims, map back, assert
-   byte-identical relation ids including a qualifier-bearing case.
-2. **Edge evidence**: a binding with a resolvable `edgeId` verifies; an
+   byte-identical relation ids including a qualifier-bearing case and a symmetric
+   relation with reversed endpoints.
+2. **Qualifier equivalence**: absent and `{}` qualifiers produce the same edge id.
+3. **Edge evidence**: a binding with a resolvable `edgeId` verifies; an
    unresolvable `edgeId` makes the claim `INVALID`.
-3. **Target discrimination**: `{kind: relationType}` is not accepted as edge
-   evidence; `{kind: edge}` requires `edgeId`.
-4. **Unreviewed vs absent**: an explicit `unreviewed` approval validates without
+4. **Target discrimination**: `{kind: relationType}` is not accepted as edge
+   evidence; `{kind: edge}` requires an `edgeId`; `{kind: evidence}` resolves
+   `bindings[].id` in the same document.
+5. **Target integrity**: duplicate `edgeId`/binding ids are `INVALID`; a
+   self-reference is `INVALID`; a two-binding cycle is accepted but never
+   traversed.
+6. **Attribution**: a `null` producer stays `null`; a decided recognition without
+   producer is `INVALID`; an `unreviewed` record may be unattributed.
+7. **Provenance ref**: an unresolvable `provenanceRef` is `INVALID`; an absent one
+   is not synthesized.
+8. **Unreviewed vs absent**: an explicit `unreviewed` approval validates without
    `reviewer`/`decidedAt`; an `approved` approval without `reviewer` is
-   `INVALID`; a package with no approval at all is distinguishable from a package
-   with an `unreviewed` record.
-5. **Disputed preserved**: `disputed` survives verification and is neither
-   dropped nor converted into `rejected`.
-6. **Validity**: half-open boundary cases; unknown bounds stay optional.
-7. **v0.1 regression**: all existing PAP v0.1 fixtures produce the same verdicts.
-8. **Forward refusal**: a v0.2 package on a v0.1 verifier is `UNSUPPORTED`,
-   never `PASS`.
-9. **Strictness**: an unknown field is still `INVALID`.
-10. **No trust fields**: the verification report gains no `trusted` or
+   `INVALID`; a package with no approval is distinguishable from one with an
+   `unreviewed` record.
+9. **Recognition records**: `recognitionRef` and inline status are mutually
+   exclusive; the four mappings hold; an approval without a binding and a binding
+   without an approval are both valid and remain distinguishable.
+10. **Disputed preserved**: `disputed` survives verification and is neither
+    dropped nor converted into `rejected`.
+11. **Scope separation**: `approvals.scope` keeps its v0.1 package/artifact shape
+    while `semanticScope` carries the new meaning.
+12. **Validity**: half-open boundary cases; unknown bounds stay optional.
+13. **v0.1 regression**: all existing PAP v0.1 fixtures produce the same verdicts.
+14. **Forward refusal**: a v0.2 package on a v0.1 verifier is `UNSUPPORTED`,
+    never `PASS`.
+15. **Strictness**: an unknown field is still `INVALID`.
+16. **No trust fields**: the verification report gains no `trusted` or
     `authorized` boolean.
 
 ## 6. Security considerations
