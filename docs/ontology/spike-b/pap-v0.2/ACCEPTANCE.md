@@ -40,6 +40,10 @@ The exact diagnostic codes below are part of the contract. A case marked
 | V23 | `validity: [a, b)` and `[b, c)` | Normative overlap predicate (E12) is false; both records stay valid |
 | V23b | `validity: [a, c)` and `[b, d)` with `a < b < c < d` | Predicate is true; both records stay valid and no winner is selected. v0.2 defines no new conflict diagnostic |
 | V23c | `validity: {from: X}` or `{to: Y}` only | Valid one-sided interval; an absent bound is unbounded for E12 |
+| V23d | `from: 2026-01-01T10:00:00+02:00` (= 08:00Z), `to: 2026-01-01T09:00:00Z` | **Valid**: 08:00Z < 09:00Z as instants, although the strings compare in the opposite order |
+| V23e | `from: 2026-01-01T09:00:00Z`, `to: 2026-01-01T10:00:00+02:00` (= 08:00Z) | `INVALID`: 09:00Z > 08:00Z as instants, although the strings compare in the accepted order |
+| V23f | Intervals `[07:00Z, 10:00+02:00)` and `[10:00+02:00, 09:00Z)` | E12 is false: the bounds denote the same instant (08:00Z), so they touch, not overlap |
+| V23g | Intervals `[07:00Z, 08:30Z)` and `[10:00+02:00, 09:00Z)` | E12 is true: `[08:00Z, 08:30Z)` |
 | V24 | An unknown field in `relation-evidence` | `pap.package.claim-invalid` |
 | V24b | An `approved` approval without `target` in a v0.2 reviews claim | `pap.package.claim-invalid` |
 | V24c | A v0.2 claim document in a package whose manifest says `papVersion: "0.1"` | `pap.package.claim-invalid` |
