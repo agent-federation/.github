@@ -45,7 +45,7 @@
       "id": "AC-CONTRACT-S",
       "description": "Every S-case in the acceptance contract passes against the v0.2 claim schemas, including the three example vectors.",
       "verificationMode": "machine-checkable",
-      "reference": "docs/ontology/spike-b/pap-v0.2/ACCEPTANCE.md §S"
+      "reference": "docs/ontology/spike-b/pap-v0.2/ACCEPTANCE.md \u00a7S"
     },
     {
       "id": "AC-V01-PARITY",
@@ -55,7 +55,7 @@
     },
     {
       "id": "AC-PUBLIC-UNCHANGED",
-      "description": "CLI surface (RFC §9.2), exit-code contract (RFC §9.7) and verification-report schema are unchanged.",
+      "description": "CLI surface (RFC \u00a79.2), exit-code contract (RFC \u00a79.7) and verification-report schema are unchanged.",
       "verificationMode": "human-reviewed",
       "reference": "Diff review plus bun test tests/cli.test.ts"
     },
@@ -67,9 +67,9 @@
     },
     {
       "id": "AC-ATTRIBUTION",
-      "description": "Unknown producer attribution stays null and is never synthesized or inherited. A decided recognition requires a non-null producer and a decisionRef.",
+      "description": "Attribution follows E6-E8 and A4 exactly. Inline recognition: decisionRef is required, and for a decided status (accepted, rejected, disputed) the binding-level producer must be a non-null object. recognitionRef recognition: the binding must omit status, decisionRef, basis and producer; the decision and reviewer come from the referenced approval, and reviewer.identity is opaque and never converted into a structured producer. A decided approval referenced through recognitionRef is valid without a binding-level producer (V18), and an unreviewed approval without reviewer is also valid (V17, V20).",
       "verificationMode": "machine-checkable",
-      "reference": "Contract invariants E6, E8"
+      "reference": "Contract invariants A4, E6-E8; V17, V18, V20"
     },
     {
       "id": "AC-INSTANT",
