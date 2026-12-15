@@ -194,7 +194,7 @@ merges, regenerating the inventory and running the gates.
 Nothing blocks. Proposed order:
 
 1. U2: choose the binding limit and record it in `src/types.ts`.
-2. U1: add parallel v0.2 schemas without touching v0.1 files.
+2. U1: choose and document a v0.2 schema layout consistent with the constraints above, without changing v0.1 schema semantics.
 3. U3: use `pap.package.claim-invalid`.
 4. U4: exclude target-scoped approvals from `evaluateHumanReview`.
 5. U5: validate `semanticScope` without connecting it to dimensions.
