@@ -130,10 +130,12 @@ Manifest: `claims.relationEvidence: {path, digest}`.
 Field rules:
 
 - `producer`: `{kind: repository|domain|tool|agent, id}` or `null`. `null` means
-  unknown attribution and is preserved; an importer never replaces it. For a
-  decided recognition (`status != unreviewed`) the field MUST be present **and
-  non-null**: a present `null` does not satisfy the requirement. It is not
-  required for an `unreviewed` record, as in Spike A.
+  unknown attribution and is preserved; an importer never replaces it. For an
+  **inline** decided recognition (`status != unreviewed` and no
+  `recognitionRef`) the field MUST be present **and non-null**: a present
+  `null` does not satisfy the requirement. It is not required for an
+  `unreviewed` record, as in Spike A. A `recognitionRef` binding never carries a
+  producer; a decided referenced approval is valid without one.
 - `provenanceRef`: the id of a `ProvenanceBinding` in `claims/provenance.json`
   of the same package. It is a reference, not a copy. If present it MUST
   resolve; unresolved is `INVALID`. Absent means unknown provenance, never
@@ -264,9 +266,9 @@ Approvals gain:
 5. **Target integrity**: duplicate `edgeId`/binding ids are `INVALID`; a
    self-reference is `INVALID`; a two-binding cycle is accepted but never
    traversed.
-6. **Attribution**: a `null` producer stays `null`; a decided recognition with an
-   absent producer **or `producer: null`** is `INVALID`; an `unreviewed` record
-   may be unattributed.
+6. **Attribution**: a `null` producer stays `null`; an **inline** decided
+   recognition with an absent producer **or `producer: null`** is `INVALID`; an
+   `unreviewed` record may be unattributed.
 7. **Provenance ref**: an unresolvable `provenanceRef` is `INVALID`; an absent one
    is not synthesized.
 8. **Unreviewed vs absent**: an explicit `unreviewed` approval validates without
@@ -282,11 +284,12 @@ Approvals gain:
 11. **Recognition attribution**: with `recognitionRef`, a binding carrying its
     own `producer` is `INVALID`; a reference to an `unreviewed` approval without
     a reviewer is valid and leaves attribution unknown; a reference to a decided
-    approval leaves structured attribution unknown (the identity string
-    `domain:assurance` maps to `null`, never to `{kind: domain, id: assurance}`,
-    and stays preserved in PAP); with inline status, a decided recognition with
-    `producer: null` is `INVALID`, and the binding producer is independent and
-    never compared with a reviewer.
+    approval is valid without a binding-level producer, and its structured
+    attribution stays unknown (the identity string `domain:assurance` maps to
+    `null`, never to `{kind: domain, id: assurance}`, and stays preserved in
+    PAP); with inline status, a decided recognition with `producer: null` is
+    `INVALID`, and the binding producer is independent and never compared with a
+    reviewer.
 12. **Disputed preserved**: `disputed` survives verification and is neither
     dropped nor converted into `rejected`.
 13. **Scope separation**: `approvals.scope` keeps its v0.1 package/artifact shape
