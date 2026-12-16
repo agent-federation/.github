@@ -91,12 +91,19 @@ Each implementation records:
 - authors and organizations;
 - language/runtime and versions;
 - dependencies (must be empty or declared);
-- declared extension namespaces and the diagnostics they may emit;
+- declared extension namespaces with their complete allowed-code lists (frozen; §4.3);
 - shared data, generators, or tools used to build the corpus;
 - prior exposure to the other implementation's code or results;
 - any shared upstream specification text (unavoidable) and any shared interpretation notes (must be none beyond the frozen corpus).
 
 A shared fixture *generator* is allowed only if it is registered and its output is reviewed by both sides; a shared fixture *interpreter* is not allowed.
+
+Extension declarations are part of the frozen record, not a free-form note:
+
+- each namespace and its complete allowed-code list are fixed before implementation;
+- core and extension namespaces are disjoint: an extension namespace must not contain or shadow a core code;
+- classification is deterministic (§5.4);
+- adding a namespace or code after implementation starts is a new experiment version with a recorded reason, and it cannot be used to reclassify a diagnostic already observed.
 
 ### 3.3 Why "different language" is not enough
 
@@ -128,7 +135,8 @@ Before implementation starts, record:
 - spec revisions inspected;
 - this task document's commit SHA;
 - thresholds from §6;
-- canonical result schema version from §5.
+- canonical result schema version from §5;
+- the extension declaration manifest (namespaces, allowed codes, owning implementation) and its aggregate SHA-256.
 
 ---
 
@@ -176,11 +184,12 @@ Each implementation emits one JSON object per vector:
 
 - **Required match:** `outcome`, `refusal_class` (when present), the normalized diagnostic set, and `side_effects`.
 - **Not a mismatch:** differences in human-readable message text, ordering after normalization, extension-namespace diagnostics (excluded from the canonical result), or non-canonical logs.
+- **Diagnostic classification (deterministic and frozen):** a code is `core` iff it appears in the registered core table; `extension` iff it matches exactly one declared extension namespace prefix *and* appears in that namespace's frozen allowed-code list; otherwise `unknown`. No code is reclassified after results; a new declaration is a new experiment version (§3.2). Extension namespaces are disjoint from the core namespace.
 - **Unknown code:** an unregistered diagnostic code is never a PASS.
-  - If the specification does not determine the expected behaviour, the case is `spec-ambiguity`; the code is recorded as an unregistered extension and does not satisfy any required diagnostic.
+  - If the specification does not determine the expected behaviour, the case is `spec-ambiguity`; the code is recorded as an unregistered diagnostic and does not satisfy any required diagnostic.
   - If the specification does determine it, the unknown code is a closed-vocabulary violation, classified as `implementation-bug` (or `unsupported` if the implementation declares the feature outside its subset).
-  - A code in a declared extension namespace that the profile permits is excluded from the canonical result, the normalized diagnostic set, and `canonical_digest`. It is preserved in the non-canonical run log with its namespace, and in the implementation's declared extension list. Extension differences are reported as informational, never blocking, and an extension code never satisfies a required core diagnostic.
-  - The core projection is computed before extensions are considered. An implementation that emits only an extension code where a core diagnostic is required has a missing core diagnostic: that is a FAIL, not an ambiguity.
+- **Extension code:** an `extension` code is excluded from the canonical result, the normalized diagnostic set, and `canonical_digest`. It is preserved in the non-canonical run log with its namespace, and in the frozen extension declaration. Extension differences are informational, never blocking, and an extension code never satisfies a required core diagnostic.
+- **Core projection:** computed before extensions are considered. An implementation that emits only an extension code where a core diagnostic is required has a missing core diagnostic: that is a FAIL, not an ambiguity.
 - **Missing vs negative evidence:** an implementation that omits a required diagnostic and one that emits a different code are both mismatches, but they are classified separately.
 
 ---
@@ -244,7 +253,8 @@ Any of:
 - any side effect on a negative vector;
 - a PSG threshold exceeded;
 - an independence violation (shared implementation code, hidden fixture assumption, copied output);
-- a vector whose expectation was changed after results without a new version.
+- a vector whose expectation was changed after results without a new version;
+- a post-hoc extension declaration or reclassification (a namespace or code added after results without a new version).
 
 ### 8.3 INCONCLUSIVE
 
@@ -320,7 +330,7 @@ A later implementation PR must cite a separate authorization. This document cann
 >
 > **Deliverables:** pre-registration record, frozen vector corpus with manifest, two independent implementations (after separate authorization), canonical result files, discrepancy report, and a PASS/FAIL/INCONCLUSIVE verdict.
 >
-> **Pre-registered thresholds:** pair-specific wire fields 0; pair-specific semantic conditions ≤ 10; pair-specific glue lines ≤ 120; shared runtime dependencies 0.
+> **Pre-registered thresholds:** pair-specific wire fields 0; pair-specific semantic conditions ≤ 10; pair-specific glue lines ≤ 120; shared runtime dependencies 0. Extension declarations are frozen with the corpus and are excluded from the canonical comparison.
 >
 > **Out of scope:** E1-RB, E3, E2, E4, H1-H4, real networks, real credentials, PAP v0.2, and any change to UIA/PAP/Gateway/Contract Builder.
 >
