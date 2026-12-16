@@ -134,9 +134,12 @@ the holder controlled the key at signing time, not that the agent holds authorit
 (`draft-pidlisnyi-aps-06 §2.2`). Authority comes from a delegation chain and a principal
 binding scoped to named audiences and authority profiles (`§3.3`).
 
-**FACT.** APS supports its native `did:aps` identifiers and also accepts external identity
-material (`did:key`, `did:web`, SPIFFE SVIDs, OAuth tokens) according to the implementation
-README's identity section (`APS repo @9d654e1 README.md`, "Core Protocol").
+**FACT (implementation behavior).** The TypeScript reference implementation's README states
+that APS supports its native `did:aps` identifiers and also accepts external identity material
+(`did:key`, `did:web`, SPIFFE SVIDs, OAuth tokens) (`APS repo @9d654e1 README.md:61`). This is a
+statement about the shipped implementation and its adapters. The draft sections inspected do
+not establish these as normative protocol-level identity methods; that normative status is
+UNKNOWN and is not claimed here.
 
 **FACT (continuity and rotation).** A retired signing key is eligible only for artifacts whose
 signing time falls in the key's validity interval; the resolver selects the key authorized at
@@ -638,7 +641,7 @@ relationship model is a draft, not an implementation.
 | Participant types and tenancy | Participant umbrella; agent, service/tool, infrastructure peer, operator, owner. No tenancy primitive; domains are local. | Principal, agent, gateway, verifier, issuer. No multi-tenancy model. | Orchestrator, worker agents, clusters. One orchestration domain. | Tenant (root AID), entity (delegated AID), operator. Explicit tenancy and deployment topology. |
 | Introduction / bootstrap | At least one route, no mandatory mechanism (model only). | n/s; DID resolution / principal. | Implicit via orchestrator index. | `afp.introduction` profile (exp): opt-in willingness directory or out-of-band; mixnet route handle. |
 | Discovery | Optional; read-only Gateway `discover_agents`; no discovery feed. | n/s. | exp: semantic routing over VCV/HNSW. | n/s by design; directory reveals openness, never pairing. |
-| Identity continuity and recognition | UIA `IdentityVersion` + lineage + local acceptance (spec); recognition unilateral. | impl: passport, DID, principal binding, rotation with historical key selection, authority lifecycle; recognition is verifier-local. | n/s: VCV version counter only. | spec+impl (KERI AID/KEL, witnesses, pre-rotation, rotation/recovery/succession, delegated entities); recognition via KEL + agreement/ZKC. |
+| Identity continuity and recognition | UIA `IdentityVersion` + lineage + local acceptance (spec); recognition unilateral. | impl: passport, principal binding, rotation with historical key selection, authority lifecycle; external DID formats are implementation behavior (normative status UNKNOWN); recognition is verifier-local. | n/s: VCV version counter only. | spec+impl (KERI AID/KEL, witnesses, pre-rotation, rotation/recovery/succession, delegated entities); recognition via KEL + agreement/ZKC. |
 | Descriptors / capabilities | Well-known manifest schema (self-asserted); agent card; PAP claims; no standard capability descriptor. | Passport, principal binding, delegation; capability-token draft; MCP/A2A/OAuth bindings. | exp: VCV (embedding, skills, resources, policy flags, spec embedding, version). | Tenant/entity AIDs, KEL, interface/profile/substrate tuple, profile descriptors; no capability marketplace. |
 | Association vs mutual relationship | Defined in the FTSI model: association (unilateral) vs relationship (two acceptances of a context digest); no implementation. | Authority relationship principal→agent and delegation; no mutual peer relationship. | Orchestrator assignment; no relationship. | Bilateral session and agreement are mutual; open federation is per interaction; introduction mints a provisional agreement. |
 | Negotiation and compatibility | R-B profile proposed; compatibility by intersection (model). | Profiles and conformance classes; no general capability negotiation. | Score-based matching with policy subset; no version negotiation. | Pinned interface/profile/substrate tuple; envelope negotiation in the introduction profile. |
@@ -707,37 +710,49 @@ evidence rather than on architectural taste.
 that agreement as the *terms reference* for an R-B relationship context, without adopting
 AFP's session, mixnet, or cryptographic stack.
 
-**Data exchanged.** The agreement's signed content (for the provisional form: `kind`, `tier`,
-`policy`, `reputation_state`, and each signature reduced to `signed_by`), the content hash, the
-agreement reference and version, the parties' AIDs, and an expiry. The signing rule is AFP
-`§14.4` (JCS, `D_` prefix, 66 ASCII octets).
+**Data exchanged.** The original signed agreement wire record, with both full
+`AfpCommitSignature` objects (`signed_by`, `kel_event_dig`, `signature`, `signed_at`), the
+agreement reference and version, and its expiry. Only after verification is a terms
+projection made for the R-B context: parties, scope, terms digest, validity, evidence refs.
+The content hash is computed per AFP `§14.4` over `kind`, `tier`, `policy`,
+`reputation_state`, and each signature object reduced to `signed_by`; that reduction is a
+property of the *signed content*, not a substitute for the signature bytes.
 
 **Trust assumptions.** A trusts its own KEL and AFP conformance. B trusts only the signed
 bytes and its own reading of AFP's signature rule. Neither imports the other's authority:
 the agreement is a statement of bilateral terms, not a grant to B.
 
-**Locally verified.** JCS preimage, content hash, both Ed25519 signatures, signer-role
-binding (`initiator_signature.signed_by` is the initiator), digest equality with B's context
-record, and expiry.
+**Locally verified.** The JCS preimage and content hash per `§14.4`; both Ed25519 signatures
+over the 66-octet content hash, using keys resolved at each signature's `kel_event_dig`;
+signer-role binding (`initiator_signature.signed_by` is the initiator); expiry; and, only
+then, digest equality between the verified terms projection and B's context record. A
+truncated artifact carrying only `signed_by` is rejected as unverifiable.
 
 **Remains an external claim.** AFP tenant conformance, operator blindness, settlement,
 bond/escrow, policy meaning, and whether the AID↔legal-entity binding was ever established.
 
-**Failure / partition / revocation.** KEL rotation or revocation, agreement termination, and
-stale status must put B's context on hold, not extend it. If A's status source is
-unreachable, B records a staleness limitation and fails closed for new authorizations.
-Historical agreement signatures remain history; they do not renew authority.
+**Failure / partition / status.** The experiment covers integrity, expiry, and KEL/status
+staleness only. Agreement-level withdrawal/revocation is an unresolved dependency (OQ-02);
+this report does not assert that AFP has such a mechanism. KEL rotation or revocation is
+identity-level and must put B's context on hold, not extend it. If A's status source is
+unreachable, B records a staleness limitation and fails closed for new authorizations; that
+is B's policy, not an AFP verdict. Historical agreement signatures remain history; they do
+not renew authority.
 
 **Impact on existing repos and invariants.** None to UIA, PAP, Gateway, or Contract Builder.
 A crosswalk document and a profile could live in `.github/docs/ftsi`. It must not make AFP a
 dependency or treat an agreement as recognition or authorization.
 
-**Smallest falsifiable experiment.** Take a pinned AFP agreement fixture, independently
-recompute its content hash, verify both signatures against AFP's published vector, map the
-fields to B's minimal R-B context, and assert (a) the digest round-trips, (b) no
-authorization field is imported, (c) five negative cases fail (swapped signer roles, changed
-policy, expired agreement, mismatched session, unresolvable KEL). *Falsified if* the mapping
-cannot be made lossless without importing AFP policy semantics.
+**Smallest falsifiable experiment.** Take a pinned AFP agreement fixture **with both full
+signatures**. (1) Independently recompute the content hash per `§14.4`. (2) Verify both
+Ed25519 signatures against keys resolved from the signers' KELs. (3) Project only the
+verified terms into B's minimal R-B context and assert the digest round-trips. (4) Assert no
+authorization field is imported. (5) Six negative cases must fail: swapped signer roles,
+changed policy, expired agreement, mismatched session, unresolvable KEL, and a
+`signed_by`-only truncation (rejected as unverifiable). No agreement-level revocation case is
+tested; it is unresolved (OQ-02). *Falsified if* the mapping cannot be made lossless without
+importing AFP policy semantics, **or if signature verification needs data that the projection
+discards** (which would prove the order must be verify-then-project, not project-then-verify).
 
 **Evidence required before adoption.** Two independent implementations of the mapping; a
 defined agreement-lifecycle status source; an accepted KEL/witness profile; a privacy review.
@@ -950,7 +965,7 @@ No entry implies adoption. "Recommended" means recommended for the next research
 | L-03 | Use AFP as the primary comparison for bilateral relationship, introduction, and metadata privacy, not as a dependency. | Recommended | §5.3-§5.6 | High | A profile-level mapping is pursued |
 | L-04 | Treat FoA as semantic-routing prior art only; it is not an interop target. | Recommended | §4.3-§4.9 | High | FoA publishes a signed descriptor format and code |
 | L-05 | Do not rename. Clarify descriptions/tags and add a factual disambiguation note. | Recommended | §9 | Medium-high | Actual confusion or a legal constraint appears |
-| L-06 | Run a paper experiment on H1 (AFP agreement → R-B context). | Recommended for research | §8.1 | Medium | Experiment falsifies the mapping |
+| L-06 | Run a paper experiment on H1 (AFP agreement → R-B context), limited to integrity, expiry, and KEL/status staleness until OQ-02 resolves. | Recommended for research | §8.1 | Medium | Experiment falsifies the mapping |
 | L-07 | Run a paper experiment on H2 (APS receipt → PAP-carried evidence), with "PAP verifies PAP only". | Recommended for research | §8.2 | Medium | PAP cannot carry it without a verdict change |
 | L-08 | Keep H3 (KERI identity → UIA) blocked until a CESR/profile decision exists. | Recommended | §8.3; OQ-07, OQ-13 | Low-medium | AFP migrates to CESR or UIA defines a KERI profile |
 | L-09 | Reject H4 (FoA VCV → discovery adapter) for now. | Recommended | §8.4 | High | FoA publishes an implementation and descriptor format |
