@@ -125,7 +125,7 @@ Given D1, which responsibilities must be normatively interoperable, which are op
 | ID | Option | Content |
 |---|---|---|
 | **S-none** | Add nothing | Reuse UIA acceptance/lifecycle, PAP evidence, and Gateway local policy as they are. |
-| **S-min** | Four core responsibilities plus two invariants | Descriptor publication/retrieval; compatibility and refusal; claim/evidence/recognition grammar; request binding for execution. Invariants: no mandatory introduction mechanism/provider; the authorization boundary is local. |
+| **S-min** | Four grouped responsibilities covering five core I-items, plus two invariants | (1) Descriptor publication/retrieval (I-01); (2) compatibility and refusal (I-04); (3) claim/evidence/recognition grammar (I-05 + I-06); (4) request binding for execution (I-08). Invariants: no mandatory introduction mechanism/provider (I-02); the authorization boundary is local (I-11). |
 | **S-profile** | S-min plus optional profiles | Identity family; relationship context; lifecycle/status; receipts. Each is optional for adoption but normative inside the profile when claimed. |
 | **S-extended** | The external report's seven contracts as normative | Principal/key binding, descriptor, introduction/retrieval, compatibility, evidence, interaction authorization, lifecycle/outcomes. |
 
@@ -167,7 +167,7 @@ In every case: no shared authorization contract, no mandatory registry or introd
 
 ### 2.7 Consequences
 
-D2 fixes what D3 must implement twice. If D2 is S-min, E1 is small. If D2 includes context and status, E1 must exercise acceptance, staleness, and conflicting status. If D2 is S-none, there is nothing to implement and D4 would most likely be T-R-A (a consequence, not a pre-judgement).
+D2 fixes what D3 must implement twice. If D2 is S-min, E1-core is small (five I-items). If D2 includes the context and status profiles, E1-RB must additionally exercise acceptance, staleness, and conflicting status. If D2 is S-none, there is nothing to implement and D4 would most likely be T-R-A (a consequence, not a pre-judgement).
 
 ---
 
@@ -177,18 +177,19 @@ D2 fixes what D3 must implement twice. If D2 is S-min, E1 is small. If D2 includ
 
 Which experiment should run first, given D1 and D2?
 
-### 3.2 H1/H2 and E1–E4 are different things
+### 3.2 H1/H2 and the E-series are different things
 
 | Item | Source | Question | What it tests | Relationship |
 |---|---|---|---|---|
-| **E1** | #39/#40 §10.2 | Can two independent implementations agree on the D2 surface? | Surface minimality and clarity | Broader than H1/H2. |
+| **E1-core** | #39/#40 §10.2 | Can two independent implementations agree on S-min (I-01, I-04, I-05, I-06, I-08)? | The core surface's minimality and clarity | Broader than H1/H2. |
+| **E1-RB** | #39/#40 §10.2 + §7.1 | Can E1-core be extended with the relationship-context profile (I-07, and I-10 only if status is claimed)? | R-B1's extra surface | Only when D1 = R-B1. H1 is one test case inside it, not a substitute. |
 | **E2** | #39/#40 §10.2 | Discovery recall/precision under adversarial entries | Introduction routes | No H mapping. H4 (FoA adapter) was rejected; it is not a discovery benchmark. |
 | **E3** | #39/#40 §10.2 | Partition, churn, rotation, revocation schedule | Lifecycle under stale state | H1 covers a slice (KEL/status staleness), not agreement-level revocation (OQ-02). |
 | **E4** | #39/#40 §10.2 | Adversarial interaction suite | Security of the model | No H mapping. |
-| **H1** | #42 §8.1 | AFP agreement → R-B context: verify full signatures, then project terms | A specialized R-B interoperability case | An instance of E1/E3 **only if** D1 = R-B and D2 includes the context profile. |
+| **H1** | #42 §8.1 | AFP agreement → R-B context: verify full signatures, then project terms | One test case for the I-07 context profile | Not a replacement for E1-core, E1-RB, or E3. It supplies neither two independent implementations nor full lifecycle coverage. |
 | **H2** | #42 §8.2 | APS receipt → PAP-carried evidence without semantic promotion | PAP boundary behavior | Not an #39 relationship experiment. Track it as a PAP-side experiment if pursued. |
 
-The mapping is by *tested surface*, not by name. H1 does not replace E1; H2 does not validate #39.
+The mapping is by *tested surface*, not by name. E1 is split so that the always-on core and the R-B extension are not conflated. H1 is a test case for the I-07 profile, not an E-series substitute; H2 does not validate #39.
 
 H3 (KERI identity → UIA profile) is blocked and H4 (FoA VCV adapter) is rejected in #42; neither is an E-series experiment in this input.
 
@@ -196,17 +197,17 @@ H3 (KERI identity → UIA profile) is blocked and H4 (FoA VCV adapter) is reject
 
 | ID | Option | Order |
 |---|---|---|
-| **X-E1** | Surface first | E1, then E3 if R-B, then E2/E4. H1 joins E1/E3 if D1=R-B. H2 stays separate. |
-| **X-E3** | Risk first | E3 (partition/rotation/revocation), then E1. |
-| **X-H** | External interop first | H1/H2 before E1. |
+| **X-E1** | Surface first | E1-core, then E1-RB if D1=R-B1, then E3 if R-B, then E2/E4. H1 joins E1-RB/E3 as one test case. H2 stays separate. |
+| **X-E3** | Risk first | E3 (partition/rotation/revocation), then E1-core/E1-RB. |
+| **X-H** | External interop first | H1/H2 before E1-core. |
 | **X-E2** | Discovery first | E2 before a model is chosen. |
 | **X-none** | No experiments until D1 is ratified | Status quo. |
 
 ### 3.4 Recommendation
 
-**X-E1 for a chosen model.** Run E1 first because the surface's minimality is the riskiest shared assumption of R-B and R-C. Follow with E3 if D1 is R-B (stale status and rotation are the scenarios that distinguish R-A from R-B). Run H1 only after D1 and D2 make it a genuine R-B case. Track H2 separately as a PAP experiment; it does not count as evidence for #39. Run E2 only after a model is chosen; run E4 when there is an implementation to attack.
+**X-E1 for a chosen model.** Run E1-core first because the core surface's minimality is the riskiest shared assumption of R-B and R-C. If D1 is R-B1, run E1-RB next (I-07; add I-10 only if status is claimed). Follow with E3 if D1 is R-B (stale status and rotation are the scenarios that distinguish R-A from R-B). H1 runs inside E1-RB/E3 as one test case once D1 and D2 make it a genuine R-B case; it is not a stand-alone substitute. Track H2 separately as a PAP experiment; it does not count as evidence for #39. Run E2 only after a model is chosen; run E4 when there is an implementation to attack.
 
-If resources are too small for E1, run the single H1-style slice (verify-then-project, full signatures, expiry, no agreement-level revocation) as a *precursor*, and label it as a precursor, not as E1.
+If resources are too small for E1-core, run the single H1-style slice (verify-then-project, full signatures, expiry, no agreement-level revocation) as a *precursor*, and label it as a precursor, not as E1-core or E1-RB.
 
 ### 3.5 Rejected / deferred
 
@@ -219,13 +220,13 @@ If resources are too small for E1, run the single H1-style slice (verify-then-pr
 
 ### 3.6 Unresolved
 
-- Who provides the second independent implementation for E1?
-- Which fixtures and SHAs are the E1 corpus?
+- Who provides the second independent implementation for E1-core?
+- Which fixtures and SHAs are the E1-core corpus?
 - Is the time budget for E3 available?
 
 ### 3.7 Consequences
 
-E1 results feed D4: a passing E1 supports keeping #39 open toward a profile; a failing E1 means D2 must change or D1 must fall back to R-A.
+E1-core/E1-RB results feed D4: a passing E1-RB supports keeping #39 open toward a profile; a failing E1-core or E1-RB means D2 must change or D1 must fall back to R-A.
 
 ---
 
@@ -239,14 +240,14 @@ After D1–D3, what is #39?
 
 | ID | Option | Meaning |
 |---|---|---|
-| **T-research** | Keep #39 open as a research issue | Pending E1/E3 evidence. |
-| **T-profile** | Convert to a profile proposal | Only if D1=R-B1 and E1 supports the surface. |
+| **T-research** | Keep #39 open as a research issue | Pending E1-core/E1-RB/E3 evidence. |
+| **T-profile** | Convert to a profile proposal | Only if D1=R-B1 and E1-RB supports the surface. |
 | **T-R-A** | Close with R-A as the answer | Only if the scenarios show no mutual need. |
 | **T-defer** | Keep open without experiments | Only if resources are unavailable; state that explicitly. |
 
 ### 4.3 Recommendation
 
-**T-research.** Keep #39 open until E1 (and E3 if R-B) is reported. Do not convert to a profile proposal before evidence; do not close with R-A before testing S4/S5/S7.
+**T-research.** Keep #39 open until E1-core (and E1-RB/E3 if R-B) is reported. Do not convert to a profile proposal before evidence; do not close with R-A before testing S4/S5/S7.
 
 D4 is a consequence of D1–D3. It is not a separate architectural vote, and this document cannot close #39.
 
@@ -254,13 +255,13 @@ D4 is a consequence of D1–D3. It is not a separate architectural vote, and thi
 
 | Variant | Disposition | Why |
 |---|---|---|
-| T-profile now | **Deferred** | Depends on R-B1 and a passing E1. |
+| T-profile now | **Deferred** | Depends on R-B1 and a passing E1-RB. |
 | T-R-A now | **Deferred** | S4/S5/S7 have not been tested. |
 | T-done (close as completed) | **Rejected** | No model has been validated; closing would substitute status for evidence. |
 
 ### 4.5 Unresolved
 
-- Are the resources for E1/E3 available?
+- Are the resources for E1-core/E1-RB/E3 available?
 - Who reviews the E1 result before D4 is revisited?
 
 ### 4.6 Consequences
@@ -276,10 +277,10 @@ D4 is a consequence of D1–D3. It is not a separate architectural vote, and thi
 
 | ID | Recommendation | Confidence | Reopens when |
 |---|---|---|---|
-| D1 | R-A baseline; research R-B1; do not ratify R-B2; defer R-C | Medium-high | E1/E3 evidence |
+| D1 | R-A baseline; research R-B1; do not ratify R-B2; defer R-C | Medium-high | E1-core/E1-RB/E3 evidence |
 | D2 | S-profile, only the profiles D1 requires; no shared authorization contract | Medium-high | D1 changes |
-| D3 | E1 first; E3 for R-B; H1 only as an R-B case; H2 separate PAP experiment | Medium | E1 result |
-| D4 | Keep #39 open as research until E1/E3 | High | Evidence or resource decision |
+| D3 | E1-core first; E1-RB if R-B; E3 for R-B; H1 as one R-B test case; H2 separate PAP experiment | Medium | E1 result |
+| D4 | Keep #39 open as research until E1-core/E1-RB/E3 | High | Evidence or resource decision |
 
 ---
 
