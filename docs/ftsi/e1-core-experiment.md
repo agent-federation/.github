@@ -32,7 +32,7 @@
 
 **Question:** Can two independently written implementations agree on the observable behaviour of the S-min interoperability surface, without pair-specific glue beyond a pre-registered budget?
 
-**Hypothesis (to test):** S-min is implementable independently and unambiguously enough that two implementations produce the same canonical outcomes for the same vectors, with no hidden shared assumptions and no side effects on negative vectors.
+**Hypothesis (to test):** S-min is implementable independently and unambiguously enough that **each** implementation matches the frozen corpus oracle **and** the two implementations agree with each other, with no hidden shared assumptions and no side effects on negative vectors.
 
 **What a positive result would establish:** the S-min surface, as specified at the registered revisions, is interoperable for the tested vectors between two independent implementations.
 
@@ -182,7 +182,14 @@ Each implementation emits one JSON object per vector:
 
 ### 5.4 Comparison rules
 
-- **Required match:** `outcome`, `refusal_class` (when present), the normalized diagnostic set, and `side_effects`.
+Two comparisons are made, in this order, for every vector:
+
+1. **Oracle conformance (per implementation).** IMPL-A's canonical core projection is compared with the frozen manifest's expected `outcome`, `refusal_class`, core diagnostic set, and `side_effects`; the same is done for IMPL-B. A mismatch is a failure of that implementation against the oracle.
+2. **Cross-implementation agreement.** Only after both oracle comparisons, IMPL-A's and IMPL-B's canonical core projections are compared with each other.
+
+PASS requires both levels. Two implementations that agree with each other but both miss a required diagnostic fail oracle conformance: agreement is not correctness.
+
+- **Required fields for both comparisons:** `outcome`, `refusal_class` (when present), the normalized core diagnostic set, and `side_effects`.
 - **Not a mismatch:** differences in human-readable message text, ordering after normalization, extension-namespace diagnostics (excluded from the canonical result), or non-canonical logs.
 - **Diagnostic classification (deterministic and frozen):** a code is `core` iff it appears in the registered core table; `extension` iff it matches exactly one declared extension namespace prefix *and* appears in that namespace's frozen allowed-code list; otherwise `unknown`. No code is reclassified after results; a new declaration is a new experiment version (§3.2). Extension namespaces are disjoint from the core namespace.
 - **Unknown code:** an unregistered diagnostic code is never a PASS.
@@ -238,7 +245,7 @@ The I-08 negatives are the most important: they must show no target invocation a
 
 All of:
 
-- every required comparison in §5.4 matches for every vector;
+- every implementation matches the corpus oracle for every vector, and the two implementations agree with each other (§5.4);
 - every negative vector has `side_effects: []`;
 - PSG-F = 0, PSG-C ≤ 10, PSG-L ≤ 120, SHARED = 0;
 - both independence declarations are complete and no undisclosed shared assumption is found;
@@ -250,6 +257,7 @@ All of:
 Any of:
 
 - a required-field mismatch (outcome, refusal class, normalized diagnostics, side effects);
+- any implementation disagreeing with the corpus oracle, **even when the two implementations agree with each other**;
 - any side effect on a negative vector;
 - a PSG threshold exceeded;
 - an independence violation (shared implementation code, hidden fixture assumption, copied output);
@@ -280,6 +288,8 @@ No PASS, FAIL, or INCONCLUSIVE result ratifies D1. The result is evidence about 
 | `fixture-bug` | The vector's expected value is wrong or under-specified. | The curator fixes it with a new manifest digest; affected results are void. |
 | `unsupported` | A feature is legitimately outside one implementation's claimed subset. | It is recorded as unsupported, not as a pass or a failure of the experiment unless the subset was required. |
 | `independence-violation` | Shared code, generator, or assumption. | Stop; re-establish independence or declare the experiment invalid. |
+
+If both implementations agree with each other but disagree with the oracle, the case is **not** a pass: it is at least a `fixture-bug` or `spec-ambiguity` and must be adjudicated. The oracle is not overridden by mutual agreement.
 
 Process: report → reproduce by the other side → classify → resolve → re-run. No implementation author adjudicates a discrepancy about its own output alone. The adjudicator is named before results.
 
@@ -322,7 +332,7 @@ A later implementation PR must cite a separate authorization. This document cann
 
 **Body:**
 
-> Test whether two independent implementations agree on the S-min surface (I-01 descriptor/retrieval, I-04 compatibility/refusal, I-05/I-06 evidence/recognition grammar, I-08 request binding for execution), without pair-specific glue beyond a pre-registered budget.
+> Test whether two independent implementations **each match the frozen corpus oracle** and **agree with each other** on the S-min surface (I-01 descriptor/retrieval, I-04 compatibility/refusal, I-05/I-06 evidence/recognition grammar, I-08 request binding for execution), without pair-specific glue beyond a pre-registered budget.
 >
 > Task definition: `docs/ftsi/e1-core-experiment.md`.
 >
