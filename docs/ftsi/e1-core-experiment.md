@@ -115,7 +115,12 @@ Two implementations can be independent in syntax and dependent in assumptions. T
 
 ### 4.1 Corpus properties
 
-- Every vector has: id, family, input bytes, expected outcome, expected diagnostics, expected side effects, spec reference, and a short rationale.
+- Every vector has: id, family, input bytes, spec reference, a short rationale, and the four oracle fields below. The manifest schema is versioned and frozen with the corpus.
+  - `expected_outcome` — one value of the §5.2 `outcome` vocabulary.
+  - `expected_refusal_class` — an explicit value when §5.2 requires one (`refused` or `unsupported`), and explicitly absent otherwise.
+  - `expected_core_diagnostics` — the expected **core** diagnostic set, normalized exactly as in §5.3 (closed-table codes, sorted, duplicates removed). Extension-namespace diagnostics are never part of it.
+  - `expected_side_effects` — entries under the §5.2 side-effect vocabulary, for the measured attempt.
+  - These four fields MUST equal the fields of the canonical projection defined in §5.4; a vector whose oracle cannot be expressed in that projection is malformed.
 - Inputs are canonical JSON (or a declared byte form) with fixed bytes; no timestamps or random values.
 - Expected values are authored from the specification, not from either implementation's output.
 - The corpus has a manifest with SHA-256 per file and one aggregate digest.
@@ -289,7 +294,13 @@ No PASS, FAIL, or INCONCLUSIVE result ratifies D1. The result is evidence about 
 | `unsupported` | A feature is legitimately outside one implementation's claimed subset. | It is recorded as unsupported, not as a pass or a failure of the experiment unless the subset was required. |
 | `independence-violation` | Shared code, generator, or assumption. | Stop; re-establish independence or declare the experiment invalid. |
 
-If both implementations agree with each other but disagree with the oracle, the case is **not** a pass: it is at least a `fixture-bug` or `spec-ambiguity` and must be adjudicated. The oracle is not overridden by mutual agreement.
+If both implementations agree with each other but disagree with the oracle, the case is **not** a pass, and mutual agreement does not determine its class. The adjudicator decides from the specification text:
+
+- oracle confirmed by the spec and both implementations independently wrong in the same way → `implementation-bug` (one record per implementation);
+- oracle wrong → `fixture-bug`;
+- spec does not determine the expected behaviour → `spec-ambiguity`.
+
+The oracle is not overridden by mutual agreement, and agreement is not evidence for any of the three classes.
 
 Process: report → reproduce by the other side → classify → resolve → re-run. No implementation author adjudicates a discrepancy about its own output alone. The adjudicator is named before results.
 
