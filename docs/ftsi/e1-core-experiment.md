@@ -91,6 +91,7 @@ Each implementation records:
 - authors and organizations;
 - language/runtime and versions;
 - dependencies (must be empty or declared);
+- declared extension namespaces and the diagnostics they may emit;
 - shared data, generators, or tools used to build the corpus;
 - prior exposure to the other implementation's code or results;
 - any shared upstream specification text (unavoidable) and any shared interpretation notes (must be none beyond the frozen corpus).
@@ -163,7 +164,7 @@ Each implementation emits one JSON object per vector:
 
 ### 5.3 Normalization rules
 
-- Diagnostic `code` values come from a closed table registered with the corpus. Message text, prose, and localization are excluded from comparison.
+- Diagnostic `code` values come from a closed table registered with the corpus. Message text, prose, and localization are excluded from comparison. Only core diagnostics appear in the canonical object; extension-namespace diagnostics are excluded from it, from the normalized set, and from the digest (§5.4).
 - `pointer` is an RFC 6901 pointer into the input document, or the empty string.
 - Diagnostics are sorted by `(code, severity, pointer)`; duplicates are removed.
 - `side_effects` are sorted by `(kind, target)` and aggregated by count.
@@ -174,11 +175,12 @@ Each implementation emits one JSON object per vector:
 ### 5.4 Comparison rules
 
 - **Required match:** `outcome`, `refusal_class` (when present), the normalized diagnostic set, and `side_effects`.
-- **Not a mismatch:** differences in human-readable message text, ordering after normalization, or non-canonical logs.
+- **Not a mismatch:** differences in human-readable message text, ordering after normalization, extension-namespace diagnostics (excluded from the canonical result), or non-canonical logs.
 - **Unknown code:** an unregistered diagnostic code is never a PASS.
   - If the specification does not determine the expected behaviour, the case is `spec-ambiguity`; the code is recorded as an unregistered extension and does not satisfy any required diagnostic.
   - If the specification does determine it, the unknown code is a closed-vocabulary violation, classified as `implementation-bug` (or `unsupported` if the implementation declares the feature outside its subset).
-  - A code in a declared extension namespace that the profile permits is recorded as an extension; only the outcome is compared, and it never counts as a match for a required diagnostic.
+  - A code in a declared extension namespace that the profile permits is excluded from the canonical result, the normalized diagnostic set, and `canonical_digest`. It is preserved in the non-canonical run log with its namespace, and in the implementation's declared extension list. Extension differences are reported as informational, never blocking, and an extension code never satisfies a required core diagnostic.
+  - The core projection is computed before extensions are considered. An implementation that emits only an extension code where a core diagnostic is required has a missing core diagnostic: that is a FAIL, not an ambiguity.
 - **Missing vs negative evidence:** an implementation that omits a required diagnostic and one that emits a different code are both mismatches, but they are classified separately.
 
 ---
@@ -231,6 +233,7 @@ All of:
 - every negative vector has `side_effects: []`;
 - PSG-F = 0, PSG-C ≤ 10, PSG-L ≤ 120, SHARED = 0;
 - both independence declarations are complete and no undisclosed shared assumption is found;
+- extension-namespace differences, if any, are reported as informational and do not change the core comparison;
 - no vector marked `ambiguous` is silently counted as pass.
 
 ### 8.2 FAIL
