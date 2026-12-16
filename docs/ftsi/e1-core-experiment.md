@@ -22,7 +22,7 @@
 | **INV-2** | No implementation is authorized by this document. The experiment may be run only after a separate implementation authorization. |
 | **INV-3** | Criteria, vectors, thresholds, and the comparison format are registered before implementation. Changes after results are a new experiment version, with the reason recorded. |
 | **INV-4** | The fixture corpus must not encode hidden assumptions of either implementation. Independence is declared and audited, not assumed from "different language". |
-| **INV-5** | A negative vector asserts both the expected refusal **and** the absence of side effects (no target invocation, no state write, no grant, no evidence emission). |
+| **INV-5** | A negative vector asserts both the expected refusal **and** the absence of harmful side effects: no target invocation, no resource-state write, no grant, and no evidence asserting that the requested action occurred. A record documenting the refusal is expected output, not a side effect. |
 | **INV-6** | A discrepancy is classified, not auto-blamed. `spec-ambiguity` is a first-class result. |
 | **INV-7** | This experiment does not depend on PAP v0.2 and does not import AFP, APS, or FoA semantics. |
 
@@ -157,9 +157,9 @@ Each implementation emits one JSON object per vector:
 | `outcome` | `accepted`, `refused`, `invalid`, `unsupported`, `error` |
 | `refusal_class` | `incompatible`, `unknown_required_feature`, `policy_refused`, `identity_unresolved`, `malformed`, `stale`, `binding_mismatch`, `replayed`, `unsupported`, `other` |
 | `severity` | `error`, `warning`, `info` |
-| `side_effects[].kind` | `target_invocation`, `state_write`, `grant_issued`, `evidence_emitted` |
+| `side_effects[].kind` | `target_invocation`, `resource_state_write`, `grant_issued`, `action_evidence_emitted` |
 
-`refusal_class` is present only when `outcome` is `refused` or `unsupported`; otherwise it is absent. `other` requires a free-text note in the non-canonical report, never in the canonical object. A side-effect entry is `{kind, target, count}`: `target` is a stable logical identifier from the vector (never a path or a credential), and `count` is a positive integer.
+`refusal_class` is present only when `outcome` is `refused` or `unsupported`; otherwise it is absent. `other` requires a free-text note in the non-canonical report, never in the canonical object. A side-effect entry is `{kind, target, count}`: `target` is a stable logical identifier from the vector (never a path or a credential), and `count` is a positive integer. `resource_state_write` means a mutation of the resource, authorization, or delegation state that could change what a future request may do; audit-log and replay-cache appends are not counted. `action_evidence_emitted` means evidence asserting that the requested action succeeded or that a grant was created; a refusal record is not counted.
 
 ### 5.3 Normalization rules
 
@@ -168,13 +168,17 @@ Each implementation emits one JSON object per vector:
 - Diagnostics are sorted by `(code, severity, pointer)`; duplicates are removed.
 - `side_effects` are sorted by `(kind, target)` and aggregated by count.
 - The canonical object contains no timestamps, durations, paths, hostnames, implementation names, stack traces, or environment data.
+- **Measured attempt only.** A vector may define a setup phase (for example, one accepted request) and a measured phase (for example, the replay). Canonical `side_effects` counts only the measured phase. Setup effects are logged separately in the non-canonical run log and are not part of the pass/fail comparison. The manifest states the expected setup and the measured attempt, so "no second invocation" is never confused with "the first invocation did not happen".
 - `canonical_digest = sha256(JCS(canonical object without canonical_digest))`.
 
 ### 5.4 Comparison rules
 
 - **Required match:** `outcome`, `refusal_class` (when present), the normalized diagnostic set, and `side_effects`.
 - **Not a mismatch:** differences in human-readable message text, ordering after normalization, or non-canonical logs.
-- **Unknown code:** if an implementation emits a code absent from the registered table, the case is `spec-ambiguity`, not an automatic implementation failure.
+- **Unknown code:** an unregistered diagnostic code is never a PASS.
+  - If the specification does not determine the expected behaviour, the case is `spec-ambiguity`; the code is recorded as an unregistered extension and does not satisfy any required diagnostic.
+  - If the specification does determine it, the unknown code is a closed-vocabulary violation, classified as `implementation-bug` (or `unsupported` if the implementation declares the feature outside its subset).
+  - A code in a declared extension namespace that the profile permits is recorded as an extension; only the outcome is compared, and it never counts as a match for a required diagnostic.
 - **Missing vs negative evidence:** an implementation that omits a required diagnostic and one that emits a different code are both mismatches, but they are classified separately.
 
 ---
@@ -200,18 +204,20 @@ Counts include compatibility shims for the peer's encoding quirks, renamed field
 
 ## 7. Test vector families
 
-The corpus manifest enumerates the exact vectors at freeze. The families below are mandatory. Each negative vector asserts `side_effects: []`.
+The corpus manifest enumerates the exact vectors at freeze. The families below are mandatory. Each negative vector asserts `side_effects: []` for the measured attempt, under the vocabulary of §5.2.
+
+Status-route presence or freshness is an I-10 profile concern and is not tested here, even if a descriptor profile later names a status route.
 
 | Family | Positive | Negative (must refuse, no side effects) |
 |---|---|---|
-| I-01 descriptor | Minimal valid descriptor; optional unknown non-required field ignored. | Unknown required field/feature; malformed signature; oversized; duplicate id; missing status route. |
+| I-01 descriptor | Minimal valid descriptor; optional unknown non-required field ignored. | Unknown required field/feature; malformed signature; oversized; duplicate id; missing identity-profile reference; digest mismatch. |
 | I-04 compatibility | Matching versions/features/profile. | No intersection; unknown required feature; downgrade attempt; semantic-profile mismatch; malformed refusal. |
 | I-05 evidence grammar | Claim, observation, assessment, recognition as distinct records; null producer preserved; scope/validity present; conflicting records preserved side by side. | Kind substitution; filled-in null producer; missing scope; evidence without producer; a conflict silently resolved into one record. |
 | I-06 recognition exchange | Acceptance record with producer/scope/decision; refusal record. | Recognition presented as authorization; counterpart record synthesized; scope mismatch; contested record treated as accepted. |
 | I-08 request binding | Exact request accepted once. | Changed payload, target, action, resource, versions, principal, expiry, or nonce; replayed request; reused decision for a second request. |
 | Structural | Single locator works (no mandatory introduction mechanism); preflight output is not a target grant. | Implementation requires a specific catalog/route; preflight field is accepted as authorization; authorization is issued by the requester. |
 
-The I-08 negatives are the most important: they must show no target invocation and no state write, not merely a different error message.
+The I-08 negatives are the most important: they must show no target invocation and no resource-state write, not merely a different error message. For a replay vector the setup is one accepted request; the measured attempt is the replay. The assertion is **no additional** target invocation or resource-state write, not zero total effects in the harness. A refusal record and replay-cache bookkeeping are allowed and are not counted as side effects.
 
 ---
 
