@@ -32,8 +32,8 @@ later renew, change, refuse, or terminate that relationship — without a centra
 and without a bespoke integration for every pair?
 
 The answer this document argues for is deliberately narrower than "a federation protocol":
-a participant relationship is **two local states plus an optional shared reference**, never
-a global object. Everything that can be decided locally must stay local; only the minimum
+a participant relationship is **two local acceptances of a shared context reference**,
+never a global object. Everything that can be decided locally must stay local; only the minimum
 needed to make two local decisions intelligible to each other should be interoperable.
 
 ### 0.2 What this document is, and is not
@@ -258,13 +258,22 @@ The rest of this document asks what, if anything, must be added to close those g
 
 ### 2.1 Working definition
 
-> **A relationship is a scoped, time-bounded, mutually referenced state between two
-> participants, maintained as local records on each side, that conditions future
-> interactions but by itself authorizes none of them.**
+> **Association (unilateral)** is a scoped, time-bounded record one participant keeps
+> about a counterpart, based on its own recognition, observations, or evidence. It
+> contains no counterpart decision.
+>
+> **Relationship (mutual)** is a pair of associations that reference a common context
+> digest, where each side has independently accepted that context in its own record.
+> It conditions future interaction but authorizes none of it.
 
-The definition is deliberately thin. It does not require a shared object, a shared
-registry, or a shared trust verdict. It requires that both sides can answer, about the
-same bounded thing: *who? for what? on what basis? until when? and what has changed since?*
+"Mutuality" means only that both sides hold an acceptance of the same context bytes. It
+never means that their decisions agree in content, that either trusts the other, or that
+either may act for the other. A one-way record is an **association**, not a relationship.
+
+Neither definition requires a shared object, a shared registry, or a shared trust verdict.
+A relationship requires that both sides can answer, about the same bounded thing: *who?
+for what? on what basis? until when? and what has changed since?* An association requires
+that only one side can.
 
 Non-examples, each of which satisfies none of the definition alone:
 
@@ -348,22 +357,34 @@ participant's decisions (`DR-01`, `AUD-UIA-10`, `AUD-UIA-13`). What exists is:
 - **a local state per side**, owned and decided by that side;
 - **evidence about the other side**, which is always a claim or an observation, never a fact
   about the other side's local state;
-- **an optional shared context reference** (a digest of agreed terms), which both sides may
-  hold but neither may unilaterally reinterpret.
+- **a shared context reference** (a digest of agreed terms): required for a relationship,
+  absent for a unilateral association. Both sides may hold it, but neither may unilaterally
+  reinterpret it.
 
 The joint view is therefore a *product* of local states plus evidence, not a state machine
 that someone operates. Examples:
 
 | Side A (local) | Side B (local) | Evidence A holds about B | Joint reading |
 |---|---|---|---|
-| Recognized | Unknown | descriptor only | **One-way**: A may act on its own recognition; B has made no decision. |
+| Recognized | Unknown | descriptor only | **One-way association, not a relationship**: A has its own recognition; B has made no decision (§2.1). |
 | Active(ctx@v1) | Active(ctx@v1) | same context digest, fresh statuses | **Mutual for that context and version** — still no authority to act. |
 | Active(ctx@v1) | Active(ctx@v2) | B's newer descriptor | **Version mismatch**: renegotiate or refuse; do not silently upgrade. |
-| Active | Withdrawn | stale descriptor, no status | **Revocation race**: A must treat B's permission as unknown; fail-closed per operation class. |
-| Suspended | Active | suspension notice | **One side paused**: A's own state governs A; it cannot pause B. |
-| Recognized | Refused | refusal reason | **Refusal**: A must not treat its own recognition as B's consent. |
+| Active | Withdrawn | B's withdrawal status | **Counterpart ended**: A may withdraw its own acceptance (T-19), hold (T-26), or re-enter (T-21); it cannot restore B's state. |
+| Held | Active | suspension or credential notice | **One side held**: A's own state governs A; it cannot pause B. |
+| Recognized | Refused | refusal reason | **Refusal of the attempt**: A's recognition is not B's consent. |
 
-### 3.2 Phase model
+### 3.2 Two nested lifecycles and the phase model
+
+The model separates three things that are often conflated:
+
+1. **Establishment lifecycle** (P1–P5, then context in T-09/T-10): from no knowledge to a
+   per-side accepted context (`N7_Active`), or to refusal (`N6_Refused`), or to a
+   unilateral association (`N6_Recognized`, T-23).
+2. **Execution lifecycle** (P6–P8; T-11–T-14): per interaction. It needs request binding and
+   target-side enforcement, and it produces an outcome. It is **not** a condition for the
+   existence of a relationship context, and it can occur without a durable context (R-A).
+3. **Maintenance and termination** (P9–P11): renewal, hold, withdrawal, credential events,
+   expiry, and re-entry.
 
 The ten stages named in the task are prompts for analysis, not a linear protocol. P1–P10
 correspond to the ten stages (introduction, discovery, descriptor, identity binding,
@@ -378,8 +399,8 @@ purpose) and allows any phase to be skipped when the profile does not need it.
 | P3 Descriptor acquisition | Get versioned, bounded self-description | Seeker | Candidate locator, expected identity profile | Signed descriptor bytes, version, validity, status route | Whether the descriptor is well-formed and fresh enough to use | Publisher signs; reader validates. No recognition | Malformed, stale, substituted, unavailable | M |
 | P4 Identity binding / recognition | Relate the descriptor to keys/versions and decide whether to accept the counterpart for a scope | Verifier and recognizing domain | Descriptor, key material, lineage claims, local trust policy | Binding result, lineage assessment, acceptance or refusal record | Binding result; recognition decision (each domain separately) | Recognizing domain owns it; no authority granted | Key mismatch; unresolved parent; cycle; contested assessment; refusal | M for identity-bound profiles, P otherwise |
 | P5 Capability / interface negotiation | Establish whether the two can communicate and under which profile | Both sides | Descriptors, protocol versions, required features, semantic profiles | Compatibility result: intersection or refusal with reasons | Each side decides its own compatibility | Each side; no shared authority | No intersection; unknown required feature; downgrade attempt | M |
-| P6 Local authorization | Decide whether this specific interaction may proceed | Requester and resource owner separately | Request, principal, target, action, resource, policy, evidence, versions | Requester's preflight decision; target's authorization decision | Requester decides to send; target decides to permit | Resource owner / target PEP is the only enforcement point | Denied; needs review; stale authority; policy mismatch | M |
-| P7 Interaction / enforcement | Perform or refuse the action at the target boundary | Requester → target | Bound request, authorization context | Target-side result: completed, refused, partial, error | Target enforces its own boundary | Target PEP; never the requester | Refusal; partial completion; timeout; replay; error | M |
+| P6 Local authorization | Decide whether this specific interaction may proceed | Requester and resource owner separately | Request, principal, target, action, resource, policy, evidence, versions | Requester's preflight decision; target's authorization decision | Requester decides to send; target decides to permit | Resource owner / target PEP is the only enforcement point | Denied; needs review; stale authority; policy mismatch | M for execution |
+| P7 Interaction / enforcement | Perform or refuse the action at the target boundary | Requester → target | Bound request, authorization context | Target-side result: completed, refused, partial, error | Target enforces its own boundary | Target PEP; never the requester | Refusal; partial completion; timeout; replay; error | M for execution |
 | P8 Outcome / receipt / evidence | Record what happened and on whose evidence | Either side, independently | Result, producer identity, scope, evidence refs | Receipt(s), audit record, evidence package | What each side records and whether it trusts the other's receipt | Each recorder owns its record; no verdict authority | Missing receipt; conflicting receipts; evidence withheld | P (strongly recommended) |
 | P9 Renewal / change | Keep descriptors, keys, terms, and statuses current | Either side | Old/new descriptor, overlap window, rotation evidence | New version, cross-signature or new binding, new context digest | Each side re-decides on new material | Each side owns its own update | Overlap race; rollback; stale key; disputed change | P |
 | P10 Suspension / revocation / withdrawal / expiry | End or pause the relationship honestly | Either side | Status document, reason, effective time, evidence | Status record; local state change; receipts | Each side applies its own policy to the other's status | Each side's own state; no global kill switch | Partition; conflicting status; stale cache; unauthorized revocation claim | M |
@@ -396,27 +417,34 @@ stateDiagram-v2
     N3_Described --> N3_Described: T-04 refresh / new version
     N3_Described --> N4_IdentityAssessed: T-05 bind + assess
     N4_IdentityAssessed --> N5_Compatibility: T-06 negotiate
-    N4_IdentityAssessed --> N6_Refused: T-07 refuse
-    N5_Compatibility --> N6_Refused: T-07 refuse
+    N4_IdentityAssessed --> N6_Refused: T-07 refuse attempt
+    N5_Compatibility --> N6_Refused: T-07 refuse attempt
+    N7_Proposed --> N6_Refused: T-07 refuse context
     N5_Compatibility --> N6_Recognized: T-08 recognize
     N6_Recognized --> N7_Proposed: T-09 propose context
     N7_Proposed --> N7_Active: T-10 counter-accept (same digest)
+    N6_Recognized --> N8_RequestBound: T-11 authorize request (one-shot)
     N7_Active --> N8_RequestBound: T-11 authorize request
     N8_RequestBound --> N9_Outcome: T-12 enforce
     N8_RequestBound --> N9_Outcome: T-13 partial / refuse
-    N9_Outcome --> N7_Active: T-14 evidence attached
+    N9_Outcome --> N7_Active: T-14 receipt
+    N9_Outcome --> N6_Recognized: T-14 receipt (one-shot)
     N7_Active --> N10_Renewing: T-15 renewal started
     N10_Renewing --> N7_Active: T-16 renewal complete
-    N7_Active --> N11_Suspended: T-17 suspend / dispute
-    N11_Suspended --> N7_Active: T-18 reinstate
-    N6_Recognized --> N12_Withdrawn: T-19 revoke / withdraw
-    N7_Active --> N12_Withdrawn: T-19 revoke / withdraw
-    N11_Suspended --> N12_Withdrawn: T-19 revoke / withdraw
+    N7_Active --> N11_Held: T-17 suspend / dispute
+    N11_Held --> N7_Active: T-18 reinstate
+    N7_Active --> N11_Held: T-25 credential/status event
+    N7_Active --> N11_Held: T-26 counterpart ended observed
+    N6_Recognized --> N12_Withdrawn: T-19 withdraw
+    N7_Active --> N12_Withdrawn: T-19 withdraw
+    N11_Held --> N12_Withdrawn: T-19 withdraw
+    N6_Recognized --> N13_Expired: T-20 expire
     N7_Active --> N13_Expired: T-20 expire
     N10_Renewing --> N13_Expired: T-20 expire
+    N11_Held --> N13_Expired: T-20 expire
+    N6_Refused --> N1_Introduced: T-21 re-enter
     N12_Withdrawn --> N1_Introduced: T-21 re-enter
     N13_Expired --> N1_Introduced: T-21 re-enter
-    N6_Refused --> N12_Withdrawn: T-19 close attempt
     N7_Active --> N7_Active: T-22 stale annotation (no transition)
 ```
 
@@ -425,32 +453,51 @@ all (T-23). `N7_Active` is also per-side: it means "I have accepted this context
 believe, on evidence, that the counterpart has too". It never means "we both agree", because
 each side's belief about the other is evidence, not fact.
 
-T-22 (stale annotation), T-23 (one-way) and T-24 (infrastructure-only variant) are not drawn
-as ordinary state transitions: T-22 annotates an existing state, T-23 is the absence of a
-counterpart transition, and T-24 changes the operation kind, not the state graph.
+`N8_RequestBound` and `N9_Outcome` are the **execution sub-machine**, repeated per
+interaction. They are reachable from a one-shot recognition (`N6`) or from a context
+(`N7`), and they are not required for `N7` to exist.
+
+T-22 (stale annotation), T-23 (unilateral association) and T-24 (infrastructure-only
+variant) are not drawn as ordinary state transitions: T-22 annotates an existing state,
+T-23 is the absence of a counterpart transition, and T-24 changes the operation kind, not
+the state graph.
 
 ### 3.4 Non-linear and special paths
 
 | Path | Behaviour | Why it is first-class |
 |---|---|---|
-| **Refusal** | T-07 from any compatibility/identity phase; records reason, scope, and evidence. No retry with weakened constraints under the same request. | Refusal is a valid participant action, not an error (`AUD-CP-09`, `AUD-UIA-08`). |
+| **Refusal of an attempt** | T-07 from an identity/compatibility phase; records reason, scope, and evidence. No acceptance existed, so nothing is withdrawn. Re-entry is T-21. | Refusal is a valid participant action, not an error (`AUD-UIA-10`, `AUD-UIA-13`). |
+| **Withdrawal** | T-19 by the side that owns its acceptance/context; ends *its own* half. The counterpart's record is untouched; evidence is retained. | Each side owns its half (`DR-01`). |
+| **Credential/key revocation** | T-25: a key authority/domain publishes a revocation; each side applies it to future proofs. It is not a relationship withdrawal by itself. | Historical validity and future authorization differ (`AUD-UIA-15`). |
+| **Expiry** | T-20: validity ends by time/policy. It is not a finding of bad faith and does not restore anything. | No global trusted clock (`AUD-UIA-12`, TH-19). |
+| **Counterpart ended** | T-26: A observes B's withdrawal/suspension/revocation and holds its own state; A decides whether to withdraw, re-enter, or continue under a declared degraded mode. | A cannot change B's state (`AUD-UIA-13`). |
+| **Suspension / dispute** | T-17/T-18: a side pauses its own acceptance; reinstatement is its own decision. | Domain sovereignty (`AUD-UIA-13`). |
+| **One-way association** | T-23: A reaches `N6_Recognized` and stops. This is not a relationship under §2.1. A may interact only to the extent B's target policy permits; B may know nothing. | Recognition is not consent. |
 | **Re-entry** | T-21 leads back to introduction or descriptor acquisition; prior evidence is retained but is not authority. Linkage to prior identity is an explicit claim, not automatic. | Key rotation, withdrawal, and changed identity material are normal (`AUD-UIA-10`). |
 | **Partial participation** | A participant may serve storage but not execution, or verify but not authorize. Role annotations (§4) change which transitions apply; the state machine does not. | Infrastructure-only peers are first-class (`AS-02`). |
 | **Offline peer** | Stale descriptor/status is annotated, not silently refreshed. Consequential operations fail closed if freshness is required; bounded offline leases are a policy choice. | No global instantaneous revocation (`AUD-UIA-12`). |
-| **One-way relationship** | T-23: A reaches `N6_Recognized` and stops. A may interact only to the extent B's target policy permits; B may know nothing. | Recognition is not consent. |
-| **Suspension / dispute** | T-17/T-18; only the side that owns the record can suspend its own acceptance. A counterpart's suspension is evidence that changes A's local decision, not A's state. | Domain sovereignty (`AUD-UIA-13`). |
-| **Revocation race** | Two conflicting status records, or a status A has not seen. A keeps both records, applies freshness policy, and never picks a winner by recency alone. | Conflicts are preserved, not adjudicated (`AUD-CP-09`). |
+| **Revocation race** | Conflicting status records, or a status A has not seen. A keeps both records, applies freshness policy, and never picks a winner by recency alone. | Conflicts are preserved, not adjudicated (`AUD-CP-09`). |
 | **Descriptor change while offline** | T-04 on return; old requests bind old versions and must not be silently re-evaluated against new ones (T-11). | Binding is to exact versions (`DR-06`). |
-| **Interaction refused after preflight accepted** | T-12 yields a refusal receipt; the requester must not reuse the preflight decision for a retry with changed parameters. | Prior preflight ≠ later authorization (`AUD-GW-01`). |
+| **Interaction refused after preflight accepted** | T-12/T-13 yield a refusal receipt; the requester must not reuse the preflight decision for a changed request. | Prior preflight ≠ later authorization (`AUD-GW-01`). |
 | **Target unavailable** | T-12 yields `unavailable`/`error`, never a fabricated `failed` or an implicit accept. | Missing evidence is never positive (`AUD-GW-05`). |
 
-### 3.5 Transition matrix
+#### 3.4.1 Refusal, withdrawal, revocation, expiry: four different events
+
+| Event | Who acts | What it changes | What it does **not** change | Record |
+|---|---|---|---|---|
+| **Refusal** (T-07) | Either side, before a context exists | The attempt state (`N6_Refused`) | No acceptance existed to withdraw; the counterpart's state is unchanged | Refusal with reason and scope |
+| **Withdrawal** (T-19) | The side that owns its acceptance/context | That side's acceptance/context (`N12_Withdrawn`) | The counterpart's record; prior evidence; the counterpart's keys | Withdrawal with effective time and sequence |
+| **Credential revocation** (T-25) | Key authority/domain publishes; each side applies | The material future proofs may rely on; may trigger a hold (`N11_Held`) or reassessment | It is not a relationship withdrawal; it does not by itself end a context; historical signatures are handled per UIA (`AUD-UIA-15`) | Revocation record with reason, effective time, evidence |
+| **Expiry** (T-20) | Time/policy | Applicability of a record/context (`N13_Expired`) | It is not a statement about the counterpart's conduct; no automatic re-entry | Expiry annotation with validity basis |
+
+A refusal, a withdrawal, a revocation, and an expiry may all end an interaction, but they are
+not interchangeable, and a record of one must never be presented as another.
+
+### 3.5 Establishment transition matrix
 
 `Req` is `M` (mandatory for any profile that claims relationship establishment), `P`
 (profile-specific or needed only for durable/mutual relationships), or `O` (optional). It is
 not a conformance statement: the profiles are proposals (§7).
-
-#### Establishment and interaction
 
 | ID | From → To | Actor | Trigger | Required information | Produced artefacts | Local decision owner | Enforcement point | Evidence class | Failure / timeout / retry | Req |
 |---|---|---|---|---|---|---|---|---|---|---|
@@ -460,37 +507,47 @@ not a conformance statement: the profiles are proposals (§7).
 | T-04 | N3 → N3 | Publisher + reader | Expiry, status change, new version | Sequence/version, status route, signature | New descriptor or status record; old version retained | Publisher for its claim; each reader for acceptance | Reader's freshness policy | Declaration / status | Rollback or equivocation: keep old, flag, fail closed | P |
 | T-05 | N3 → N4 | Verifier / recognizing domain | Intent to interact | Descriptor, key material, identity profile, lineage claims, local trust policy | Binding result; continuity assessment (`verified_claims`, `unverified_claims`); possibly `CONTESTED` | Recognizing domain | Its own policy | Assessment | Mismatch, unresolved parent, cycle, or contested: refuse or `needs_review`; never `ok` by default | M (identity-bound profiles) |
 | T-06 | N4 → N5 | Both sides | Candidate acceptable so far | Protocol versions, required features, media types, semantic profile ids, limits | Compatibility intersection, or refusal with reasons | Each side independently | Each side's configuration | Declaration + assessment | No intersection or unknown required feature: refuse (T-07). Downgrade attempt: refuse | M |
-| T-07 | N4/N5 → N6 Refused | Either side | Policy, identity, or compatibility failure | Reason code, scope, evidence refs | Refusal record | Refuser | Refuser | Recognition (negative) / receipt | Terminal for this attempt; no retry with weakened constraints under the same request | M |
+| T-07 | N4/N5/N7 Proposed → N6 Refused | Either side | Policy, identity, compatibility, or context-terms failure before a context is active | Reason code, scope, evidence refs | Refusal record for this attempt | Refuser | Refuser (no target action) | Recognition (negative) | Terminal for the attempt; re-entry T-21. Nothing is withdrawn because no active context exists | M |
 | T-08 | N5 → N6 Recognized | Each domain separately | Acceptable under its policy | Subject identity version, context scope, grounding, policy rule, principal, time | Acceptance record (e.g. UIA `LocalAcceptanceRecord`) | Accepting domain | Only its own decisions | Recognition | No record: no recognition. Contested: not accepted | P (M if the profile claims mutual context) |
-| T-09 | N6 → N7 Proposed | Initiator | Want a durable or mutual context | Parties, scope, terms, validity, evidence refs, own acceptance ref | Context document + digest | Initiator | None | Declaration | No counter-acceptance: remain one-way (T-23) or expire | P |
+| T-09 | N6 → N7 Proposed | Initiator | Want a durable or mutual context | Parties, scope, terms, validity, evidence refs, own acceptance ref | Context document + digest | Initiator | None | Declaration | No counter-acceptance: the association stays unilateral (T-23) or expires | P |
 | T-10 | N7 Proposed → N7 Active | Counterpart | Accept the context | Same context digest, own identity recognition, counterpart acceptance | Counterpart acceptance ref | Counterpart | Counterpart | Recognition | Digest/terms mismatch: refuse. No shared authoritative object is created | P |
-| T-11 | N7 → N8 | Resource owner (target) and requester | An actual request | Request id, principal, target, action, resource, descriptor/profile versions, policy, authority context, expiry, nonce | Request-bound preflight and/or authorization decision | Requester (to send); target (to permit) | Target PEP | Authorization | Denied / needs review / stale: no action. Timeout: no reuse of the decision | M |
-| T-12 | N8 → N9 | Target | Bound request arrives | Valid authorization, live status, replay state | Outcome (`completed`) + receipt | Target | Target PEP | Receipt | Refuse or `error`; never fabricate success | M |
-| T-13 | N8 → N9 | Target | Policy or target condition | Reason, extent of completion | Partial/refusal receipt + limitations | Target | Target PEP | Receipt | Idempotency key; retry is a new request, not inherited authority | M |
 
-#### Maintenance, termination, and special paths
+### 3.6 Execution transition matrix (per interaction)
+
+These transitions are repeated for each interaction. They are **not** required for a
+relationship context to exist, and they can run from a one-shot recognition without one.
 
 | ID | From → To | Actor | Trigger | Required information | Produced artefacts | Local decision owner | Enforcement point | Evidence class | Failure / timeout / retry | Req |
 |---|---|---|---|---|---|---|---|---|---|---|
-| T-14 | N9 → N7 | Either side | Outcome observed | Producer, scope, validity, receipt | Evidence record; relationship continues | Recorder | None | Observation / receipt | Evidence withheld: limitation. Conflicting receipts: preserved | P |
+| T-11 | N6/N7 → N8 | Resource owner (target) and requester | An actual request | Request id, principal, target, action, resource, descriptor/profile versions, policy, authority context, expiry, nonce | Request-bound preflight and/or authorization decision | Requester (to send); target (to permit) | Target PEP | Authorization | Denied / needs review / stale: no action. Timeout: no reuse of the decision | M (execution) |
+| T-12 | N8 → N9 | Target | Bound request arrives | Valid authorization, live status, replay state | Outcome (`completed`) + receipt | Target | Target PEP | Receipt | Refuse or `error`; never fabricate success | M (execution) |
+| T-13 | N8 → N9 | Target | Policy or target condition | Reason, extent of completion | Partial/refusal receipt + limitations | Target | Target PEP | Receipt | Idempotency key; retry is a new request, not inherited authority | M (execution) |
+| T-14 | N9 → N6/N7 | Either side | Outcome observed | Producer, scope, validity, receipt | Evidence record; association/context continues | Recorder | None | Observation / receipt | Evidence withheld: limitation. Conflicting receipts: preserved | P |
+
+### 3.7 Maintenance, termination, and special transitions
+
+| ID | From → To | Actor | Trigger | Required information | Produced artefacts | Local decision owner | Enforcement point | Evidence class | Failure / timeout / retry | Req |
+|---|---|---|---|---|---|---|---|---|---|---|
 | T-15 | N7 → N10 | Either side | Expiring descriptor, key, or terms | Old/new versions, overlap window, rotation evidence, status | Renewal request/record | Initiating side for its half | Each side | Declaration / status | No overlap: outage. Rollback: refuse | P |
-| T-16 | N10 → N7 | Both sides | New material accepted | New recognition, new context digest if terms changed | New active version; old kept as history | Each side | Each side | Recognition | One side rejects: stay old or suspend; never force | P |
-| T-17 | N7 → N11 | Either side | Incident, policy, conflicting evidence | Reason, scope, effective time, evidence | Suspension/dispute record | The side suspending its own state | Own state; counterpart treats it as evidence | Status | Partition: may be unseen. Apply fail-closed policy | P |
-| T-18 | N11 → N7 | Owning side | Resolution | Resolution evidence, new validity | Reinstatement record | Owner of the record | Own state | Recognition / status | Still contested: stay suspended | P |
-| T-19 | N6/N7/N11 → N12 | Either side | End of relationship or key/credential | Reason, effective time, scope, evidence, sequence | Revocation/withdrawal record | Each side for its own acceptance; key authority for keys | Own state; target for future requests | Status | Stale counterpart; revocation race; no global erase | M |
-| T-20 | N6/N7/N10/N11 → N13 | Time / policy | Validity end | Validity, clock assumptions | Expiry annotation | Each side | Own state | Observation | Clock skew: fail closed; no indefinite extension | M |
-| T-21 | N12/N13 → N1/N3 | Either side | New need or new material | New introduction or descriptor; optional linkage claim | New attempt; prior records retained | Seeker | None | Declaration | Identity changed: no automatic restoration. Poisoned prior: refuse | P |
+| T-16 | N10 → N7 | Both sides | New material accepted | New recognition, new context digest if terms changed | New active version; old kept as history | Each side | Each side | Recognition | One side rejects: stay old or hold; never force | P |
+| T-17 | N7 → N11 Held | Either side | Incident, policy, conflicting evidence | Reason, scope, effective time, evidence | Suspension/dispute record | The side holding its own state | Own state; counterpart treats it as evidence | Status | Partition: may be unseen. Apply fail-closed policy | P |
+| T-18 | N11 Held → N7 | Owning side | Resolution | Resolution evidence, new validity | Reinstatement record | Owner of the record | Own state | Recognition / status | Still contested: stay held | P |
+| T-19 | N6/N7/N11 → N12 Withdrawn | The side that owns the acceptance/context | It withdraws its own acceptance or context | Reason, effective time, scope, evidence, sequence | Withdrawal record for that side | Each side for its own half | Own state; target for future requests | Status | Counterpart may be stale; no global erase; re-entry T-21 | M |
+| T-20 | N6/N7/N10/N11 → N13 Expired | Time / policy | Validity end | Validity bounds, clock basis | Expiry annotation | Each side | Own state | Observation | Clock skew: fail closed; no automatic extension | M |
+| T-21 | N6 Refused/N12/N13 → N1/N3 | Either side | New need or new material | New introduction or descriptor; optional linkage claim | New attempt; prior records retained | Seeker | None | Declaration | Identity changed: no automatic restoration. Poisoned prior: refuse | P |
 | T-22 | N7 → N7 (stale) | Each side | Status not fresh | Last known status, age, freshness policy | Staleness limitation | Each side | Own policy for operations | Observation | Unknown: fail closed for consequential operations; bounded lease only if declared | M (annotation) |
-| T-23 | N6 stays | One side | Counterpart silent | None | One-way recognition record | A | A's decisions; target's policy for any interaction | Recognition | No implied consent; no authority over B | M (when mutual context absent) |
+| T-23 | N6 stays | One side | Counterpart silent or unknown | None | Unilateral association record (**not** a relationship) | A | A's decisions; target policy for any interaction | Recognition | No implied consent; no authority over B | M (when no mutual context) |
 | T-24 | Role variant | Infrastructure-only participant | Storage, relay, verification, or evidence-replication need | Same descriptor/identity/evidence fields; no execution endpoint | Same records with operation kind `storage`/`relay`/`verify` | Same local owners | The infrastructure service boundary | Same | Same as the corresponding T-row; no agent-execution semantics | P |
+| T-25 | N7 → N11 Held | Key authority/domain publishes; each side applies | Credential revoked, compromised, or expired during an active context | Revocation record, reason, effective time, evidence, sequence | Status evidence; local hold or reassessment | Key authority for the key status; each side for its own acceptance | Each side's future requests; target PEP | Status | Unknown compromise time → `CONTESTED`; stale → fail closed; not a relationship withdrawal by itself. During establishment, a revoked credential leads to refusal or reassessment (T-07/T-05), not a hold | M (when credentials are used) |
+| T-26 | N7 → N11 Held | Counterpart publishes; observer applies | Counterpart withdrew, suspended, or was revoked | Status record, sequence, evidence | Evidence record; local hold | Each side | Own future requests | Status | Conflicting statuses preserved; no winner by recency | P |
 
-### 3.6 What is mandatory, optional, or profile-specific
+### 3.8 What is mandatory, optional, or profile-specific
 
-- **Mandatory skeleton for any claimed relationship establishment:** at least one introduction (T-01), descriptor acquisition with validation (T-03), compatibility decision or refusal (T-06/T-07), request binding (T-11), target enforcement (T-12/T-13), termination or expiry (T-19/T-20), and stale-status annotation (T-22).
-- **Profile-specific:** discovery/ranking (T-02), descriptor refresh (T-04), identity binding depth (T-05), durable context (T-09/T-10), evidence receipts (T-14), renewal (T-15/T-16), suspension (T-17/T-18), re-entry (T-21), and infrastructure-only variants (T-24).
-- **Not mandatory anywhere:** a shared relationship object, a global registry, a common ontology, a particular identity scheme, or a particular transport.
+- **Establishment skeleton (when a relationship context is claimed):** at least one introduction (T-01), descriptor acquisition with validation (T-03), compatibility decision or refusal (T-06/T-07), a recognition or refusal record (T-08/T-07), mutual context if mutuality is claimed (T-09/T-10), termination or expiry (T-19/T-20), and stale-status annotation (T-22).
+- **Execution skeleton (when an interaction is claimed):** request binding (T-11), target enforcement (T-12/T-13), and preferably a receipt (T-14). These are mandatory for execution, not for the existence of a context.
+- **Profile-specific:** discovery/ranking (T-02), descriptor refresh (T-04), identity binding depth (T-05), durable context (T-09/T-10), renewal (T-15/T-16), suspension/held state (T-17/T-18), re-entry (T-21), counterpart-observation handling (T-26), and infrastructure-only variants (T-24).
 
-A profile that omits a profile-specific row MUST state what it loses and how a participant detects the omission. Silence is not a profile.
+No execution transition is a precondition for a relationship context; no context transition is a substitute for target authorization. A profile that omits a profile-specific row MUST state what it loses and how a participant detects the omission. Silence is not a profile.
 
 ---
 
@@ -624,17 +681,17 @@ The adversary is NOT assumed able to break the cryptographic primitives, control
 | TH-08 | **Semantic-discovery poisoning** | Attacker influences index/embedding/text | T-02 | Rank a colluder; exclude a competitor | Holdout queries; exact-rule disagreement; cross-index comparison; anomaly analysis | Exact constraints first; versioned embeddings; no rank→authority; diversity; reporting | Novel attacks; semantic bias | Ranking is not trust |
 | TH-09 | **Sybil / eclipse-style manipulation** | Many identities or controlled introductions | T-01, T-02 | Isolate a view; capture ranking | Route diversity; dependency audit; reachability anomalies; identity churn | Independent seeds/operators; multiple routes; diversity-aware selection; per-resource budgets | Shared upstream dependencies | Plural infrastructure; no global membership |
 | TH-10 | **Compromised infrastructure peer** | Index, relay, store, or verifier controlled | T-02, T-03, T-14 | Suppress, substitute, surveil | End-to-end verification; replicas; digests; availability checks | Verify at the consumer; replicate; compare routes; minimize what the peer can see | Censorship; traffic analysis | Provenance ≠ proof |
-| TH-11 | **Evidence withholding** | Counterpart or infrastructure fails to publish a receipt/status | T-14, T-19 | Hide a failure or revocation | Missing receipt; timeout; expected status; inconsistency | Profile-required receipts; independent witnesses; fail closed on missing required evidence; record a limitation | Absence cannot be proven | Missing evidence is never positive |
-| TH-12 | **Partition** | No connectivity between parties | T-04, T-15, T-17, T-19, T-22 | A stale-authority window | Inability to refresh; age | Bounded leases; explicit degraded mode; fail closed for high-risk; reconcile on rejoin | Inherent | No instantaneous global revocation |
-| TH-13 | **Revocation race** | Revocation and a request are concurrent; views differ | T-11, T-12, T-19 | One last unauthorized action | Status at enforcement; sequence; audit | Check at the target at request time; short validity; idempotency; post-hoc reconciliation; fail closed | Race window remains | Target enforcement is the last line |
+| TH-11 | **Evidence withholding** | Counterpart or infrastructure fails to publish a receipt/status | T-14, T-19, T-25 | Hide a failure or revocation | Missing receipt; timeout; expected status; inconsistency | Profile-required receipts; independent witnesses; fail closed on missing required evidence; record a limitation | Absence cannot be proven | Missing evidence is never positive |
+| TH-12 | **Partition** | No connectivity between parties | T-04, T-15, T-17, T-19, T-22, T-25, T-26 | A stale-authority window | Inability to refresh; age | Bounded leases; explicit degraded mode; fail closed for high-risk; reconcile on rejoin | Inherent | No instantaneous global revocation |
+| TH-13 | **Revocation race** | Revocation and a request are concurrent; views differ | T-11, T-12, T-19, T-25, T-26 | One last unauthorized action | Status at enforcement; sequence; audit | Check at the target at request time; short validity; idempotency; post-hoc reconciliation; fail closed | Race window remains | Target enforcement is the last line |
 | TH-14 | **Collusion / fake independence** | Multiple "independent" assessors or evidence are one party | T-05, T-08, T-14 | Manufactured confidence | Producer/key/infrastructure overlap analysis; provenance graph | Scope issuer trust; diversity; retain raw evidence; no score | Independence is not mechanically provable | No universal score; provenance explicit |
 | TH-15 | **Downgrade / negotiation stripping** | Attacker can remove required features | T-06 | A weaker profile is accepted | Signed transcript; local minimums | Refuse unknown required features; bind negotiated result; no silent fallback | Legacy peers may become unreachable | Compatibility by intersection |
 | TH-16 | **Malicious adapter** | Bridge code runs with privilege | T-05, T-06, T-12 | Arbitrary compromise | Code provenance, digest, review, sandbox telemetry | No automatic adapter install; allowlist; least privilege; pins | Signed malicious code | Representation integrity ≠ semantic validity |
 | TH-17 | **Privacy / metadata leakage** | Descriptors, queries, receipts are public or observable | T-01, T-02, T-14 | Profiling; relationship inference | Data inventory; canary tests; correlation studies | Minimize; selective disclosure; private queries/relays; retention policy | Routing and timing leakage | A relationship record is not a public ledger |
 | TH-18 | **Denial of service / resource exhaustion** | Large records, fan-out, expensive validation | All retrieval/verification | Unavailability | Resource metrics; queue saturation; per-origin anomalies | Size/depth/time budgets; quotas; admission control; immutable caches | Distributed attack | Fail closed; never PASS by default |
-| TH-19 | **Clock skew / untrusted time** | No global trusted clock | T-04, T-11, T-19, T-20 | Use expired material, or deny valid material | Multiple sources; monotonic counters; reported skew | Keep the five time notions separate; local policy; fail closed on ambiguity | Inherent | UIA §10 (`AUD-UIA-12`) |
+| TH-19 | **Clock skew / untrusted time** | No global trusted clock | T-04, T-11, T-19, T-20, T-25 | Use expired material, or deny valid material | Multiple sources; monotonic counters; reported skew | Keep the five time notions separate; local policy; fail closed on ambiguity | Inherent | UIA §10 (`AUD-UIA-12`) |
 | TH-20 | **Consent laundering** | A's recognition is presented as B's consent, or a one-way record as mutual | T-08, T-09, T-10, T-23 | Act as if authorized | Producer/scope check; absence of counterpart record; digest mismatch | Require counterpart-produced acceptance over the same digest; never synthesize; label one-way | Forged records if keys are compromised | Recognition ≠ authorization |
-| TH-21 | **Equivocation / split view** | Publisher shows different descriptors/statuses to different readers | T-03, T-04, T-19 | Inconsistent world views | Cross-reader comparison; transparency-style logs (optional); gossip | Version high-water marks; independent observers; conflict preservation | No global view | Conflicts are preserved, not adjudicated |
+| TH-21 | **Equivocation / split view** | Publisher shows different descriptors/statuses to different readers | T-03, T-04, T-19, T-25 | Inconsistent world views | Cross-reader comparison; transparency-style logs (optional); gossip | Version high-water marks; independent observers; conflict preservation | No global view | Conflicts are preserved, not adjudicated |
 
 ### 5.4 Failure classes that must not collapse
 
@@ -706,18 +763,20 @@ they need, at most, a small convention over what already exists.
 
 ### 6.3 Three candidate representations
 
-#### R-A — No new concept: derive the relationship per interaction
+#### R-A — No new concept: per-interaction association (no durable relationship)
 
 Each interaction is evaluated from A's acceptance record, B's local policy, and the request
-binding. No durable relationship object exists; "the relationship" is a shorthand for a
-history of decisions.
+binding. No durable relationship context exists; "the relationship" is a shorthand for a
+history of decisions. Under the definitions in §2.1 this is an **association**, not a
+relationship: no counterpart acceptance of a shared context is represented.
 
 - **Strengths:** minimal; no new semantics; no shared authority; directly buildable on
   `AUD-UIA-10` and `AUD-GW-01`.
 - **Weaknesses:** no shared identity across interactions; renewal, suspension, and
   withdrawal are per-record; every pair reinvents scope vocabulary; evidence is scattered;
-  a counterpart cannot tell whether two requests come from the same relationship.
-- **Adequate for:** one-way interactions, short-lived service calls, low-stakes exchanges.
+  a counterpart cannot tell whether two requests belong to the same association history.
+- **Adequate for:** unilateral interactions, short-lived service calls, low-stakes
+exchanges where no mutual context is claimed.
 
 #### R-B — Local relationship state + content-addressed context (profile)
 
@@ -727,12 +786,22 @@ status, and history. The only shared thing is a **context document** (terms) ref
 a canonical digest. Each side accepts that digest in its own record. There is no global
 object and no authority.
 
+**How the context is carried (and what "PAP-carried" means).** The context document travels
+as an evidence/claim artefact inside a PAP package; PAP does not own the relationship
+semantics, and R-B does **not** depend on PAP v0.2. Under PAP v0.1 the document can be an
+opaque claim document, and the relation-scoped fields R-B needs (per-edge evidence,
+recognition target, scope/validity) stay in each side's local relationship record; Spike B
+documents exactly what v0.1 cannot express (`AUD-CP-11`). If the PAP v0.2 delta is ratified,
+those fields can be carried in the package without changing R-B's semantics. R-B's minimum
+semantic requirements are: canonical bytes, a digest, parties, scope, terms, validity, and a
+per-side acceptance reference. Their concrete encoding is deferred (Q-02, Q-14).
+
 - **Strengths:** a shared identity (the digest) without a shared authority; each side remains
   authoritative for its own half; reuses UIA acceptance, PAP evidence, and existing lifecycle
   events; supports renewal and withdrawal; works under partition with explicit staleness.
 - **Weaknesses:** needs a minimal scope vocabulary, canonicalization rules, and a status
   exchange convention; terms remain pair-specific; divergence is possible if one side never
-  counter-accepts (then the honest label is one-way).
+  counter-accepts (then the honest label is a unilateral association, T-23).
 - **Adequate for:** durable relationships, mutual delegation, infrastructure peering.
 
 #### R-C — First-class portable bilateral relationship record
@@ -753,18 +822,20 @@ third parties.
 
 ### 6.4 Evaluation against the scenarios
 
-| Scenario (§9) | R-A | R-B | R-C | Why |
+| Scenario (§9) | R-A (association only) | R-B | R-C | Why |
 |---|---|---|---|---|
-| S1 First contact via independent routes | Works | Works | Works | Introduction is outside all three. |
+| S1 First contact via independent routes | Association only: no shared context | Works | Works | S1 claims a mutual context at T-09/T-10; R-A cannot represent it. |
 | S2 Relevant agent, incompatible/refused | Works | Works | Works | Refusal is terminal; no durable state needed. |
-| S3 Infrastructure-only peer | Works | Works | Works | Operation scope is enough; R-B helps versioning. |
+| S3 Infrastructure-only peer | Association only: no shared context | Works | Works | Operation scope and versioning need a counterpart acceptance. |
 | S4 Key rotation while one side offline | Fails to detect version drift | Works with version high-water mark + stale label | Works, but needs conflict handling | R-A has no durable counterpart state. |
 | S5 Conflicting revocation during partition | Ambiguous | Works: both records preserved, freshness policy decides | Risks adjudicating a winner | R-C's single record would have to choose. |
-| S6 Preflight accepted, target refuses | Works (refusal receipt) | Works | Works | Binding must be request-level in all three. |
+| S6 Preflight accepted, target refuses | Works (refusal receipt) | Works | Works | Execution only; binding must be request-level in all three. |
 | S7 Withdrawal and re-entry with changed identity | Ad hoc | Works: prior record retained, new acceptance required | Works only with explicit linkage semantics | R-B keeps history without restoring authority. |
 
-R-A is insufficient for S4/S5/S7. R-C is sufficient but brings authority/ordering risks. R-B
-is sufficient for all seven with the smallest new surface.
+R-A is sufficient only where no mutual context is claimed (S2, S6). Where a context is
+claimed (S1, S3, S4, S5, S7), R-A cannot represent the counterpart's acceptance. R-C is
+sufficient but brings authority/ordering risks. R-B is the smallest candidate that covers
+all seven.
 
 These are **paper assessments (INFERRED)** against the scenario narratives in §9. They are
 the hypotheses E1–E4 would test; none is a measurement.
@@ -773,10 +844,13 @@ the hypotheses E1–E4 would test; none is a measurement.
 
 **PROPOSAL (confidence: medium-high):**
 
-1. Use **R-A** for one-way and ephemeral interactions; no new concept is needed there.
+1. Use **R-A** for unilateral and ephemeral interactions; no mutual-context concept is
+   needed there (it remains an association, §2.1).
 2. Define **R-B as a profile**, not a new contract engine: a UIA acceptance record per side,
-   a PAP-carried context document (using the v0.2 evidence model only if it is ratified),
-   and a minimal status exchange. Keep every field's producer and scope explicit.
+   a context document carried as evidence (PAP v0.1 is sufficient as transport; PAP v0.2 is
+   optional and **not** a dependency), and a minimal status exchange. Keep every field's
+   producer and scope explicit. Do not create a new PAP claim kind for the context until a
+   concrete interop need is demonstrated.
 3. Do **not** adopt **R-C** now. Its trigger conditions (Q-06): two independent
    implementations need to exchange mutual-consent records offline; a third party must
    verify mutual consent without contacting either party; or a dispute requires a portable
@@ -806,19 +880,27 @@ A responsibility is something two independent implementations must interpret the
 A contract is a governance commitment. They are not the same count: one contract may cover
 several responsibilities, and one responsibility may be a local detail.
 
-| ID | Responsibility | What must be interoperable | What may stay local | Classification |
-|---|---|---|---|---|
-| I-01 | **Descriptor publication and retrieval** | A bounded, versioned, signed descriptor with: participant id, identity-profile reference, endpoints/routes, supported protocols/profiles, status route, sequence/validity, and a digest. Unknown required fields/features are refusable. | Extra descriptive fields, human text, ranking hints, hosting. | **Normative requirement** (minimal envelope); extensions are **optional profiles** |
-| I-02 | **Introduction** | The fact that a route yields *candidate locators*, labelled by source, and never recognition. At least one route must work in a deployment. | Which routes (DNS, catalog, peer, human), how many, ranking. | **Core invariant** + local/optional adapters |
-| I-03 | **Identity profile binding** | How a presented identifier is bound to keys/versions under a *named* profile, and that the result is separate from recognition. | The profile itself (WebPKI, DID method, SPIFFE, self-certifying key), key algorithms, recovery. | **Optional profile** per identity family; the separation is a **core invariant** |
-| I-04 | **Compatibility and refusal** | Deterministic intersection over protocol versions, required features, media types, semantic-profile ids; unknown required feature ⇒ refusal with a reason; no silent downgrade. | Negotiation order, error text, transport binding. | **Normative requirement** |
-| I-05 | **Claim / evidence grammar** | Each record names: producer, kind (claim/observation/assessment/recognition/authorization/receipt), subject, scope, method, validity, status, and provenance. Null producer stays null. Kinds never substitute. | Specific evidence types, profile of claims, storage. | **Normative requirement**; specific evidence types are **optional profiles** |
-| I-06 | **Recognition exchange** | Who recognized what, for which scope, under which policy rule, with which decision and validity; a refusal is a record too. | Whether the record is a UIA `LocalAcceptanceRecord` or another profile; storage. | **Normative requirement** for the mapping; **optional profile** for the concrete record |
-| I-07 | **Relationship context reference** (R-B) | A canonical digest over parties, scope, terms, validity, and evidence refs; each side's acceptance names the digest. | Terms vocabulary, document format beyond canonicalization, storage. | **Optional profile**; not core |
-| I-08 | **Request binding** | The fields that bind a decision to an actual request: request id, principal, target, action, resource, descriptor/profile versions, policy/authority context, expiry, nonce. Reuse for a different request is refused. | Transport, encoding, signature scheme, preflight algorithm. | **Core invariant** + **normative requirement** for the binding fields |
-| I-09 | **Outcome receipt** | Producer, operation, request id, result (`completed/refused/partial/error`), scope, evidence refs, idempotency key. A receipt is never a grant. | Storage, aggregation, retention. | **Optional profile** (recommended whenever durable relationships are claimed) |
-| I-10 | **Status / lifecycle publication** | A status document with subject, sequence/epoch, status (`active/suspended/revoked/withdrawn/expired`), effective time, reason, producer, evidence refs; freshness semantics and partition behaviour. | Who observes it, cache sizes, fail-closed policy per operation class. | **Normative requirement when a lifecycle is claimed** (lifecycle profile); application is **local policy** |
-| I-11 | **Authorization** | Only the boundary: preflight is not authority; the resource owner decides; the target enforces. | Everything about the decision algorithm, policy language, credentials. | **Core invariant**; deliberately not a shared contract |
+Two axes are recorded separately, because "optional" and "non-normative" are different:
+
+- **Adoption:** `core` (always part of the model), `optional profile` (a deployment may not adopt it), or `local` (implementation detail).
+- **Force:** `invariant`, `normative requirement`, `normative inside the profile` (mandatory semantics *if* the profile is claimed), or `none`.
+
+An optional profile is not a soft requirement. Once a participant claims it, its semantics
+are normative for that participant.
+
+| ID | Responsibility | What must be interoperable | What may stay local | Adoption | Force |
+|---|---|---|---|---|---|
+| I-01 | **Descriptor publication and retrieval** | A bounded, versioned, signed descriptor with: participant id, identity-profile reference, endpoints/routes, supported protocols/profiles, status route, sequence/validity, and a digest. Unknown required fields/features are refusable. | Extra descriptive fields, human text, ranking hints, hosting. | Core | **Normative** (minimal envelope); extensions are optional profiles |
+| I-02 | **Introduction** | The fact that a route yields *candidate locators*, labelled by source, and never recognition. At least one route must work in a deployment. | Which routes (DNS, catalog, peer, human), how many, ranking. | Core | **Invariant** (plurality and non-recognition); mechanism is local |
+| I-03 | **Identity profile binding** | How a presented identifier is bound to keys/versions under a *named* profile, and that the result is separate from recognition. | The profile itself (WebPKI, DID method, SPIFFE, self-certifying key), key algorithms, recovery. | Optional profile | **Normative inside the profile**; the binding/recognition separation is an invariant |
+| I-04 | **Compatibility and refusal** | Deterministic intersection over protocol versions, required features, media types, semantic-profile ids; unknown required feature ⇒ refusal with a reason; no silent downgrade. | Negotiation order, error text, transport binding. | Core | **Normative** |
+| I-05 | **Claim / evidence grammar** | Each record names: producer, kind (claim/observation/assessment/recognition/authorization/receipt), subject, scope, method, validity, status, and provenance. Null producer stays null. Kinds never substitute. | Specific evidence types, claim profiles, storage. | Core grammar; evidence types are optional profiles | **Normative** |
+| I-06 | **Recognition exchange** | Who recognized what, for which scope, under which policy rule, with which decision and validity; a refusal is a record too. | Whether the record is a UIA `LocalAcceptanceRecord` or another profile; storage. | Core mapping; concrete record is an optional profile | **Normative** |
+| I-07 | **Relationship context reference** (R-B) | A canonical digest over parties, scope, terms, validity, and evidence refs; each side's acceptance names the digest. | Terms vocabulary, document format beyond canonicalization, storage. | Optional profile | **Normative inside the profile** |
+| I-08 | **Request binding** | The fields that bind a decision to an actual request: request id, principal, target, action, resource, descriptor/profile versions, policy/authority context, expiry, nonce. Reuse for a different request is refused. | Transport, encoding, signature scheme, preflight algorithm. | Core | **Invariant + normative binding fields** |
+| I-09 | **Outcome receipt** | Producer, operation, request id, result (`completed/refused/partial/error`), scope, evidence refs, idempotency key. A receipt is never a grant. | Storage, aggregation, retention. | Optional profile | **Normative inside the profile** (if implemented) |
+| I-10 | **Status / lifecycle publication** | A status document with subject, sequence/epoch, status (`active/suspended/revoked/withdrawn/expired`), effective time, reason, producer, evidence refs; freshness semantics and partition behaviour. | Who observes it, cache sizes, fail-closed policy per operation class. | Optional profile (lifecycle) | **Normative inside the profile**; application is local policy |
+| I-11 | **Authorization** | Only the boundary: preflight is not authority; the resource owner decides; the target enforces. | Everything about the decision algorithm, policy language, credentials. | Core | **Invariant**; deliberately not a shared contract |
 
 ### 7.2 Candidate exchange artefacts
 
@@ -855,10 +937,12 @@ Assessment (INFERRED, confidence medium-high):
 | 7 Lifecycle and outcomes | **Two things, one of them a profile** | Status semantics are normative; receipts are an optional profile; lifecycle of a relationship is per-side. |
 
 Result: the "seven" is a useful checklist of *responsibilities*, not seven normative contracts.
-The defensible minimum is **four normative cores** (descriptor+retrieval, compatibility/refusal,
-evidence/recognition grammar, request binding) plus **two optional profiles** (identity family,
-relationship context and status) and **local authorization/receipts**. This is a correction to the
-report's packaging, not to its direction.
+The defensible minimum is **four always-on normative cores** (descriptor+retrieval,
+compatibility/refusal, evidence+recognition grammar, request binding), **two core invariants
+that are not contracts** (plural introduction, the authorization boundary), and **optional
+profiles whose semantics are normative when claimed** (identity family, relationship context,
+lifecycle/status, receipts). This is a correction to the report's packaging, not to its
+direction.
 
 ### 7.4 What is deliberately not standardized
 
@@ -1004,7 +1088,8 @@ who decides, what is recorded, and what remains uncertain. All names are synthet
    not a grant, and B is not obliged to accept A.
 8. **T-09/T-10 (context).** A proposes a context document: operations (`put`, `get`), size
    limits, retention, validity, evidence refs. Canonical digest `ctx:9f…`. B independently
-   reviews and counter-accepts the same digest. If B never answers, A stays one-way (T-23).
+   reviews and counter-accepts the same digest. If B never answers, A has a unilateral
+   association (T-23), **not** a relationship.
 9. **T-11 (bind request).** A sends request `req-123` with principal, target `B`, action
    `put`, resource `artifact:42`, descriptor/profile versions, policy reference, nonce, and
    expiry. B's PEP checks its own policy, quota, and status.
@@ -1012,6 +1097,9 @@ who decides, what is recorded, and what remains uncertain. All names are synthet
     content digest, its producer id, scope, and idempotency key.
 11. **T-14 (evidence).** A records the receipt. It is evidence that B *said* it stored the
     bytes; A can independently re-read the content by digest if it needs stronger evidence.
+
+Steps 9–11 are the execution sub-lifecycle: the context established at step 8 exists whether
+or not any request is ever made, and each request is authorized separately.
 
 **What if R2's locator points at a different key?** A preserves both descriptors, verifies
 each, and refuses the one whose key does not bind to the claimed id. It does not choose the
@@ -1102,20 +1190,25 @@ v8, or trusted time (`TH-19`).
 1. **t0:** A holds a fresh status: `cred:B@1` active, descriptor v7. A and B have a context `ctx:aa`.
 2. **t1:** B's domain records `CONFIRMED_COMPROMISE` for `cred:B@1`, with
    `compromise_effective_at = t1` and evidence. It publishes a revocation record and bumps the
-   status sequence. UIA's semantics are explicit: signatures at or after an accepted
-   effective time are unusable for the relevant claims; if the time is unknown, historical
-   signatures become `CONTESTED_COMPROMISED` (`AUD-UIA-15`).
+   status sequence. This is a **credential event (T-25)**, not a withdrawal of B's relationship
+   acceptance (T-19): B may still hold its context while its key is unusable. UIA's semantics
+   are explicit: signatures at or after an accepted effective time are unusable for the
+   relevant claims; if the time is unknown, historical signatures become
+   `CONTESTED_COMPROMISED` (`AUD-UIA-15`).
 3. **t2 (A is partitioned):** an actor holding K1 sends A a request or a receipt. A cannot
-   refresh status. It sees an old "active" record.
+   refresh status. It sees an old "active" record. This is T-22 (stale annotation), not a
+   silent continuation.
 4. **A's policy at t2.**
    - For a **high-risk** operation: fail closed. No new authorization while the required
      status freshness cannot be established (`TH-12`).
    - For a **bounded low-risk lease**, if the profile declares one: proceed with a
      recorded stale window and a hard cap, never silently.
-5. **t3 (reconnect):** A receives the revocation. It **keeps both records**: the cached active
+5. **t3 (reconnect):** A receives the revocation. It applies T-25: its local state moves to
+   `N11_Held` (or it reassesses, then decides). It **keeps both records**: the cached active
    one (with its observation time) and the revocation (with its sequence and effective time).
    It does not delete the old one, and it does not choose a winner by recency alone
-   (`AUD-CP-09`, `AUD-UIA-08`).
+   (`AUD-CP-09`, `AUD-UIA-08`). If B publishes a conflicting status, T-26 keeps both and
+   holds A's state; neither record is overwritten.
 6. **Reconciliation.** A compares sequence/epoch and effective time. It marks any interaction
    in `[t1, t3]` as *possibly under compromised material*: the historical receipt is not
    rewritten, but it is no longer sufficient evidence for future authority
@@ -1146,16 +1239,19 @@ v8, or trusted time (`TH-19`).
 
 **Cast:** A and B had an active context `ctx:bb` at B's identity version `idv:B@1` (key K1).
 
-1. **Withdrawal (T-19).** B decides to withdraw. It publishes a status record: subject
-   `idv:B@1`, sequence 9, status `withdrawn`, effective time, reason, evidence refs. A, if
-   online, applies it to its local state. If A is partitioned, A keeps its old record and
-   marks it stale (T-22); it does not assume B is still active.
-2. **A's state.** A's context is no longer active for new requests. Existing receipts remain history. Withdrawal does not erase what A already learned, and it does not prove B's prior statements false.
-3. **Re-entry (T-21).** Later, A encounters `idv:B@2` with key K2 (same participant or a new one). A does not automatically restore `ctx:bb`. It starts at T-01/T-03.
-4. **Linkage.** A may receive a signed claim "B@2 continues B@1" with evidence. A treats it as a claim: it may run a UIA lineage assessment under an assurance requirement (`AUD-UIA-09`), and it may accept or reject continuity.
-5. **No linkage, or rejected linkage.** A treats B@2 as a new counterparty. Prior evidence is retained but not applied; the old context is not reused.
-6. **Accepted linkage.** A may recognize continuity for a declared scope, but it still re-negotiates compatibility (T-06), re-writes its acceptance (T-08), and creates a new context digest if terms changed (T-09/T-10). A context digest is not consent: B@2 must produce its own acceptance.
-7. **Compromise in between.** If B@1 was compromised, new material may be the recovery, but old evidence may be tainted. A records both facts; it does not silently either forget or trust.
+1. **B's withdrawal (T-19).** B decides to withdraw *its own* acceptance. It publishes a
+   status record: subject `idv:B@1`, sequence 9, status `withdrawn`, effective time, reason,
+   evidence refs. This ends B's half; it does not edit A's records.
+2. **A observes it (T-26).** If A is online, it records B's status and holds its own state
+   (`N11_Held`). A then decides: withdraw its own acceptance (T-19), or re-enter (T-21). If A
+   is partitioned, A keeps its old record and marks it stale (T-22); it does not assume B is
+   still active. A's withdrawal is A's decision, never an automatic copy of B's.
+3. **A's state.** A's context is no longer active for new requests. Existing receipts remain history. Withdrawal does not erase what A already learned, and it does not prove B's prior statements false.
+4. **Re-entry (T-21).** Later, A encounters `idv:B@2` with key K2 (same participant or a new one). A does not automatically restore `ctx:bb`. It starts at T-01/T-03.
+5. **Linkage.** A may receive a signed claim "B@2 continues B@1" with evidence. A treats it as a claim: it may run a UIA lineage assessment under an assurance requirement (`AUD-UIA-09`), and it may accept or reject continuity.
+6. **No linkage, or rejected linkage.** A treats B@2 as a new counterparty. Prior evidence is retained but not applied; the old context is not reused.
+7. **Accepted linkage.** A may recognize continuity for a declared scope, but it still re-negotiates compatibility (T-06), re-writes its acceptance (T-08), and creates a new context digest if terms changed (T-09/T-10). A context digest is not consent: B@2 must produce its own acceptance.
+8. **Compromise in between.** If B@1 was compromised, new material may be the recovery, but old evidence may be tainted. A records both facts; it does not silently either forget or trust.
 
 **What this establishes:** re-entry is a new establishment with optional continuity evidence, never an automatic restoration. **What it does not:** that B@2 is the same real-world operator, or that old data is clean (`TH-03`, `TH-20`).
 
@@ -1272,7 +1368,7 @@ external version.
 | # | Report claim (paraphrased) | Report's own confidence | Assessment | Evidence here | Confidence |
 |---|---|---|---|---|---|
 | PR-1 | The achievable goal is **zero bilateral integration**, not zero shared conventions. | Design judgement (no numeric confidence) | **Partially supported, overstated as stated.** Zero *bespoke protocol mechanics* per pair is plausible with a shared descriptor/evidence/binding surface. Zero *bilateral policy/terms* integration is neither achievable nor desirable: authorization and consent are local by invariant. The report itself keeps target-side authorization, which is inherently one-sided (the resource owner decides). | §1.7; §6.2; `AUD-GW-01`, `AUD-UIA-14` | Medium-high |
-| PR-2 | Standardize **seven contracts**, not a universal platform. | "Engineering proposal, medium-high confidence" | **Direction supported; the count is a taxonomy, not a protocol finding.** Four are normative cores, two are profiles, one (authorization) is deliberately not shared. See §7.3. | §7.3; `AUD-UIA-06`, `AUD-GW-01` | Medium-high |
+| PR-2 | Standardize **seven contracts**, not a universal platform. | "Engineering proposal, medium-high confidence" | **Direction supported; the count is a taxonomy, not a protocol finding.** Four are always-on normative cores; up to four are optional profiles that are normative when claimed; one (authorization) is a non-shared boundary. See §7.3. | §7.3; `AUD-UIA-06`, `AUD-GW-01` | Medium-high |
 | PR-3 | Bootstrap can be decentralized without replacing one central registry with another. | Implicit | **Supported as a goal, not demonstrated.** The report's own recommended hybrid still relies on catalog operators, DNS/TLS, hosting, and possibly a shared embedding index. Plurality reduces capture; it does not eliminate dependencies. A residual-centralization audit (M-14) is required. | §8.5; §10.1; `TH-09` | High (on the need to audit), medium (on the outcome) |
 | PR-4 | A relationship lifecycle may need a **first-class federation concept**, or may be expressible through UIA/PAP + local policy. | Not directly answered | **Under-specified by the report.** It lists lifecycle as contract #7 but never tests the mutuality gap. My audit: UIA/PAP express a unilateral half and evidence well; a minimal R-B profile is the smallest candidate for durable mutual relationships; a first-class R-C record is not justified now. | §6; `AUD-UIA-10`, `AUD-CP-11` | Medium |
 | PR-5 | What is missing between discovery and a meaningful relationship: decisions must be **bound together** (descriptor, target, request, authority context, expiry). | Stated as an "important correction" | **Supported and sharpened.** Binding is necessary but not sufficient. Missing: counterpart acceptance over a shared context, explicit terms, status freshness, and the rule that one side's state is never written as the other's. | §3.1; §6.1; `TH-04`, `TH-20` | High |
@@ -1335,9 +1431,9 @@ These align with the federation's own commitments (`AUD-GW-08`, `AUD-CB-02`,
 
 | ID | Decision (proposed) | Status | Evidence | Confidence | Revisit when |
 |---|---|---|---|---|---|
-| D-01 | A relationship is two local states plus an optional shared context reference. No global relationship object or authority. | Recommended | §3.1; `AUD-UIA-10`, `AUD-UIA-13`; `DR-01` | High | A scenario proves local states cannot be reconciled without a shared authority |
-| D-02 | Use R-A for one-way/ephemeral cases; develop R-B as a profile; do not adopt R-C now. | Recommended | §6.3–§6.5 | Medium-high | Q-06 trigger fires |
-| D-03 | Minimum surface = descriptor+retrieval, compatibility/refusal, evidence/recognition grammar, request binding. Identity is a profile; context/status are profiles; authorization is local. | Recommended | §7.3 | Medium-high | E1 shows two implementations cannot agree without more |
+| D-01 | A relationship is two local acceptances of a shared context reference; no global relationship object or authority. | Recommended | §2.1; §3.1; `AUD-UIA-10`, `AUD-UIA-13`; `DR-01` | High | A scenario proves local states cannot be reconciled without a shared authority |
+| D-02 | Use R-A (association only) for unilateral/ephemeral cases; develop R-B as a profile; do not adopt R-C now. | Recommended | §6.3–§6.5 | Medium-high | Q-06 trigger fires |
+| D-03 | Minimum surface = descriptor+retrieval, compatibility/refusal, evidence/recognition grammar, request binding. Identity, context, lifecycle/status, and receipts are optional profiles whose semantics are normative when claimed; introduction plurality and the authorization boundary are invariants. | Recommended | §7.1–§7.3 | Medium-high | E1 shows two implementations cannot agree without more |
 | D-04 | Only the resource owner/target PEP enforces authorization; preflight is request-bound and non-reusable. | Recommended | `AUD-GW-01`, `AUD-UIA-14`; S6 | High | Never; it is an invariant |
 | D-05 | Introduction routes are plural and replaceable; no mandatory registry. | Recommended | `AUD-GW-02`; §8 | High | A measured case shows a single route is sufficient and safer |
 | D-06 | Compatibility is a deterministic intersection; unknown required feature ⇒ refusal; no silent downgrade. | Recommended | `AUD-CB-07`; S2 | High | A better refusal semantics is demonstrated |
@@ -1345,7 +1441,7 @@ These align with the federation's own commitments (`AUD-GW-08`, `AUD-CB-02`,
 | D-08 | Semantic discovery is candidate generation only; it never influences authorization. | Recommended | `AUD-GW-02`; TH-08 | High | Never; it is an invariant |
 | D-09 | Status/lifecycle document semantics are normative; applying them is local policy; partition behaviour is explicit. | Recommended | TH-12, TH-13; `AUD-UIA-12` | High | A profile needs a different status model |
 | D-10 | Receipts are evidence, not grants; a context digest is not consent. | Recommended | §6.6; TH-04, TH-20 | High | Never as a semantic rule |
-| D-11 | Refusal and withdrawal are recorded valid outcomes; no retry with weakened constraints under the same request. | Recommended | T-07, T-19; `AUD-UIA-13` | High | Never |
+| D-11 | Refusal, withdrawal, credential revocation, and expiry are distinct recorded outcomes; no retry with weakened constraints under the same request. | Recommended | T-07, T-19, T-20, T-25; `AUD-UIA-13` | High | Never |
 | D-12 | Infrastructure-only peers use the same model minus execution; receipts attest operations. | Recommended | §4.3; S3 | High | A peer needs agent-specific semantics |
 | D-13 | No universal trust score, ontology, identity mechanism, or mandatory transport. | Recommended | `AUD-GW-08`; `AUD-CB-02` | High | Never without an invariant change |
 | D-14 | Do not ratify R-B or the surface until E1–E4 are run and reported. | Recommended | §10 | High | Evidence exists and is reviewed |
@@ -1418,7 +1514,7 @@ Assumptions AS-01–AS-05 are listed in §0.5. The following uncertainties are m
 | U-01 | No repository test suite was run; this is a document task. | Claims are about source/spec text at SHAs, not observed runtime behaviour. |
 | U-02 | External standards and research were not re-fetched. | They are reported only as SECONDARY through the FTSI #38 bibliography; no version/date is asserted as verified. |
 | U-03 | The Parallel report is an external study with its own errors. | Its repository claims are corrected in §11 where I could check them; its design judgements are labelled. |
-| U-04 | PAP v0.2 is an unratified proposal. | R-B must not depend on it; without it, PAP v0.1 reification has the documented losses (`AUD-CP-11`). |
+| U-04 | PAP v0.2 is an unratified proposal. | R-B does not depend on it: PAP v0.1 can carry the context as an opaque claim document, and the relation-scoped losses are documented (`AUD-CP-11`). Ratifying v0.2 would remove those losses, not change R-B's semantics. |
 | U-05 | UIA CORE-001 is Candidate Draft Normative, not a Frozen Baseline. | It is a commitment, not an immutable standard; its semantics may still change (`AUD-UIA-16`). |
 | U-06 | The control-plane topology is partly planned. | Only the Gateway is live; "node:verify/registry/spec" are planned (`AUD-CP-04`). Deployment concentration is a fact to keep visible, not a protocol requirement. |
 | U-07 | Sibling checkouts are untracked in this workspace; their HEADs match the pins. | Content is at the recorded SHA, but a future fetch could change them; references are SHA-qualified. |
