@@ -1,0 +1,369 @@
+{
+  "schema": "architecture-registry/0.1",
+  "lastVerified": "2026-12-20",
+  "notes": "Ecosystem inventory. Compatibility pins, normative profiles and integration gates stay canonical in compat-spec.json and are referenced, never duplicated, here.",
+  "projects": [
+    {
+      "id": "control-plane",
+      "name": ".github (control plane)",
+      "purpose": "Organization showcase, compat-spec.json, cross-repo pin checks and integration gates.",
+      "classification": "core",
+      "domain": "control-plane",
+      "maturity": "implemented",
+      "location": { "kind": "repository", "url": "https://github.com/agent-federation/.github" },
+      "documentation": ["https://github.com/agent-federation/.github"],
+      "relationships": [],
+      "provenance": {
+        "status": "verified",
+        "source": "gh api repos/agent-federation/.github",
+        "lastVerified": "2026-12-20"
+      }
+    },
+    {
+      "id": "contract-builder",
+      "name": "contract-builder",
+      "purpose": "Specification engine: CORE-000 spec, PAP v0.1 packer (pack:core000), trust policy and gate.",
+      "classification": "core",
+      "domain": "specification",
+      "maturity": "implemented",
+      "location": {
+        "kind": "repository",
+        "url": "https://github.com/agent-federation/contract-builder"
+      },
+      "specifications": [
+        { "id": "CORE-000", "version": "0.1.0" },
+        { "id": "PAP", "version": "0.1" }
+      ],
+      "documentation": ["https://github.com/agent-federation/contract-builder"],
+      "relationships": [],
+      "provenance": {
+        "status": "verified",
+        "source": "compat-spec.json + gh api",
+        "lastVerified": "2026-12-20"
+      }
+    },
+    {
+      "id": "uia",
+      "name": "uia",
+      "purpose": "UIA-CORE-001 reference implementation and engine lock for the CORE-001 build.",
+      "classification": "core",
+      "domain": "specification",
+      "maturity": "implemented",
+      "location": { "kind": "repository", "url": "https://github.com/agent-federation/uia" },
+      "specifications": [{ "id": "UIA-CORE-001", "version": "0.3.3" }],
+      "documentation": ["https://github.com/agent-federation/uia"],
+      "relationships": [
+        {
+          "target": "contract-builder",
+          "type": "technical-dependency",
+          "evidence": "compat-spec.json: enginePins[\"uia-core-001\"]"
+        }
+      ],
+      "provenance": {
+        "status": "verified",
+        "source": "compat-spec.json + gh api",
+        "lastVerified": "2026-12-20"
+      }
+    },
+    {
+      "id": "pap-verifier",
+      "name": "pap-verifier",
+      "purpose": "Independent offline PAP v0.1 and v0.2 verifier with no producer dependency (Tier B).",
+      "classification": "core",
+      "domain": "assurance",
+      "maturity": "implemented",
+      "location": {
+        "kind": "repository",
+        "url": "https://github.com/agent-federation/pap-verifier"
+      },
+      "specifications": [{ "id": "PAP", "version": "0.1, 0.2" }],
+      "documentation": ["https://github.com/agent-federation/pap-verifier"],
+      "relationships": [
+        {
+          "target": "contract-builder",
+          "type": "evidence-flow",
+          "evidence": "compat-spec.json: repositories.pap-verifier.consumes"
+        }
+      ],
+      "provenance": {
+        "status": "verified",
+        "source": "compat-spec.json + gh api",
+        "lastVerified": "2026-12-20"
+      }
+    },
+    {
+      "id": "contract-builder-independent",
+      "name": "contract-builder-independent",
+      "purpose": "Blind interop harness (prepare_blind_run / verify_snapshot) for independent verification experiments.",
+      "classification": "core",
+      "domain": "assurance",
+      "maturity": "experimental",
+      "location": {
+        "kind": "repository",
+        "url": "https://github.com/agent-federation/contract-builder-independent"
+      },
+      "documentation": ["https://github.com/agent-federation/contract-builder-independent"],
+      "relationships": [
+        {
+          "target": "contract-builder",
+          "type": "evidence-flow",
+          "evidence": "compat-spec.json: repositories.contract-builder-independent.consumes"
+        },
+        {
+          "target": "pap-verifier",
+          "type": "evidence-flow",
+          "evidence": "compat-spec.json: repositories.contract-builder-independent.consumes"
+        }
+      ],
+      "provenance": {
+        "status": "verified",
+        "source": "compat-spec.json + gh api",
+        "lastVerified": "2026-12-20"
+      }
+    },
+    {
+      "id": "tagw-conformance-blind",
+      "name": "tagw-conformance-blind",
+      "purpose": "Blind conformance snapshot for Trust-aware Agent Gateway v1.",
+      "classification": "core",
+      "domain": "assurance",
+      "maturity": "research",
+      "location": {
+        "kind": "repository",
+        "url": "https://github.com/agent-federation/tagw-conformance-blind"
+      },
+      "specifications": [{ "id": "tagw.conformance", "version": "1" }],
+      "documentation": ["https://github.com/agent-federation/tagw-conformance-blind"],
+      "relationships": [
+        {
+          "target": "trust-aware-agent-gateway",
+          "type": "evidence-flow",
+          "evidence": "Repository purpose: conformance snapshot for Gateway v1"
+        }
+      ],
+      "provenance": {
+        "status": "declared",
+        "source": "gh api description",
+        "lastVerified": "2026-12-20"
+      }
+    },
+    {
+      "id": "trust-aware-agent-gateway",
+      "name": "trust-aware-agent-gateway",
+      "purpose": "Explainable MCP gateway for contract-validated, provenance-aware agent delegation (evaluate_delegation, discover_agents).",
+      "classification": "core",
+      "domain": "runtime",
+      "maturity": "implemented",
+      "location": {
+        "kind": "repository",
+        "url": "https://github.com/agent-federation/trust-aware-agent-gateway"
+      },
+      "documentation": [
+        "https://github.com/agent-federation/trust-aware-agent-gateway",
+        "https://gateway.zae.life"
+      ],
+      "relationships": [
+        {
+          "target": "contract-builder",
+          "type": "technical-dependency",
+          "evidence": "compat-spec.json: repositories.trust-aware-agent-gateway.consumes"
+        },
+        {
+          "target": "uia",
+          "type": "technical-dependency",
+          "evidence": "compat-spec.json: repositories.trust-aware-agent-gateway.consumes"
+        }
+      ],
+      "provenance": {
+        "status": "verified",
+        "source": "compat-spec.json + gh api",
+        "lastVerified": "2026-12-20"
+      }
+    },
+    {
+      "id": "dsh-superagent-prototype",
+      "name": "dsh-superagent-prototype",
+      "purpose": "DeepSeek Harness plugin that turns GitHub, Telegram and Feishu activity into authorized tickets and worker runs; the federation's operations agent.",
+      "classification": "core",
+      "domain": "runtime",
+      "maturity": "experimental",
+      "location": {
+        "kind": "repository",
+        "url": "https://github.com/agent-federation/dsh-superagent-prototype"
+      },
+      "documentation": ["https://github.com/agent-federation/dsh-superagent-prototype"],
+      "relationships": [],
+      "provenance": {
+        "status": "verified",
+        "source": "gh api description",
+        "lastVerified": "2026-12-20"
+      }
+    },
+    {
+      "id": "contract-builder-independent-py-v2",
+      "name": "contract-builder-independent-py-v2",
+      "purpose": "Independent Python implementation for PAP and cross-language contract conformance research.",
+      "classification": "research",
+      "domain": "conformance-research",
+      "maturity": "research",
+      "location": {
+        "kind": "repository",
+        "url": "https://github.com/agent-federation/contract-builder-independent-py-v2"
+      },
+      "documentation": ["https://github.com/agent-federation/contract-builder-independent-py-v2"],
+      "relationships": [
+        {
+          "target": "contract-builder-independent",
+          "type": "conceptual",
+          "evidence": "Repository description: independent implementation for conformance research"
+        }
+      ],
+      "provenance": {
+        "status": "declared",
+        "source": "gh api description",
+        "lastVerified": "2026-12-20"
+      }
+    },
+    {
+      "id": "contract-builder-independent-rs-v2",
+      "name": "contract-builder-independent-rs-v2",
+      "purpose": "Independent Rust implementation for PAP and cross-language contract conformance research.",
+      "classification": "research",
+      "domain": "conformance-research",
+      "maturity": "research",
+      "location": {
+        "kind": "repository",
+        "url": "https://github.com/agent-federation/contract-builder-independent-rs-v2"
+      },
+      "documentation": ["https://github.com/agent-federation/contract-builder-independent-rs-v2"],
+      "relationships": [
+        {
+          "target": "contract-builder-independent",
+          "type": "conceptual",
+          "evidence": "Repository description: independent implementation for conformance research"
+        }
+      ],
+      "provenance": {
+        "status": "declared",
+        "source": "gh api description",
+        "lastVerified": "2026-12-20"
+      }
+    },
+    {
+      "id": "contract-builder-independent-go-v2",
+      "name": "contract-builder-independent-go-v2",
+      "purpose": "Independent Go implementation for PAP and cross-language contract conformance research.",
+      "classification": "research",
+      "domain": "conformance-research",
+      "maturity": "research",
+      "location": {
+        "kind": "repository",
+        "url": "https://github.com/agent-federation/contract-builder-independent-go-v2"
+      },
+      "documentation": ["https://github.com/agent-federation/contract-builder-independent-go-v2"],
+      "relationships": [
+        {
+          "target": "contract-builder-independent",
+          "type": "conceptual",
+          "evidence": "Repository description: independent implementation for conformance research"
+        }
+      ],
+      "provenance": {
+        "status": "declared",
+        "source": "gh api description",
+        "lastVerified": "2026-12-20"
+      }
+    },
+    {
+      "id": "contract-builder-independent-py-p2b",
+      "name": "contract-builder-independent-py-p2b",
+      "purpose": "Independent experimental Python implementation of the three PAP v0.1 required checks (Phase 2b blind-lab handoff).",
+      "classification": "experimental",
+      "domain": "blind-implementation",
+      "maturity": "experimental",
+      "location": {
+        "kind": "repository",
+        "url": "https://github.com/agent-federation/contract-builder-independent-py-p2b"
+      },
+      "documentation": ["https://github.com/agent-federation/contract-builder-independent-py-p2b"],
+      "relationships": [
+        {
+          "target": "contract-builder-independent",
+          "type": "conceptual",
+          "evidence": "Repository description: Phase 2b blind-lab handoff"
+        }
+      ],
+      "provenance": {
+        "status": "declared",
+        "source": "gh api description",
+        "lastVerified": "2026-12-20"
+      }
+    },
+    {
+      "id": "contract-builder-independent-rs-p2b",
+      "name": "contract-builder-independent-rs-p2b",
+      "purpose": "Independent experimental Rust implementation of the three PAP v0.1 required checks (Phase 2b blind-lab handoff).",
+      "classification": "experimental",
+      "domain": "blind-implementation",
+      "maturity": "experimental",
+      "location": {
+        "kind": "repository",
+        "url": "https://github.com/agent-federation/contract-builder-independent-rs-p2b"
+      },
+      "documentation": ["https://github.com/agent-federation/contract-builder-independent-rs-p2b"],
+      "relationships": [
+        {
+          "target": "contract-builder-independent",
+          "type": "conceptual",
+          "evidence": "Repository description: Phase 2b blind-lab handoff"
+        }
+      ],
+      "provenance": {
+        "status": "declared",
+        "source": "gh api description",
+        "lastVerified": "2026-12-20"
+      }
+    },
+    {
+      "id": "contract-builder-independent-go-p2b",
+      "name": "contract-builder-independent-go-p2b",
+      "purpose": "Independent experimental Go implementation of the three PAP v0.1 required checks (Phase 2b blind-lab handoff).",
+      "classification": "experimental",
+      "domain": "blind-implementation",
+      "maturity": "experimental",
+      "location": {
+        "kind": "repository",
+        "url": "https://github.com/agent-federation/contract-builder-independent-go-p2b"
+      },
+      "documentation": ["https://github.com/agent-federation/contract-builder-independent-go-p2b"],
+      "relationships": [
+        {
+          "target": "contract-builder-independent",
+          "type": "conceptual",
+          "evidence": "Repository description: Phase 2b blind-lab handoff"
+        }
+      ],
+      "provenance": {
+        "status": "declared",
+        "source": "gh api description",
+        "lastVerified": "2026-12-20"
+      }
+    },
+    {
+      "id": "p-e",
+      "name": "P-E (Pollen Event Protocol)",
+      "purpose": "External research on a provenance layer and conformance runs; developed outside the organization.",
+      "classification": "research",
+      "domain": "external-research",
+      "maturity": "research",
+      "location": { "kind": "external", "url": "https://github.com/zaebee/p-e" },
+      "documentation": ["https://github.com/zaebee/p-e"],
+      "relationships": [],
+      "provenance": {
+        "status": "declared",
+        "source": "gh search repos under zaebee; external ownership",
+        "lastVerified": "2026-12-20"
+      }
+    }
+  ]
+}

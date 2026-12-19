@@ -1,0 +1,226 @@
+{
+  "schema": "architecture-registry-view/0.1",
+  "generatedFrom": "architecture-registry.json",
+  "projects": [
+    {
+      "id": "contract-builder",
+      "name": "contract-builder",
+      "purpose": "Specification engine: CORE-000 spec, PAP v0.1 packer (pack:core000), trust policy and gate.",
+      "repository": "https://github.com/agent-federation/contract-builder",
+      "classification": "core",
+      "domain": "specification",
+      "maturity": "implemented",
+      "specifications": [
+        {
+          "id": "CORE-000",
+          "version": "0.1.0"
+        },
+        {
+          "id": "PAP",
+          "version": "0.1"
+        }
+      ],
+      "documentation": [
+        "https://github.com/agent-federation/contract-builder"
+      ]
+    },
+    {
+      "id": "contract-builder-independent",
+      "name": "contract-builder-independent",
+      "purpose": "Blind interop harness (prepare_blind_run / verify_snapshot) for independent verification experiments.",
+      "repository": "https://github.com/agent-federation/contract-builder-independent",
+      "classification": "core",
+      "domain": "assurance",
+      "maturity": "experimental",
+      "specifications": [],
+      "documentation": [
+        "https://github.com/agent-federation/contract-builder-independent"
+      ]
+    },
+    {
+      "id": "contract-builder-independent-go-p2b",
+      "name": "contract-builder-independent-go-p2b",
+      "purpose": "Independent experimental Go implementation of the three PAP v0.1 required checks (Phase 2b blind-lab handoff).",
+      "repository": "https://github.com/agent-federation/contract-builder-independent-go-p2b",
+      "classification": "experimental",
+      "domain": "blind-implementation",
+      "maturity": "experimental",
+      "specifications": [],
+      "documentation": [
+        "https://github.com/agent-federation/contract-builder-independent-go-p2b"
+      ]
+    },
+    {
+      "id": "contract-builder-independent-go-v2",
+      "name": "contract-builder-independent-go-v2",
+      "purpose": "Independent Go implementation for PAP and cross-language contract conformance research.",
+      "repository": "https://github.com/agent-federation/contract-builder-independent-go-v2",
+      "classification": "research",
+      "domain": "conformance-research",
+      "maturity": "research",
+      "specifications": [],
+      "documentation": [
+        "https://github.com/agent-federation/contract-builder-independent-go-v2"
+      ]
+    },
+    {
+      "id": "contract-builder-independent-py-p2b",
+      "name": "contract-builder-independent-py-p2b",
+      "purpose": "Independent experimental Python implementation of the three PAP v0.1 required checks (Phase 2b blind-lab handoff).",
+      "repository": "https://github.com/agent-federation/contract-builder-independent-py-p2b",
+      "classification": "experimental",
+      "domain": "blind-implementation",
+      "maturity": "experimental",
+      "specifications": [],
+      "documentation": [
+        "https://github.com/agent-federation/contract-builder-independent-py-p2b"
+      ]
+    },
+    {
+      "id": "contract-builder-independent-py-v2",
+      "name": "contract-builder-independent-py-v2",
+      "purpose": "Independent Python implementation for PAP and cross-language contract conformance research.",
+      "repository": "https://github.com/agent-federation/contract-builder-independent-py-v2",
+      "classification": "research",
+      "domain": "conformance-research",
+      "maturity": "research",
+      "specifications": [],
+      "documentation": [
+        "https://github.com/agent-federation/contract-builder-independent-py-v2"
+      ]
+    },
+    {
+      "id": "contract-builder-independent-rs-p2b",
+      "name": "contract-builder-independent-rs-p2b",
+      "purpose": "Independent experimental Rust implementation of the three PAP v0.1 required checks (Phase 2b blind-lab handoff).",
+      "repository": "https://github.com/agent-federation/contract-builder-independent-rs-p2b",
+      "classification": "experimental",
+      "domain": "blind-implementation",
+      "maturity": "experimental",
+      "specifications": [],
+      "documentation": [
+        "https://github.com/agent-federation/contract-builder-independent-rs-p2b"
+      ]
+    },
+    {
+      "id": "contract-builder-independent-rs-v2",
+      "name": "contract-builder-independent-rs-v2",
+      "purpose": "Independent Rust implementation for PAP and cross-language contract conformance research.",
+      "repository": "https://github.com/agent-federation/contract-builder-independent-rs-v2",
+      "classification": "research",
+      "domain": "conformance-research",
+      "maturity": "research",
+      "specifications": [],
+      "documentation": [
+        "https://github.com/agent-federation/contract-builder-independent-rs-v2"
+      ]
+    },
+    {
+      "id": "control-plane",
+      "name": ".github (control plane)",
+      "purpose": "Organization showcase, compat-spec.json, cross-repo pin checks and integration gates.",
+      "repository": "https://github.com/agent-federation/.github",
+      "classification": "core",
+      "domain": "control-plane",
+      "maturity": "implemented",
+      "specifications": [],
+      "documentation": [
+        "https://github.com/agent-federation/.github"
+      ]
+    },
+    {
+      "id": "dsh-superagent-prototype",
+      "name": "dsh-superagent-prototype",
+      "purpose": "DeepSeek Harness plugin that turns GitHub, Telegram and Feishu activity into authorized tickets and worker runs; the federation's operations agent.",
+      "repository": "https://github.com/agent-federation/dsh-superagent-prototype",
+      "classification": "core",
+      "domain": "runtime",
+      "maturity": "experimental",
+      "specifications": [],
+      "documentation": [
+        "https://github.com/agent-federation/dsh-superagent-prototype"
+      ]
+    },
+    {
+      "id": "p-e",
+      "name": "P-E (Pollen Event Protocol)",
+      "purpose": "External research on a provenance layer and conformance runs; developed outside the organization.",
+      "repository": "https://github.com/zaebee/p-e",
+      "classification": "research",
+      "domain": "external-research",
+      "maturity": "research",
+      "specifications": [],
+      "documentation": [
+        "https://github.com/zaebee/p-e"
+      ]
+    },
+    {
+      "id": "pap-verifier",
+      "name": "pap-verifier",
+      "purpose": "Independent offline PAP v0.1 and v0.2 verifier with no producer dependency (Tier B).",
+      "repository": "https://github.com/agent-federation/pap-verifier",
+      "classification": "core",
+      "domain": "assurance",
+      "maturity": "implemented",
+      "specifications": [
+        {
+          "id": "PAP",
+          "version": "0.1, 0.2"
+        }
+      ],
+      "documentation": [
+        "https://github.com/agent-federation/pap-verifier"
+      ]
+    },
+    {
+      "id": "tagw-conformance-blind",
+      "name": "tagw-conformance-blind",
+      "purpose": "Blind conformance snapshot for Trust-aware Agent Gateway v1.",
+      "repository": "https://github.com/agent-federation/tagw-conformance-blind",
+      "classification": "core",
+      "domain": "assurance",
+      "maturity": "research",
+      "specifications": [
+        {
+          "id": "tagw.conformance",
+          "version": "1"
+        }
+      ],
+      "documentation": [
+        "https://github.com/agent-federation/tagw-conformance-blind"
+      ]
+    },
+    {
+      "id": "trust-aware-agent-gateway",
+      "name": "trust-aware-agent-gateway",
+      "purpose": "Explainable MCP gateway for contract-validated, provenance-aware agent delegation (evaluate_delegation, discover_agents).",
+      "repository": "https://github.com/agent-federation/trust-aware-agent-gateway",
+      "classification": "core",
+      "domain": "runtime",
+      "maturity": "implemented",
+      "specifications": [],
+      "documentation": [
+        "https://github.com/agent-federation/trust-aware-agent-gateway",
+        "https://gateway.zae.life"
+      ]
+    },
+    {
+      "id": "uia",
+      "name": "uia",
+      "purpose": "UIA-CORE-001 reference implementation and engine lock for the CORE-001 build.",
+      "repository": "https://github.com/agent-federation/uia",
+      "classification": "core",
+      "domain": "specification",
+      "maturity": "implemented",
+      "specifications": [
+        {
+          "id": "UIA-CORE-001",
+          "version": "0.3.3"
+        }
+      ],
+      "documentation": [
+        "https://github.com/agent-federation/uia"
+      ]
+    }
+  ]
+}
