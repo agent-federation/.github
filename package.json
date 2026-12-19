@@ -27,6 +27,7 @@
     "docs:check": "bun scripts/generate-profile-docs.ts --check",
     "registry:generate": "bun scripts/architecture-registry.ts",
     "registry:check": "bun scripts/architecture-registry.ts --check",
+    "test:registry": "bun test tests/architecture-registry.test.ts",
     "ontology:generate": "bun scripts/ontology-inventory.ts",
     "ontology:check": "bun scripts/ontology-inventory.ts --check",
     "ontology:check:full": "bun scripts/ontology-inventory.ts --check --full",

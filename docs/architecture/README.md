@@ -13,14 +13,50 @@ gates. Registry records **reference** it and must not restate its values (`pinne
 Do not edit these by hand:
 
 - [`projects.md`](projects.md) — human-readable inventory grouped by classification.
-- [`projects.json`](projects.json) — website-consumable project artifact.
+- [`projects.json`](projects.json) — website-consumable artifact. It carries each project's
+  `location` (`kind` distinguishes `repository` from `external`), `relationships` with their
+  evidence, and `provenance`, so a consumer can rebuild the architecture graph and explain the
+  basis of every record without reading the source registry.
 
 ## Commands
 
 ```sh
 bun run registry:generate   # validate, then rewrite both views
 bun run registry:check      # validate and fail on invalid data or stale views
+bun run test:registry       # validator and generated-view tests
 ```
+
+CI runs `registry:check` and `test:registry`, so a stale view or an invalid record fails the
+control-plane workflow.
+
+## Relationships and evidence
+
+Every relationship carries evidence; an asserted edge without a traceable basis is rejected.
+Evidence is structured:
+
+| `kind` | `ref` | Checked by the validator |
+|---|---|---|
+| `compat-spec` | dot path into `compat-spec.json`; numeric segments index arrays, `key[ID]` selects the array element with that `id` | the path resolves |
+| `repository` | `https://` URL | must be an https URL |
+| `issue` | `owner/repo#N` or a GitHub URL | must match that shape |
+
+`integration-gate` relationships require `compat-spec` evidence that resolves to an object whose
+`id` starts with `GATE-`. `technical-dependency`, `integration-gate` and `blocked-by` are the
+dependency-bearing types; `conceptual` and `planned-integration` are never rendered as implemented
+dependencies.
+
+## Provenance
+
+`provenance` describes the basis of the record's metadata, not the project's quality:
+
+- `verified` — the named source was inspected in this change (file, API response or command) and
+  directly supports the record's metadata.
+- `declared` — the value comes from the project's own self-description or an in-repo declaration;
+  it was read, but the claim was not independently checked.
+- `provisional` — a tentative value that still needs review.
+
+None of these assert that an implementation exists, conforms or is secure. `verified` metadata
+does not mean verified behaviour or conformance.
 
 ## Updating the registry
 
@@ -32,9 +68,6 @@ bun run registry:check      # validate and fail on invalid data or stale views
   relationship targets (the validator reports them).
 - **Supersede a project:** point the old record at the new one with a `planned-integration` or
   `conceptual` relationship and mark the old one `deprecated`.
-- **Relationships:** `technical-dependency`, `integration-gate` and `blocked-by` require evidence
-  (a `compat-spec.json` path or a primary source). `conceptual` and `planned-integration` are never
-  rendered as implemented dependencies.
 
 ## Status dimensions
 

@@ -10,12 +10,15 @@
       "classification": "core",
       "domain": "control-plane",
       "maturity": "implemented",
-      "location": { "kind": "repository", "url": "https://github.com/agent-federation/.github" },
+      "location": {
+        "kind": "repository",
+        "url": "https://github.com/agent-federation/.github"
+      },
       "documentation": ["https://github.com/agent-federation/.github"],
       "relationships": [],
       "provenance": {
         "status": "verified",
-        "source": "gh api repos/agent-federation/.github",
+        "source": "repository inspection: scripts, compat-spec.json, profile",
         "lastVerified": "2026-12-20"
       }
     },
@@ -31,14 +34,20 @@
         "url": "https://github.com/agent-federation/contract-builder"
       },
       "specifications": [
-        { "id": "CORE-000", "version": "0.1.0" },
-        { "id": "PAP", "version": "0.1" }
+        {
+          "id": "CORE-000",
+          "version": "0.1.0"
+        },
+        {
+          "id": "PAP",
+          "version": "0.1"
+        }
       ],
       "documentation": ["https://github.com/agent-federation/contract-builder"],
       "relationships": [],
       "provenance": {
-        "status": "verified",
-        "source": "compat-spec.json + gh api",
+        "status": "declared",
+        "source": "compat-spec.json repositories.contract-builder; gh api description",
         "lastVerified": "2026-12-20"
       }
     },
@@ -49,19 +58,30 @@
       "classification": "core",
       "domain": "specification",
       "maturity": "implemented",
-      "location": { "kind": "repository", "url": "https://github.com/agent-federation/uia" },
-      "specifications": [{ "id": "UIA-CORE-001", "version": "0.3.3" }],
+      "location": {
+        "kind": "repository",
+        "url": "https://github.com/agent-federation/uia"
+      },
+      "specifications": [
+        {
+          "id": "UIA-CORE-001",
+          "version": "0.3.3"
+        }
+      ],
       "documentation": ["https://github.com/agent-federation/uia"],
       "relationships": [
         {
           "target": "contract-builder",
           "type": "technical-dependency",
-          "evidence": "compat-spec.json: enginePins[\"uia-core-001\"]"
+          "evidence": {
+            "kind": "compat-spec",
+            "ref": "enginePins.uia-core-001"
+          }
         }
       ],
       "provenance": {
-        "status": "verified",
-        "source": "compat-spec.json + gh api",
+        "status": "declared",
+        "source": "compat-spec.json repositories.uia; organization profile README",
         "lastVerified": "2026-12-20"
       }
     },
@@ -76,18 +96,34 @@
         "kind": "repository",
         "url": "https://github.com/agent-federation/pap-verifier"
       },
-      "specifications": [{ "id": "PAP", "version": "0.1, 0.2" }],
+      "specifications": [
+        {
+          "id": "PAP",
+          "version": "0.1, 0.2"
+        }
+      ],
       "documentation": ["https://github.com/agent-federation/pap-verifier"],
       "relationships": [
         {
           "target": "contract-builder",
           "type": "evidence-flow",
-          "evidence": "compat-spec.json: repositories.pap-verifier.consumes"
+          "evidence": {
+            "kind": "compat-spec",
+            "ref": "repositories.pap-verifier.consumes"
+          }
+        },
+        {
+          "target": "contract-builder",
+          "type": "integration-gate",
+          "evidence": {
+            "kind": "compat-spec",
+            "ref": "integrationGates[GATE-2]"
+          }
         }
       ],
       "provenance": {
-        "status": "verified",
-        "source": "compat-spec.json + gh api",
+        "status": "declared",
+        "source": "compat-spec.json repositories.pap-verifier; gh api description",
         "lastVerified": "2026-12-20"
       }
     },
@@ -107,17 +143,23 @@
         {
           "target": "contract-builder",
           "type": "evidence-flow",
-          "evidence": "compat-spec.json: repositories.contract-builder-independent.consumes"
+          "evidence": {
+            "kind": "compat-spec",
+            "ref": "repositories.contract-builder-independent.consumes.0"
+          }
         },
         {
           "target": "pap-verifier",
           "type": "evidence-flow",
-          "evidence": "compat-spec.json: repositories.contract-builder-independent.consumes"
+          "evidence": {
+            "kind": "compat-spec",
+            "ref": "repositories.contract-builder-independent.consumes.1"
+          }
         }
       ],
       "provenance": {
-        "status": "verified",
-        "source": "compat-spec.json + gh api",
+        "status": "declared",
+        "source": "compat-spec.json repositories.contract-builder-independent; gh api description",
         "lastVerified": "2026-12-20"
       }
     },
@@ -132,13 +174,21 @@
         "kind": "repository",
         "url": "https://github.com/agent-federation/tagw-conformance-blind"
       },
-      "specifications": [{ "id": "tagw.conformance", "version": "1" }],
+      "specifications": [
+        {
+          "id": "tagw.conformance",
+          "version": "1"
+        }
+      ],
       "documentation": ["https://github.com/agent-federation/tagw-conformance-blind"],
       "relationships": [
         {
           "target": "trust-aware-agent-gateway",
           "type": "evidence-flow",
-          "evidence": "Repository purpose: conformance snapshot for Gateway v1"
+          "evidence": {
+            "kind": "repository",
+            "ref": "https://github.com/agent-federation/tagw-conformance-blind"
+          }
         }
       ],
       "provenance": {
@@ -166,17 +216,23 @@
         {
           "target": "contract-builder",
           "type": "technical-dependency",
-          "evidence": "compat-spec.json: repositories.trust-aware-agent-gateway.consumes"
+          "evidence": {
+            "kind": "compat-spec",
+            "ref": "repositories.trust-aware-agent-gateway.consumes.0"
+          }
         },
         {
           "target": "uia",
           "type": "technical-dependency",
-          "evidence": "compat-spec.json: repositories.trust-aware-agent-gateway.consumes"
+          "evidence": {
+            "kind": "compat-spec",
+            "ref": "repositories.trust-aware-agent-gateway.consumes.1"
+          }
         }
       ],
       "provenance": {
-        "status": "verified",
-        "source": "compat-spec.json + gh api",
+        "status": "declared",
+        "source": "compat-spec.json repositories.trust-aware-agent-gateway; gh api description",
         "lastVerified": "2026-12-20"
       }
     },
@@ -194,7 +250,7 @@
       "documentation": ["https://github.com/agent-federation/dsh-superagent-prototype"],
       "relationships": [],
       "provenance": {
-        "status": "verified",
+        "status": "declared",
         "source": "gh api description",
         "lastVerified": "2026-12-20"
       }
@@ -215,7 +271,10 @@
         {
           "target": "contract-builder-independent",
           "type": "conceptual",
-          "evidence": "Repository description: independent implementation for conformance research"
+          "evidence": {
+            "kind": "repository",
+            "ref": "https://github.com/agent-federation/contract-builder-independent-py-v2"
+          }
         }
       ],
       "provenance": {
@@ -240,7 +299,10 @@
         {
           "target": "contract-builder-independent",
           "type": "conceptual",
-          "evidence": "Repository description: independent implementation for conformance research"
+          "evidence": {
+            "kind": "repository",
+            "ref": "https://github.com/agent-federation/contract-builder-independent-rs-v2"
+          }
         }
       ],
       "provenance": {
@@ -265,7 +327,10 @@
         {
           "target": "contract-builder-independent",
           "type": "conceptual",
-          "evidence": "Repository description: independent implementation for conformance research"
+          "evidence": {
+            "kind": "repository",
+            "ref": "https://github.com/agent-federation/contract-builder-independent-go-v2"
+          }
         }
       ],
       "provenance": {
@@ -290,7 +355,10 @@
         {
           "target": "contract-builder-independent",
           "type": "conceptual",
-          "evidence": "Repository description: Phase 2b blind-lab handoff"
+          "evidence": {
+            "kind": "repository",
+            "ref": "https://github.com/agent-federation/contract-builder-independent-py-p2b"
+          }
         }
       ],
       "provenance": {
@@ -315,7 +383,10 @@
         {
           "target": "contract-builder-independent",
           "type": "conceptual",
-          "evidence": "Repository description: Phase 2b blind-lab handoff"
+          "evidence": {
+            "kind": "repository",
+            "ref": "https://github.com/agent-federation/contract-builder-independent-rs-p2b"
+          }
         }
       ],
       "provenance": {
@@ -340,7 +411,10 @@
         {
           "target": "contract-builder-independent",
           "type": "conceptual",
-          "evidence": "Repository description: Phase 2b blind-lab handoff"
+          "evidence": {
+            "kind": "repository",
+            "ref": "https://github.com/agent-federation/contract-builder-independent-go-p2b"
+          }
         }
       ],
       "provenance": {
@@ -356,12 +430,15 @@
       "classification": "research",
       "domain": "external-research",
       "maturity": "research",
-      "location": { "kind": "external", "url": "https://github.com/zaebee/p-e" },
+      "location": {
+        "kind": "external",
+        "url": "https://github.com/zaebee/p-e"
+      },
       "documentation": ["https://github.com/zaebee/p-e"],
       "relationships": [],
       "provenance": {
         "status": "declared",
-        "source": "gh search repos under zaebee; external ownership",
+        "source": "gh search repos under zaebee (external ownership)",
         "lastVerified": "2026-12-20"
       }
     }

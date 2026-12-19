@@ -28,7 +28,7 @@ const RELATIONSHIP_TYPES = [
   "planned-integration",
   "blocked-by",
 ] as const;
-const EVIDENCED_TYPES = new Set<string>(["technical-dependency", "integration-gate", "blocked-by"]);
+const EVIDENCE_KINDS = ["compat-spec", "repository", "issue"] as const;
 const PROVENANCE_STATUSES = ["verified", "declared", "provisional"] as const;
 // compat-spec.json owns these; a registry record restating them is a second source of truth.
 const FORBIDDEN_KEYS = [
@@ -41,12 +41,16 @@ const FORBIDDEN_KEYS = [
   "trackingRef",
 ];
 
-interface Relationship {
+export interface Evidence {
+  kind: string;
+  ref: string;
+}
+export interface Relationship {
   target: string;
   type: string;
-  evidence?: string;
+  evidence?: Evidence;
 }
-interface Project {
+export interface Project {
   id: string;
   name: string;
   purpose: string;
@@ -59,12 +63,12 @@ interface Project {
   relationships?: Relationship[];
   provenance?: { status: string; source: string; lastVerified: string };
 }
-interface Registry {
+export interface Registry {
   schema: string;
   lastVerified?: string;
   projects: Project[];
 }
-interface CompatSpec {
+export interface CompatSpec {
   repositories?: Record<string, { slug?: unknown }>;
 }
 
@@ -80,7 +84,92 @@ function isIsoDate(value: unknown): boolean {
   return typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value);
 }
 
-function validate(registry: Registry, compat: CompatSpec): string[] {
+function isObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+/**
+ * Resolve a dot path inside compat-spec.json. Numeric segments index arrays;
+ * `key[ID]` selects the array element whose `id` equals ID (for gate lists).
+ */
+export function resolveCompatPath(
+  spec: unknown,
+  path: string,
+): { found: boolean; value?: unknown } {
+  let current: unknown = spec;
+  for (const segment of path.split(".")) {
+    const selector = /^([^[\]]+)\[([^[\]]+)\]$/.exec(segment);
+    if (selector) {
+      const key = selector[1]!;
+      const id = selector[2]!;
+      if (!isObject(current)) return { found: false };
+      const list = current[key];
+      if (!Array.isArray(list)) return { found: false };
+      const match = list.find((item) => isObject(item) && item.id === id);
+      if (match === undefined) return { found: false };
+      current = match;
+      continue;
+    }
+    if (Array.isArray(current)) {
+      const index = Number(segment);
+      if (!Number.isInteger(index) || index < 0 || index >= current.length) return { found: false };
+      current = current[index];
+      continue;
+    }
+    if (!isObject(current) || !(segment in current)) return { found: false };
+    current = current[segment];
+  }
+  return { found: true, value: current };
+}
+
+function validateEvidence(
+  project: Project,
+  rel: Relationship,
+  compat: CompatSpec,
+  errors: string[],
+): void {
+  const where = `${project.id} -> ${rel.target}`;
+  const evidence = rel.evidence;
+  if (!evidence) {
+    errors.push(`${where}: missing evidence for '${rel.type}'`);
+    return;
+  }
+  if (!EVIDENCE_KINDS.includes(evidence.kind as (typeof EVIDENCE_KINDS)[number])) {
+    errors.push(`${where}: unknown evidence kind '${evidence.kind}'`);
+    return;
+  }
+  if (!evidence.ref?.trim()) {
+    errors.push(`${where}: missing evidence.ref`);
+    return;
+  }
+  if (rel.type === "integration-gate" && evidence.kind !== "compat-spec") {
+    errors.push(`${where}: 'integration-gate' requires compat-spec evidence`);
+  }
+  if (evidence.kind === "compat-spec") {
+    const resolved = resolveCompatPath(compat, evidence.ref);
+    if (!resolved.found) {
+      errors.push(`${where}: compat-spec evidence '${evidence.ref}' does not resolve`);
+      return;
+    }
+    if (rel.type === "integration-gate") {
+      const value = resolved.value;
+      if (!isObject(value) || typeof value.id !== "string" || !value.id.startsWith("GATE-")) {
+        errors.push(`${where}: integration-gate evidence must resolve to a GATE-* definition`);
+      }
+    }
+  }
+  if (evidence.kind === "repository" && !/^https:\/\//.test(evidence.ref)) {
+    errors.push(`${where}: repository evidence must be an https URL`);
+  }
+  if (
+    evidence.kind === "issue" &&
+    !/^(https:\/\/github\.com\/)?[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+#\d+$/.test(evidence.ref)
+  ) {
+    errors.push(`${where}: issue evidence must be '<owner>/<repo>#<n>' or a GitHub URL`);
+  }
+}
+
+export function validate(registry: Registry, compat: CompatSpec): string[] {
   const errors: string[] = [];
   if (registry.schema !== SCHEMA) {
     errors.push(`schema must be '${SCHEMA}' (got '${registry.schema}')`);
@@ -144,9 +233,7 @@ function validate(registry: Registry, compat: CompatSpec): string[] {
       if (!RELATIONSHIP_TYPES.includes(rel.type as (typeof RELATIONSHIP_TYPES)[number])) {
         errors.push(`${project.id}: unknown relationship type '${rel.type}'`);
       }
-      if (EVIDENCED_TYPES.has(rel.type) && !rel.evidence?.trim()) {
-        errors.push(`${project.id} -> ${rel.target}: '${rel.type}' requires evidence`);
-      }
+      validateEvidence(project, rel, compat, errors);
     }
     if (project.maturity === "blocked" && !relationships.some((r) => r.type === "blocked-by")) {
       errors.push(`${project.id}: maturity 'blocked' requires a 'blocked-by' relationship`);
@@ -167,7 +254,7 @@ function validate(registry: Registry, compat: CompatSpec): string[] {
   return errors;
 }
 
-function renderMarkdown(registry: Registry): string {
+export function renderMarkdown(registry: Registry): string {
   const lines: string[] = [];
   lines.push("# Architecture registry view");
   lines.push("");
@@ -198,7 +285,7 @@ function renderMarkdown(registry: Registry): string {
   return `${lines.join("\n").trimEnd()}\n`;
 }
 
-function renderJson(registry: Registry): string {
+export function renderJson(registry: Registry): string {
   const projects = registry.projects
     .slice()
     .sort((a, b) => a.id.localeCompare(b.id))
@@ -206,12 +293,18 @@ function renderJson(registry: Registry): string {
       id: project.id,
       name: project.name,
       purpose: project.purpose,
-      repository: project.location.url,
+      location: { kind: project.location.kind, url: project.location.url },
       classification: project.classification,
       domain: project.domain,
       maturity: project.maturity,
       specifications: project.specifications ?? [],
       documentation: project.documentation ?? [],
+      relationships: (project.relationships ?? []).map((rel) => ({
+        target: rel.target,
+        type: rel.type,
+        evidence: rel.evidence ?? null,
+      })),
+      provenance: project.provenance ?? null,
     }));
   return `${JSON.stringify(
     { schema: VIEW_JSON_SCHEMA, generatedFrom: "architecture-registry.json", projects },
@@ -271,4 +364,4 @@ function main(): void {
   );
 }
 
-main();
+if (import.meta.main) main();
