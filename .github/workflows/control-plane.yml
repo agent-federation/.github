@@ -85,3 +85,9 @@ jobs:
 
       - name: Docs check
         run: bun run docs:check
+
+      - name: Architecture registry check
+        run: bun run registry:check
+
+      - name: Test architecture registry
+        run: bun run test:registry

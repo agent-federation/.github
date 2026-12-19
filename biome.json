@@ -8,6 +8,7 @@
       "!**/.agents",
       "!**/.agent/contribution/examples",
       "!docs/ontology/inventory.json",
+      "!docs/architecture/projects.json",
       "!**/*.md",
       "!node_modules",
       "!contract-builder",
