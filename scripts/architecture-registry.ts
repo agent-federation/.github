@@ -88,6 +88,11 @@ function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+function canonicalGithubSlug(url: string): string | undefined {
+  const match = /^https:\/\/github\.com\/([^/]+)\/([^/]+)\/?$/.exec(url);
+  return match ? `${match[1]}/${match[2]}` : undefined;
+}
+
 /**
  * Resolve a dot path inside compat-spec.json. Numeric segments index arrays;
  * `key[ID]` selects the array element whose `id` equals ID (for gate lists).
@@ -161,6 +166,17 @@ function validateEvidence(
         const participants = Array.isArray(value.repos)
           ? value.repos.filter((repo): repo is string => typeof repo === "string")
           : [];
+        const participantSlugs = new Set<string>();
+        for (const repo of participants) {
+          const slug = compat.repositories?.[repo]?.slug;
+          if (typeof slug !== "string") {
+            errors.push(
+              `${where}: gate ${gateId} participant '${repo}' has no compat-spec repository entry`,
+            );
+            continue;
+          }
+          participantSlugs.add(slug);
+        }
         for (const endpoint of [project, projectsById.get(rel.target)]) {
           if (endpoint?.location.kind !== "repository") {
             errors.push(
@@ -168,8 +184,25 @@ function validateEvidence(
             );
             continue;
           }
-          const repoName = endpoint.location.url.replace(/\/+$/, "").split("/").pop();
-          if (!repoName || !participants.includes(repoName)) {
+          const slug = canonicalGithubSlug(endpoint.location.url);
+          if (!slug) {
+            errors.push(
+              `${where}: '${endpoint.id}' location is not a canonical GitHub repository URL`,
+            );
+            continue;
+          }
+          const pinned = compat.repositories?.[endpoint.id]?.slug;
+          if (typeof pinned !== "string") {
+            errors.push(`${where}: '${endpoint.id}' is not a compat-spec repository`);
+            continue;
+          }
+          if (slug !== pinned) {
+            errors.push(
+              `${where}: '${endpoint.id}' location '${slug}' does not match compat-spec slug '${pinned}'`,
+            );
+            continue;
+          }
+          if (!participantSlugs.has(slug)) {
             errors.push(`${where}: '${endpoint.id}' is not a declared participant of ${gateId}`);
           }
         }
@@ -239,6 +272,13 @@ export function validate(registry: Registry, compat: CompatSpec): string[] {
         errors.push(`${where}: field '${key}' duplicates compat-spec.json; reference it instead`);
       }
     }
+  }
+
+  const locations = new Map<string, string>();
+  for (const project of registry.projects) {
+    const existing = locations.get(project.location.url);
+    if (existing) errors.push(`${project.id}: duplicate location URL (also used by ${existing})`);
+    else locations.set(project.location.url, project.id);
   }
 
   const projectsById = new Map(registry.projects.map((project) => [project.id, project]));

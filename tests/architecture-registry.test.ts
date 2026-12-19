@@ -8,12 +8,21 @@ import {
   validate,
 } from "../scripts/architecture-registry.js";
 
-const compatJson = {
+const baseCompatJson = {
   repositories: { svc: { slug: "agent-federation/svc" } },
   enginePins: { "uia-core-001": { commit: "a".repeat(40) } },
   integrationGates: [{ id: "GATE-1", name: "test gate", repos: ["svc", "gateway"] }],
 };
-const compat: CompatSpec = compatJson;
+const compat: CompatSpec = baseCompatJson;
+
+const gateCompatJson = {
+  ...baseCompatJson,
+  repositories: {
+    svc: { slug: "agent-federation/svc" },
+    gateway: { slug: "agent-federation/gateway" },
+  },
+};
+const gateCompat: CompatSpec = gateCompatJson;
 
 function makeProject(overrides: Partial<Project> = {}): Project {
   return {
@@ -33,6 +42,14 @@ function makeRegistry(...projects: Project[]): Registry {
   return { schema: "architecture-registry/0.1", projects };
 }
 
+function repoProject(id: string): Project {
+  return makeProject({
+    id,
+    name: id,
+    location: { kind: "repository", url: `https://github.com/agent-federation/${id}` },
+  });
+}
+
 function externalPeer(): Project {
   return makeProject({
     id: "peer",
@@ -48,39 +65,41 @@ function externalPeer(): Project {
   });
 }
 
-function repoProject(id: string): Project {
-  return makeProject({
-    id,
-    name: id,
-    location: { kind: "repository", url: `https://github.com/agent-federation/${id}` },
-  });
+function gateEdge(target: string): Project["relationships"] {
+  return [
+    {
+      target,
+      type: "integration-gate",
+      evidence: { kind: "compat-spec", ref: "integrationGates[GATE-1]" },
+    },
+  ];
 }
 
-function errorsOf(registry: Registry): string[] {
-  return validate(registry, compat);
+function errorsOf(registry: Registry, spec: CompatSpec = compat): string[] {
+  return validate(registry, spec);
 }
 
-function expectError(registry: Registry, fragment: string): void {
-  expect(errorsOf(registry).some((e) => e.includes(fragment))).toBe(true);
+function expectError(registry: Registry, fragment: string, spec: CompatSpec = compat): void {
+  expect(errorsOf(registry, spec).some((e) => e.includes(fragment))).toBe(true);
 }
 
 describe("resolveCompatPath", () => {
   test("resolves object paths and array indexes", () => {
-    expect(resolveCompatPath(compatJson, "repositories.svc.slug")).toEqual({
+    expect(resolveCompatPath(baseCompatJson, "repositories.svc.slug")).toEqual({
       found: true,
       value: "agent-federation/svc",
     });
   });
 
   test("resolves array elements by id selector", () => {
-    const resolved = resolveCompatPath(compatJson, "integrationGates[GATE-1]");
+    const resolved = resolveCompatPath(baseCompatJson, "integrationGates[GATE-1]");
     expect(resolved.found).toBe(true);
     expect((resolved.value as { id: string }).id).toBe("GATE-1");
   });
 
   test("reports missing paths and unknown ids", () => {
-    expect(resolveCompatPath(compatJson, "repositories.nope.slug").found).toBe(false);
-    expect(resolveCompatPath(compatJson, "integrationGates[GATE-9]").found).toBe(false);
+    expect(resolveCompatPath(baseCompatJson, "repositories.nope.slug").found).toBe(false);
+    expect(resolveCompatPath(baseCompatJson, "integrationGates[GATE-9]").found).toBe(false);
   });
 });
 
@@ -91,6 +110,10 @@ describe("validate", () => {
 
   test("rejects duplicate ids", () => {
     expectError(makeRegistry(makeProject(), makeProject()), "duplicate id");
+  });
+
+  test("rejects duplicate location URLs", () => {
+    expectError(makeRegistry(makeProject(), makeProject({ id: "svc-copy" })), "duplicate location");
   });
 
   test("rejects unknown maturity and classification", () => {
@@ -153,45 +176,57 @@ describe("validate", () => {
     expectError(makeRegistry(project), "requires compat-spec evidence");
   });
 
-  test("accepts a resolved integration gate whose endpoints are participants", () => {
-    const project = makeProject({
-      relationships: [
-        {
-          target: "gateway",
-          type: "integration-gate",
-          evidence: { kind: "compat-spec", ref: "integrationGates[GATE-1]" },
-        },
-      ],
-    });
-    expect(errorsOf(makeRegistry(project, repoProject("gateway")))).toEqual([]);
+  test("accepts an integration gate whose endpoints are participants", () => {
+    const project = makeProject({ relationships: gateEdge("gateway") });
+    expect(errorsOf(makeRegistry(project, repoProject("gateway")), gateCompat)).toEqual([]);
   });
 
   test("rejects an existing gate attached to non-participant endpoints", () => {
-    const project = makeProject({
-      relationships: [
-        {
-          target: "outsider",
-          type: "integration-gate",
-          evidence: { kind: "compat-spec", ref: "integrationGates[GATE-1]" },
-        },
-      ],
-    });
-    expectError(makeRegistry(project, repoProject("outsider")), "is not a declared participant");
+    const outsiderCompat: CompatSpec = {
+      ...gateCompatJson,
+      repositories: {
+        ...gateCompatJson.repositories,
+        outsider: { slug: "agent-federation/outsider" },
+      },
+    };
+    const project = makeProject({ relationships: gateEdge("outsider") });
+    expectError(
+      makeRegistry(project, repoProject("outsider")),
+      "is not a declared participant",
+      outsiderCompat,
+    );
   });
 
   test("rejects an integration gate whose endpoint is not a repository project", () => {
-    const project = makeProject({
-      relationships: [
-        {
-          target: "peer",
-          type: "integration-gate",
-          evidence: { kind: "compat-spec", ref: "integrationGates[GATE-1]" },
-        },
-      ],
-    });
+    const project = makeProject({ relationships: gateEdge("peer") });
     expectError(
       makeRegistry(project, externalPeer()),
       "integration-gate endpoints must be repository projects",
+      gateCompat,
+    );
+  });
+
+  test("rejects a gate endpoint whose URL only shares the repository name", () => {
+    const project = makeProject({
+      location: { kind: "repository", url: "https://evil.example/some-org/svc" },
+      relationships: gateEdge("gateway"),
+    });
+    expectError(
+      makeRegistry(project, repoProject("gateway")),
+      "not a canonical GitHub repository URL",
+      gateCompat,
+    );
+  });
+
+  test("rejects a gate endpoint with a matching name but a different owner", () => {
+    const project = makeProject({
+      location: { kind: "repository", url: "https://github.com/evil/svc" },
+      relationships: gateEdge("gateway"),
+    });
+    expectError(
+      makeRegistry(project, repoProject("gateway")),
+      "does not match compat-spec slug",
+      gateCompat,
     );
   });
 
