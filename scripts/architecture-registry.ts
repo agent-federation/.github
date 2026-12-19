@@ -126,6 +126,7 @@ function validateEvidence(
   project: Project,
   rel: Relationship,
   compat: CompatSpec,
+  projectsById: Map<string, Project>,
   errors: string[],
 ): void {
   const where = `${project.id} -> ${rel.target}`;
@@ -155,6 +156,23 @@ function validateEvidence(
       const value = resolved.value;
       if (!isObject(value) || typeof value.id !== "string" || !value.id.startsWith("GATE-")) {
         errors.push(`${where}: integration-gate evidence must resolve to a GATE-* definition`);
+      } else {
+        const gateId = value.id;
+        const participants = Array.isArray(value.repos)
+          ? value.repos.filter((repo): repo is string => typeof repo === "string")
+          : [];
+        for (const endpoint of [project, projectsById.get(rel.target)]) {
+          if (endpoint?.location.kind !== "repository") {
+            errors.push(
+              `${where}: integration-gate endpoints must be repository projects (${endpoint?.id ?? rel.target})`,
+            );
+            continue;
+          }
+          const repoName = endpoint.location.url.replace(/\/+$/, "").split("/").pop();
+          if (!repoName || !participants.includes(repoName)) {
+            errors.push(`${where}: '${endpoint.id}' is not a declared participant of ${gateId}`);
+          }
+        }
       }
     }
   }
@@ -223,6 +241,7 @@ export function validate(registry: Registry, compat: CompatSpec): string[] {
     }
   }
 
+  const projectsById = new Map(registry.projects.map((project) => [project.id, project]));
   for (const project of registry.projects) {
     const relationships = project.relationships ?? [];
     for (const rel of relationships) {
@@ -233,7 +252,7 @@ export function validate(registry: Registry, compat: CompatSpec): string[] {
       if (!RELATIONSHIP_TYPES.includes(rel.type as (typeof RELATIONSHIP_TYPES)[number])) {
         errors.push(`${project.id}: unknown relationship type '${rel.type}'`);
       }
-      validateEvidence(project, rel, compat, errors);
+      validateEvidence(project, rel, compat, projectsById, errors);
     }
     if (project.maturity === "blocked" && !relationships.some((r) => r.type === "blocked-by")) {
       errors.push(`${project.id}: maturity 'blocked' requires a 'blocked-by' relationship`);

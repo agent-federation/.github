@@ -41,7 +41,7 @@ Evidence is structured:
 | `issue` | `owner/repo#N` or a GitHub URL | must match that shape |
 
 `integration-gate` relationships require `compat-spec` evidence that resolves to an object whose
-`id` starts with `GATE-`. `technical-dependency`, `integration-gate` and `blocked-by` are the
+`id` starts with `GATE-`, and both endpoints must be listed in that gate's `repos`. `technical-dependency`, `integration-gate` and `blocked-by` are the
 dependency-bearing types; `conceptual` and `planned-integration` are never rendered as implemented
 dependencies.
 

@@ -11,7 +11,7 @@ import {
 const compatJson = {
   repositories: { svc: { slug: "agent-federation/svc" } },
   enginePins: { "uia-core-001": { commit: "a".repeat(40) } },
-  integrationGates: [{ id: "GATE-1", name: "test gate" }],
+  integrationGates: [{ id: "GATE-1", name: "test gate", repos: ["svc", "gateway"] }],
 };
 const compat: CompatSpec = compatJson;
 
@@ -45,6 +45,14 @@ function externalPeer(): Project {
         evidence: { kind: "issue", ref: "agent-federation/.github#36" },
       },
     ],
+  });
+}
+
+function repoProject(id: string): Project {
+  return makeProject({
+    id,
+    name: id,
+    location: { kind: "repository", url: `https://github.com/agent-federation/${id}` },
   });
 }
 
@@ -145,7 +153,33 @@ describe("validate", () => {
     expectError(makeRegistry(project), "requires compat-spec evidence");
   });
 
-  test("accepts a resolved integration gate", () => {
+  test("accepts a resolved integration gate whose endpoints are participants", () => {
+    const project = makeProject({
+      relationships: [
+        {
+          target: "gateway",
+          type: "integration-gate",
+          evidence: { kind: "compat-spec", ref: "integrationGates[GATE-1]" },
+        },
+      ],
+    });
+    expect(errorsOf(makeRegistry(project, repoProject("gateway")))).toEqual([]);
+  });
+
+  test("rejects an existing gate attached to non-participant endpoints", () => {
+    const project = makeProject({
+      relationships: [
+        {
+          target: "outsider",
+          type: "integration-gate",
+          evidence: { kind: "compat-spec", ref: "integrationGates[GATE-1]" },
+        },
+      ],
+    });
+    expectError(makeRegistry(project, repoProject("outsider")), "is not a declared participant");
+  });
+
+  test("rejects an integration gate whose endpoint is not a repository project", () => {
     const project = makeProject({
       relationships: [
         {
@@ -155,7 +189,10 @@ describe("validate", () => {
         },
       ],
     });
-    expect(errorsOf(makeRegistry(project, externalPeer()))).toEqual([]);
+    expectError(
+      makeRegistry(project, externalPeer()),
+      "integration-gate endpoints must be repository projects",
+    );
   });
 
   test("rejects blocked maturity without a blocked-by relationship", () => {
