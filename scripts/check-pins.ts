@@ -2,6 +2,7 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { isSha, validateEnginePin, validateRepositoryPins } from "./federation-helpers.js";
 
 const ROOT = resolve(import.meta.dir, "..");
 const SPEC_PATH = resolve(ROOT, "compat-spec.json");
@@ -40,10 +41,6 @@ function gitHead(dir: string): { head: string | null; error: string | null } {
   }
 }
 
-function isSha(value: string): boolean {
-  return /^[0-9a-f]{40}$/.test(value);
-}
-
 function main(): void {
   if (!existsSync(SPEC_PATH)) {
     console.error("compat-spec.json not found");
@@ -59,23 +56,9 @@ function main(): void {
   }
 
   // Validate the engine pin before any file or checkout checks.
-  const enginePins = spec.enginePins as unknown;
-  const enginePin =
-    enginePins && typeof enginePins === "object"
-      ? (enginePins as Record<string, unknown>)["uia-core-001"]
-      : undefined;
-  const engineCommit =
-    enginePin && typeof enginePin === "object"
-      ? (enginePin as Record<string, unknown>).commit
-      : undefined;
-  if (typeof engineCommit !== "string" || engineCommit.length === 0) {
-    console.error('compat-spec.json: enginePins["uia-core-001"].commit is missing or empty');
-    process.exit(1);
-  }
-  if (!isSha(engineCommit)) {
-    console.error(
-      `compat-spec.json: enginePins["uia-core-001"].commit is not a 40-hex SHA (${engineCommit})`,
-    );
+  const enginePin = validateEnginePin(spec);
+  if (!enginePin.ok) {
+    console.error(enginePin.error);
     process.exit(1);
   }
 
@@ -85,12 +68,9 @@ function main(): void {
   let failed = 0;
 
   // Validate immutable pin format.
-  for (const [name, repo] of Object.entries(spec.repositories)) {
-    if (!isSha(repo.pinnedSha)) {
-      failed++;
-      errors.push(`${name}: pinnedSha is not a 40-hex SHA (${repo.pinnedSha})`);
-    }
-  }
+  const pinErrors = validateRepositoryPins(spec.repositories);
+  failed += pinErrors.length;
+  errors.push(...pinErrors);
   if (Object.keys(spec.repositories).length > 0 && errors.length === 0) {
     // Count spec validation as one checked item.
     checked++;

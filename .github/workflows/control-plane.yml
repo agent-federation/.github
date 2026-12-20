@@ -177,6 +177,9 @@ jobs:
       - name: Test contribution evidence validator
         run: bun run test:contribution
 
+      - name: Test federation helpers
+        run: bun run test:helpers
+
       - name: Test CI checkout logic
         run: bun run test:ci
 
