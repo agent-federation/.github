@@ -8,6 +8,9 @@ const DEFAULT_SPEC_PATH = resolve(ROOT, "compat-spec.json");
 const SCHEMA_PATH = resolve(ROOT, "specs/compat-spec.schema.json");
 
 const SLUG_PATTERN = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
+// The control-plane repository hosts compat-spec.json itself, so topology
+// nodes may reference it even though it is not a pinned sibling repository.
+const CONTROL_PLANE_REPOSITORY_SLUG = "agent-federation/.github";
 // The four established public federation surfaces (gateway, offline verifier,
 // registry, and spec index). scripts/validate-specs.ts enforces the same set.
 const REQUIRED_NODE_IDS = ["node:gateway", "node:verify", "node:registry", "node:spec"];
@@ -134,8 +137,15 @@ function validateCompatSpecSemantics(spec: Record<string, unknown>): string[] {
   const topology = spec.topology;
   if (isObject(topology) && Array.isArray(topology.federationNodes)) {
     const nodeIds = new Set<string>();
+    const allowedTopologySlugs = new Set([...repositorySlugs, CONTROL_PLANE_REPOSITORY_SLUG]);
     for (const [index, node] of topology.federationNodes.entries()) {
-      if (!isObject(node) || typeof node.id !== "string" || node.id.length === 0) continue;
+      if (!isObject(node)) continue;
+      if (typeof node.repo === "string" && !allowedTopologySlugs.has(node.repo)) {
+        errors.push(
+          `$.topology.federationNodes[${index}].repo: unknown repository slug ${JSON.stringify(node.repo)}; must match a repositories[].slug or ${CONTROL_PLANE_REPOSITORY_SLUG}`,
+        );
+      }
+      if (typeof node.id !== "string" || node.id.length === 0) continue;
       if (nodeIds.has(node.id)) {
         errors.push(
           `$.topology.federationNodes[${index}].id: duplicate federation node id ${JSON.stringify(node.id)}`,

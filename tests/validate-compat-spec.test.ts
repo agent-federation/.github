@@ -153,6 +153,24 @@ test("malformed topology entries fail with field-level messages", () => {
   );
 });
 
+test("topology node repositories must match declared slugs or the control-plane slug", () => {
+  const unknownRepository = cloneSpec();
+  unknownRepository.topology.federationNodes[0]!.repo = "agent-federation/unknown-repo";
+  expectFieldError(
+    unknownRepository,
+    "$.topology.federationNodes[0].repo",
+    'unknown repository slug "agent-federation/unknown-repo"',
+  );
+
+  const repositoryKeyInsteadOfSlug = cloneSpec();
+  repositoryKeyInsteadOfSlug.topology.federationNodes[0]!.repo = "uia";
+  expectFieldError(
+    repositoryKeyInsteadOfSlug,
+    "$.topology.federationNodes[0].repo",
+    "does not match pattern",
+  );
+});
+
 test("malformed links fail with field-level messages", () => {
   const badDemo = cloneSpec();
   badDemo.links.demo = "not a url";
