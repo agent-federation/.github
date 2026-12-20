@@ -165,18 +165,20 @@ function runCheckout(
   };
 }
 
-function createStrictHeadGitShim(dir: string): string {
+function createStrictGitShim(dir: string, rejectedRemotes: string[]): string {
   const realGit = Bun.which("git");
   if (!realGit) throw new Error("git executable not found");
-  const binDir = join(dir, "strict-head-git");
+  const binDir = join(dir, "strict-git");
   mkdirSync(binDir);
   const shim = `#!/bin/bash
 prev=""
 for arg in "$@"; do
-  if [[ "$prev" == "head" && "$arg" =~ ^[0-9a-f]{40}([0-9a-f]{24})?$ ]]; then
-    echo "fatal: remote error: upload-pack: not our ref $arg" >&2
-    exit 1
-  fi
+  for remote in ${rejectedRemotes.join(" ")}; do
+    if [[ "$prev" == "$remote" && "$arg" =~ ^[0-9a-f]{40}([0-9a-f]{24})?$ ]]; then
+      echo "fatal: remote error: upload-pack: not our ref $arg" >&2
+      exit 1
+    fi
+  done
   prev="$arg"
 done
 exec "${realGit}" "$@"
@@ -240,7 +242,7 @@ test("checks out the exact event SHA after the branch moves", () => {
   }
 });
 
-test("checks out the exact event SHA after a force-push", () => {
+test("checks out the exact event SHA after a push-event force-push", () => {
   const fixture = createFixture();
   try {
     const eventSha = commitFile(fixture.work, "marker.txt", "original\n", "original");
@@ -265,7 +267,13 @@ test("checks out the exact event SHA after a force-push", () => {
     const result = runCheckout(
       script,
       ws,
-      { CHECKOUT_REPO: "acme/demo", CHECKOUT_REF: "main", CHECKOUT_SHA: eventSha },
+      {
+        CHECKOUT_REPO: "acme/demo",
+        CHECKOUT_REF: "main",
+        CHECKOUT_SHA: eventSha,
+        CHECKOUT_BASE_REPO: "acme/demo",
+        CHECKOUT_PR: "",
+      },
       { repo: "acme/demo", remote: fixture.remote },
     );
     expect(result.status, result.stderr).toBe(0);
@@ -312,11 +320,13 @@ test("recovers a force-pushed fork event SHA from the base PR ref when the fork 
   try {
     gitOk(fixture.dir, ["init", "-q", "--bare", forkRemote]);
     gitOk(fixture.work, ["remote", "add", "fork", forkRemote]);
+    commitFile(fixture.work, "base.txt", "base\n", "base");
+    push(fixture.work, "HEAD:refs/heads/main");
+
     gitOk(fixture.work, ["checkout", "-q", "-b", "feature/x"]);
     const eventSha = commitFile(fixture.work, "marker.txt", "event\n", "event");
     push(fixture.work, "HEAD:refs/heads/feature/x", false, "fork");
     push(fixture.work, "HEAD:refs/pull/7/head");
-    push(fixture.work, "HEAD:refs/heads/feature/x");
 
     gitOk(fixture.work, ["checkout", "-q", "--orphan", "replacement"]);
     gitOk(fixture.work, ["rm", "-rf", "-q", "."]);
@@ -324,8 +334,18 @@ test("recovers a force-pushed fork event SHA from the base PR ref when the fork 
     push(fixture.work, "HEAD:refs/heads/feature/x", true, "fork");
     expect(replacementSha).not.toBe(eventSha);
 
+    expect(
+      gitOk(fixture.dir, [
+        "--git-dir",
+        fixture.remote,
+        "for-each-ref",
+        "--contains",
+        eventSha,
+        "--format=%(refname)",
+      ]),
+    ).toBe("refs/pull/7/head");
     expect(canFetchSha(fixture.dir, forkRemote, eventSha)).toBe(true);
-    const shimDir = createStrictHeadGitShim(fixture.dir);
+    const shimDir = createStrictGitShim(fixture.dir, ["head"]);
     const ws = workspace(fixture.dir, "checkout");
     const result = runCheckout(
       script,
@@ -352,17 +372,19 @@ test("recovers a force-pushed fork event SHA from the base PR ref when the fork 
   }
 });
 
-test("recovers a force-pushed fork event SHA retained in the base repository when refs/pull has moved", () => {
+test("recovers a dangling force-pushed event SHA from the base repository by exact SHA", () => {
   const fixture = createFixture();
   const forkRemote = join(fixture.dir, "fork.git");
   try {
     gitOk(fixture.dir, ["init", "-q", "--bare", forkRemote]);
     gitOk(fixture.work, ["remote", "add", "fork", forkRemote]);
+    commitFile(fixture.work, "base.txt", "base\n", "base");
+    push(fixture.work, "HEAD:refs/heads/main");
+
     gitOk(fixture.work, ["checkout", "-q", "-b", "feature/x"]);
     const eventSha = commitFile(fixture.work, "marker.txt", "event\n", "event");
     push(fixture.work, "HEAD:refs/heads/feature/x", false, "fork");
     push(fixture.work, "HEAD:refs/pull/7/head");
-    push(fixture.work, "HEAD:refs/heads/feature/x");
 
     gitOk(fixture.work, ["checkout", "-q", "--orphan", "replacement"]);
     gitOk(fixture.work, ["rm", "-rf", "-q", "."]);
@@ -370,6 +392,23 @@ test("recovers a force-pushed fork event SHA retained in the base repository whe
     push(fixture.work, "HEAD:refs/heads/feature/x", true, "fork");
     push(fixture.work, "HEAD:refs/pull/7/head", true);
     expect(replacementSha).not.toBe(eventSha);
+
+    // The event SHA is retained in the base object store but is no longer
+    // reachable from any branch or PR ref in either repository.
+    expect(
+      gitOk(fixture.dir, [
+        "--git-dir",
+        fixture.remote,
+        "for-each-ref",
+        "--contains",
+        eventSha,
+        "--format=%(refname)",
+      ]),
+    ).toBe("");
+    expect(
+      git(fixture.dir, ["--git-dir", fixture.remote, "cat-file", "-e", `${eventSha}^{commit}`])
+        .status,
+    ).toBe(0);
 
     // Model a fork remote that no longer has the unreachable object at all.
     gitOk(fixture.dir, ["--git-dir", forkRemote, "reflog", "expire", "--expire=now", "--all"]);
@@ -396,6 +435,39 @@ test("recovers a force-pushed fork event SHA retained in the base repository whe
     expect(result.stdout).toContain("refs/pull/7/head no longer points at");
     expect(gitOk(ws, ["rev-parse", "HEAD"])).toBe(eventSha);
     expect(readFileSync(join(ws, "marker.txt"), "utf8")).toBe("event\n");
+  } finally {
+    rmSync(fixture.dir, { recursive: true, force: true });
+  }
+});
+
+test("push-event force-push fails clearly when the server rejects the unreachable SHA", () => {
+  const fixture = createFixture();
+  try {
+    const eventSha = commitFile(fixture.work, "marker.txt", "event\n", "event");
+    push(fixture.work, "HEAD:refs/heads/main");
+    gitOk(fixture.work, ["checkout", "-q", "--orphan", "replacement"]);
+    gitOk(fixture.work, ["rm", "-rf", "-q", "."]);
+    const replacementSha = commitFile(fixture.work, "marker.txt", "replacement\n", "replacement");
+    push(fixture.work, "HEAD:refs/heads/main", true);
+    expect(replacementSha).not.toBe(eventSha);
+
+    const shimDir = createStrictGitShim(fixture.dir, ["origin"]);
+    const ws = workspace(fixture.dir, "checkout");
+    const result = runCheckout(
+      script,
+      ws,
+      {
+        CHECKOUT_REPO: "acme/demo",
+        CHECKOUT_REF: "main",
+        CHECKOUT_SHA: eventSha,
+        CHECKOUT_PR: "",
+      },
+      { repo: "acme/demo", remote: fixture.remote },
+      shimDir,
+    );
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain("not our ref");
+    expect(result.stdout).toContain("Unable to fetch commit");
   } finally {
     rmSync(fixture.dir, { recursive: true, force: true });
   }
