@@ -13,6 +13,7 @@
       "classification": "core",
       "domain": "specification",
       "maturity": "implemented",
+      "status": null,
       "specifications": [
         {
           "id": "CORE-000",
@@ -44,6 +45,7 @@
       "classification": "core",
       "domain": "assurance",
       "maturity": "experimental",
+      "status": null,
       "specifications": [],
       "documentation": [
         "https://github.com/agent-federation/contract-builder-independent"
@@ -83,6 +85,7 @@
       "classification": "experimental",
       "domain": "blind-implementation",
       "maturity": "experimental",
+      "status": null,
       "specifications": [],
       "documentation": [
         "https://github.com/agent-federation/contract-builder-independent-go-p2b"
@@ -114,6 +117,7 @@
       "classification": "research",
       "domain": "conformance-research",
       "maturity": "research",
+      "status": null,
       "specifications": [],
       "documentation": [
         "https://github.com/agent-federation/contract-builder-independent-go-v2"
@@ -145,6 +149,7 @@
       "classification": "experimental",
       "domain": "blind-implementation",
       "maturity": "experimental",
+      "status": null,
       "specifications": [],
       "documentation": [
         "https://github.com/agent-federation/contract-builder-independent-py-p2b"
@@ -176,6 +181,7 @@
       "classification": "research",
       "domain": "conformance-research",
       "maturity": "research",
+      "status": null,
       "specifications": [],
       "documentation": [
         "https://github.com/agent-federation/contract-builder-independent-py-v2"
@@ -207,6 +213,7 @@
       "classification": "experimental",
       "domain": "blind-implementation",
       "maturity": "experimental",
+      "status": null,
       "specifications": [],
       "documentation": [
         "https://github.com/agent-federation/contract-builder-independent-rs-p2b"
@@ -238,6 +245,7 @@
       "classification": "research",
       "domain": "conformance-research",
       "maturity": "research",
+      "status": null,
       "specifications": [],
       "documentation": [
         "https://github.com/agent-federation/contract-builder-independent-rs-v2"
@@ -269,6 +277,7 @@
       "classification": "core",
       "domain": "control-plane",
       "maturity": "implemented",
+      "status": null,
       "specifications": [],
       "documentation": [
         "https://github.com/agent-federation/.github"
@@ -291,6 +300,11 @@
       "classification": "core",
       "domain": "runtime",
       "maturity": "experimental",
+      "status": {
+        "deployment": {
+          "state": "operating"
+        }
+      },
       "specifications": [],
       "documentation": [
         "https://github.com/agent-federation/dsh-superagent-prototype"
@@ -313,6 +327,7 @@
       "classification": "research",
       "domain": "external-research",
       "maturity": "research",
+      "status": null,
       "specifications": [],
       "documentation": [
         "https://github.com/zaebee/p-e"
@@ -335,6 +350,7 @@
       "classification": "core",
       "domain": "assurance",
       "maturity": "implemented",
+      "status": null,
       "specifications": [
         {
           "id": "PAP",
@@ -379,6 +395,12 @@
       "classification": "core",
       "domain": "assurance",
       "maturity": "research",
+      "status": {
+        "conformance": {
+          "state": "blind-snapshot",
+          "ref": "https://github.com/agent-federation/tagw-conformance-blind"
+        }
+      },
       "specifications": [
         {
           "id": "tagw.conformance",
@@ -415,6 +437,12 @@
       "classification": "core",
       "domain": "runtime",
       "maturity": "implemented",
+      "status": {
+        "deployment": {
+          "state": "hosted-demo",
+          "ref": "https://gateway.zae.life"
+        }
+      },
       "specifications": [],
       "documentation": [
         "https://github.com/agent-federation/trust-aware-agent-gateway",
@@ -455,6 +483,7 @@
       "classification": "core",
       "domain": "specification",
       "maturity": "implemented",
+      "status": null,
       "specifications": [
         {
           "id": "UIA-CORE-001",
