@@ -35,6 +35,11 @@ This repository is the organization showcase and workspace control plane for
    verification or the integration gates.
 4. Open a PR against `main` with a Conventional Commits title and `Closes #N`.
 
+Static aggregates reuse the scripts above:
+- `bun run check:all` — `typecheck`, `lint`, `check:pins`, and `validate:specs`.
+- `bun run ci:static` — the static validation workflow (`.github/workflows/control-plane.yml`).
+- `bun run verify:full` remains the complete local entrypoint (strict pins + integration gates).
+
 ## Conventional Commits
 
 Use `type(scope): subject` (e.g. `chore(control-plane): ...`, `feat(gateway): ...`).
