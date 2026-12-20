@@ -18,6 +18,7 @@ jobs:
         env:
           CHECKOUT_REPO: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
           CHECKOUT_REF: ${{ github.event.pull_request.head.ref || github.ref_name }}
+          CHECKOUT_REF_TYPE: ${{ github.event.pull_request.head.ref && 'branch' || github.ref_type || 'branch' }}
           CHECKOUT_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
           CHECKOUT_BASE_REPO: ${{ github.repository }}
           CHECKOUT_PR: ${{ github.event.pull_request.number || '' }}
@@ -26,6 +27,7 @@ jobs:
 
           CHECKOUT_REPO="${CHECKOUT_REPO:-}"
           CHECKOUT_REF="${CHECKOUT_REF:-}"
+          CHECKOUT_REF_TYPE="${CHECKOUT_REF_TYPE:-branch}"
           CHECKOUT_SHA="${CHECKOUT_SHA:-}"
           CHECKOUT_BASE_REPO="${CHECKOUT_BASE_REPO:-$CHECKOUT_REPO}"
           CHECKOUT_PR="${CHECKOUT_PR:-}"
@@ -57,8 +59,8 @@ jobs:
             echo "::error::CHECKOUT_SHA must be a 40- or 64-character hexadecimal SHA"
             exit 1
           fi
-          if [[ -z "$CHECKOUT_REF" || "$CHECKOUT_REF" == -* ]] || ! git check-ref-format "refs/heads/$CHECKOUT_REF"; then
-            echo "::error::CHECKOUT_REF must be a valid branch name"
+          if [[ "$CHECKOUT_REF_TYPE" != "branch" && "$CHECKOUT_REF_TYPE" != "tag" ]]; then
+            echo "::error::CHECKOUT_REF_TYPE must be branch or tag"
             exit 1
           fi
           if [[ -n "$CHECKOUT_PR" ]] && ! [[ "$CHECKOUT_PR" =~ ^[0-9]+$ ]]; then
@@ -101,24 +103,37 @@ jobs:
             fi
           fi
 
-          # Last resort: the branch may have moved forward, leaving the event
-          # SHA in its history. Fetch the branch (deepening if needed).
+          # Last resort: the ref may have moved forward, leaving the event SHA
+          # in its history. Validate CHECKOUT_REF only here so a tag ref that
+          # is not a valid branch name (e.g. ending in .lock or containing
+          # "..") does not fail before the exact-SHA fetch is tried.
           if ! git cat-file -e "$CHECKOUT_SHA^{commit}" 2>/dev/null; then
-            remotes=("$head_remote")
-            if [[ "$base_remote" != "$head_remote" ]]; then
-              remotes+=("$base_remote")
+            ref_prefix="refs/heads"
+            if [[ "$CHECKOUT_REF_TYPE" == "tag" ]]; then
+              ref_prefix="refs/tags"
             fi
-            for remote in "${remotes[@]}"; do
-              if git cat-file -e "$CHECKOUT_SHA^{commit}" 2>/dev/null; then
-                break
+            if [[ -z "$CHECKOUT_REF" || "$CHECKOUT_REF" == -* ]] || ! git check-ref-format "${ref_prefix}/${CHECKOUT_REF}"; then
+              echo "::warning::CHECKOUT_REF is not a valid $CHECKOUT_REF_TYPE ref; skipping ref-history fallback"
+            else
+              remotes=("$head_remote")
+              if [[ "$base_remote" != "$head_remote" ]]; then
+                remotes+=("$base_remote")
               fi
-              echo "::warning::Trying refs/heads/$CHECKOUT_REF on $remote"
-              if git fetch --no-tags --depth=1 "$remote" "refs/heads/$CHECKOUT_REF"; then
-                if ! git cat-file -e "$CHECKOUT_SHA^{commit}" 2>/dev/null; then
-                  git fetch --no-tags --unshallow "$remote" "refs/heads/$CHECKOUT_REF" || true
+              for remote in "${remotes[@]}"; do
+                if git cat-file -e "$CHECKOUT_SHA^{commit}" 2>/dev/null; then
+                  break
                 fi
-              fi
-            done
+                echo "::warning::Trying ${ref_prefix}/${CHECKOUT_REF} on $remote"
+                if git fetch --no-tags --depth=1 "$remote" "${ref_prefix}/${CHECKOUT_REF}"; then
+                  if ! git cat-file -e "$CHECKOUT_SHA^{commit}" 2>/dev/null; then
+                    # --unshallow downloads the repository's full history,
+                    # which is expensive for large repositories; this is a
+                    # last-resort fallback only.
+                    git fetch --no-tags --unshallow "$remote" "${ref_prefix}/${CHECKOUT_REF}" || true
+                  fi
+                fi
+              done
+            fi
           fi
 
           if ! git cat-file -e "$CHECKOUT_SHA^{commit}" 2>/dev/null; then
