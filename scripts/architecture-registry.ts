@@ -7,6 +7,9 @@ const REGISTRY_PATH = resolve(ROOT, "architecture-registry.json");
 const COMPAT_PATH = resolve(ROOT, "compat-spec.json");
 const VIEW_MD_PATH = resolve(ROOT, "docs", "architecture", "projects.md");
 const VIEW_JSON_PATH = resolve(ROOT, "docs", "architecture", "projects.json");
+const PROFILE_PATH = resolve(ROOT, "profile", "README.md");
+const PROFILE_BEGIN = "<!-- BEGIN GENERATED PROJECT GROUPS -->";
+const PROFILE_END = "<!-- END GENERATED PROJECT GROUPS -->";
 
 const SCHEMA = "architecture-registry/0.1";
 const VIEW_JSON_SCHEMA = "architecture-registry-view/0.1";
@@ -20,6 +23,7 @@ const MATURITY = [
   "blocked",
   "deprecated",
 ] as const;
+const STATUS_DIMENSIONS = ["specification", "conformance", "release", "deployment"] as const;
 const RELATIONSHIP_TYPES = [
   "technical-dependency",
   "integration-gate",
@@ -50,6 +54,17 @@ export interface Relationship {
   type: string;
   evidence?: Evidence;
 }
+export interface StatusEntry {
+  state: string;
+  ref?: string;
+}
+/** Orthogonal status dimensions: never a substitute for project maturity. */
+export interface ProjectStatus {
+  specification?: StatusEntry;
+  conformance?: StatusEntry;
+  release?: StatusEntry;
+  deployment?: StatusEntry;
+}
 export interface Project {
   id: string;
   name: string;
@@ -58,6 +73,7 @@ export interface Project {
   domain: string;
   maturity: string;
   location: { kind: string; url: string };
+  status?: ProjectStatus;
   specifications?: { id: string; version: string }[];
   documentation?: string[];
   relationships?: Relationship[];
@@ -247,6 +263,34 @@ export function validate(registry: Registry, compat: CompatSpec): string[] {
     if (!MATURITY.includes(project.maturity as (typeof MATURITY)[number])) {
       errors.push(`${where}: unknown maturity '${project.maturity}'`);
     }
+    if (project.status !== undefined) {
+      const status = project.status as unknown;
+      if (!isObject(status)) errors.push(`${where}: status must be an object`);
+      else {
+        for (const [dimension, entry] of Object.entries(status)) {
+          if (!STATUS_DIMENSIONS.includes(dimension as (typeof STATUS_DIMENSIONS)[number])) {
+            errors.push(`${where}: unknown status dimension '${dimension}'`);
+          }
+          if (!isObject(entry) || typeof entry.state !== "string") {
+            errors.push(`${where}: status.${dimension}.state must be a string`);
+            continue;
+          }
+          if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(entry.state)) {
+            errors.push(`${where}: status.${dimension}.state must be lower-kebab-case`);
+          } else if (MATURITY.includes(entry.state as (typeof MATURITY)[number])) {
+            errors.push(
+              `${where}: status.${dimension} repeats the maturity '${entry.state}'; maturity is a separate dimension`,
+            );
+          }
+          if (
+            entry.ref !== undefined &&
+            (typeof entry.ref !== "string" || !/^https:\/\//.test(entry.ref))
+          ) {
+            errors.push(`${where}: status.${dimension}.ref must be an https URL`);
+          }
+        }
+      }
+    }
     if (project.location?.kind !== "repository" && project.location?.kind !== "external") {
       errors.push(`${where}: location.kind must be 'repository' or 'external'`);
     }
@@ -372,6 +416,60 @@ export function renderJson(registry: Registry): string {
   )}\n`;
 }
 
+const PROFILE_GROUP_TITLES: Record<(typeof CLASSIFICATIONS)[number], string> = {
+  core: "Core ecosystem",
+  research: "Research",
+  experimental: "Experimental projects and demonstrations",
+};
+
+/** Renders the organization profile's project groups from the registry. */
+export function renderProfileGroups(registry: Registry): string {
+  const lines: string[] = [];
+  for (const classification of CLASSIFICATIONS) {
+    const projects = registry.projects
+      .filter((p) => p.classification === classification)
+      .sort((a, b) => a.domain.localeCompare(b.domain) || a.id.localeCompare(b.id));
+    if (projects.length === 0) continue;
+    lines.push(`### ${PROFILE_GROUP_TITLES[classification]}`);
+    lines.push("");
+    lines.push("| Project | Domain | Maturity | Purpose |");
+    lines.push("|---|---|---|---|");
+    for (const project of projects) {
+      lines.push(
+        `| [${escapeCell(project.name)}](${project.location.url}) | ${escapeCell(project.domain)} | ${title(project.maturity)} | ${escapeCell(project.purpose)} |`,
+      );
+    }
+    lines.push("");
+  }
+  const external = registry.projects.filter((p) => p.location.kind === "external");
+  if (external.length > 0) {
+    lines.push(
+      `External to this organization: ${external.map((p) => `[${escapeCell(p.name)}](${p.location.url})`).join(", ")}.`,
+    );
+    lines.push("");
+  }
+  return lines.join("\n").trimEnd();
+}
+
+/** Replaces the content between one BEGIN/END marker pair, keeping everything around it. */
+export function applyGeneratedBlock(
+  document: string,
+  begin: string,
+  end: string,
+  generated: string,
+): string {
+  const beginCount = document.split(begin).length - 1;
+  const endCount = document.split(end).length - 1;
+  if (beginCount !== 1 || endCount !== 1) {
+    throw new Error(
+      `expected exactly one '${begin}' and '${end}' (found ${beginCount} and ${endCount})`,
+    );
+  }
+  const start = document.indexOf(begin) + begin.length;
+  const stop = document.indexOf(end);
+  return `${document.slice(0, start)}\n${generated}\n${document.slice(stop)}`;
+}
+
 function main(): void {
   const check = process.argv.includes("--check");
   const registry = JSON.parse(readFileSync(REGISTRY_PATH, "utf8")) as Registry;
@@ -386,6 +484,12 @@ function main(): void {
 
   const markdown = renderMarkdown(registry);
   const json = renderJson(registry);
+  const profile = applyGeneratedBlock(
+    readFileSync(PROFILE_PATH, "utf8"),
+    PROFILE_BEGIN,
+    PROFILE_END,
+    renderProfileGroups(registry),
+  );
   const counts = CLASSIFICATIONS.map(
     (c) => `${registry.projects.filter((p) => p.classification === c).length} ${c}`,
   ).join(", ");
@@ -395,6 +499,7 @@ function main(): void {
     for (const [path, expected] of [
       [VIEW_MD_PATH, markdown],
       [VIEW_JSON_PATH, json],
+      [PROFILE_PATH, profile],
     ] as const) {
       let actual = "";
       try {
@@ -418,8 +523,9 @@ function main(): void {
 
   writeFileSync(VIEW_MD_PATH, markdown);
   writeFileSync(VIEW_JSON_PATH, json);
+  writeFileSync(PROFILE_PATH, profile);
   console.log(
-    `architecture-registry: wrote 2 views (${registry.projects.length} projects: ${counts})`,
+    `architecture-registry: wrote 3 views (${registry.projects.length} projects: ${counts})`,
   );
 }
 

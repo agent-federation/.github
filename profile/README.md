@@ -23,55 +23,45 @@ No single project here answers all three. The groups below say where each projec
 - Verification is not authorization.
 - A local policy decision is contextual, not a universal trust verdict.
 
-## Core ecosystem
+## Projects
 
-Projects that participate in the current engineering ecosystem: specification and contract infrastructure, independent assurance, and the runtime surfaces that evaluate delegation.
+The groups below describe where each project fits. They are not a pipeline and not a maturity ladder: a project can be useful on its own, and being listed here is not a claim that it is integrated with, endorsed by, or trusted by the others. Maturity is project maturity only, not specification, conformance, release or deployment status. The grouping is generated from `architecture-registry.json`.
 
-### Specification and contract infrastructure
+<!-- BEGIN GENERATED PROJECT GROUPS -->
+### Core ecosystem
 
-| Project | Role | Maturity |
-|---|---|---|
-| [contract-builder](https://github.com/agent-federation/contract-builder) | Specification engine: CORE-000 spec, PAP v0.1 packer (`pack:core000`), trust policy and gate | Active |
-| [uia](https://github.com/agent-federation/uia) | UIA-CORE-001 reference implementation; engine lock for the CORE-001 build | Reference implementation |
+| Project | Domain | Maturity | Purpose |
+|---|---|---|---|
+| [contract-builder-independent](https://github.com/agent-federation/contract-builder-independent) | assurance | Experimental | Blind interop harness (prepare_blind_run / verify_snapshot) for independent verification experiments. |
+| [pap-verifier](https://github.com/agent-federation/pap-verifier) | assurance | Implemented | Independent offline PAP v0.1 and v0.2 verifier with no producer dependency (Tier B). |
+| [tagw-conformance-blind](https://github.com/agent-federation/tagw-conformance-blind) | assurance | Research | Blind conformance snapshot for Trust-aware Agent Gateway v1. |
+| [.github (control plane)](https://github.com/agent-federation/.github) | control-plane | Implemented | Organization showcase, compat-spec.json, cross-repo pin checks and integration gates. |
+| [dsh-superagent-prototype](https://github.com/agent-federation/dsh-superagent-prototype) | runtime | Experimental | DeepSeek Harness plugin that turns GitHub, Telegram and Feishu activity into authorized tickets and worker runs; the federation's operations agent. |
+| [trust-aware-agent-gateway](https://github.com/agent-federation/trust-aware-agent-gateway) | runtime | Implemented | Explainable MCP gateway for contract-validated, provenance-aware agent delegation (evaluate_delegation, discover_agents). |
+| [contract-builder](https://github.com/agent-federation/contract-builder) | specification | Implemented | Specification engine: CORE-000 spec, PAP v0.1 packer (pack:core000), trust policy and gate. |
+| [uia](https://github.com/agent-federation/uia) | specification | Implemented | UIA-CORE-001 reference implementation and engine lock for the CORE-001 build. |
 
-### Independent assurance
+### Research
 
-| Project | Role | Maturity |
-|---|---|---|
-| [pap-verifier](https://github.com/agent-federation/pap-verifier) | Offline PAP v0.1 and v0.2 verification (`pap verify`), Tier B | Active |
-| [contract-builder-independent](https://github.com/agent-federation/contract-builder-independent) | Blind interop harness (`prepare_blind_run` / `verify_snapshot`) | Research harness |
-| [tagw-conformance-blind](https://github.com/agent-federation/tagw-conformance-blind) | Blind conformance snapshot for Trust-aware Agent Gateway v1 (`tagw.conformance/1`) | Archival snapshot |
+| Project | Domain | Maturity | Purpose |
+|---|---|---|---|
+| [contract-builder-independent-go-v2](https://github.com/agent-federation/contract-builder-independent-go-v2) | conformance-research | Research | Independent Go implementation for PAP and cross-language contract conformance research. |
+| [contract-builder-independent-py-v2](https://github.com/agent-federation/contract-builder-independent-py-v2) | conformance-research | Research | Independent Python implementation for PAP and cross-language contract conformance research. |
+| [contract-builder-independent-rs-v2](https://github.com/agent-federation/contract-builder-independent-rs-v2) | conformance-research | Research | Independent Rust implementation for PAP and cross-language contract conformance research. |
+| [P-E (Pollen Event Protocol)](https://github.com/zaebee/p-e) | external-research | Research | External research on a provenance layer and conformance runs; developed outside the organization. |
 
-### Runtime enforcement and evaluation
+### Experimental projects and demonstrations
 
-| Project | Role | Maturity |
-|---|---|---|
-| [trust-aware-agent-gateway](https://github.com/agent-federation/trust-aware-agent-gateway) | Explainable MCP gateway for contract-validated, provenance-aware agent delegation (`evaluate_delegation`, `discover_agents`); hosted demo at [gateway.zae.life](https://gateway.zae.life) | Runtime service |
-| [dsh-superagent-prototype](https://github.com/agent-federation/dsh-superagent-prototype) | DeepSeek Harness plugin that turns GitHub, Telegram and Feishu activity into authorized tickets and worker runs; the federation's own operations agent | Prototype, in operation |
+| Project | Domain | Maturity | Purpose |
+|---|---|---|---|
+| [contract-builder-independent-go-p2b](https://github.com/agent-federation/contract-builder-independent-go-p2b) | blind-implementation | Experimental | Independent experimental Go implementation of the three PAP v0.1 required checks (Phase 2b blind-lab handoff). |
+| [contract-builder-independent-py-p2b](https://github.com/agent-federation/contract-builder-independent-py-p2b) | blind-implementation | Experimental | Independent experimental Python implementation of the three PAP v0.1 required checks (Phase 2b blind-lab handoff). |
+| [contract-builder-independent-rs-p2b](https://github.com/agent-federation/contract-builder-independent-rs-p2b) | blind-implementation | Experimental | Independent experimental Rust implementation of the three PAP v0.1 required checks (Phase 2b blind-lab handoff). |
 
-The hosted gateway demo is an experiment, not a federation service: its availability is not guaranteed, and using it carries no trust guarantees.
+External to this organization: [P-E (Pollen Event Protocol)](https://github.com/zaebee/p-e).
+<!-- END GENERATED PROJECT GROUPS -->
 
-## Research
-
-Research projects and work that informs or explores federation semantics and architecture. Research repositories are experiment snapshots, not supported products.
-
-| Project | Role | Maturity |
-|---|---|---|
-| [contract-builder-independent-py-v2](https://github.com/agent-federation/contract-builder-independent-py-v2) | Independent Python implementation for PAP and cross-language contract conformance research | Research snapshot (2026-11) |
-| [contract-builder-independent-rs-v2](https://github.com/agent-federation/contract-builder-independent-rs-v2) | Independent Rust implementation for PAP and cross-language contract conformance research | Research snapshot (2026-11) |
-| [contract-builder-independent-go-v2](https://github.com/agent-federation/contract-builder-independent-go-v2) | Independent Go implementation for PAP and cross-language contract conformance research | Research snapshot (2026-11) |
-
-Research also happens outside this organization. [P-E](https://github.com/zaebee/p-e) (Pollen Event Protocol) is an external project: it is not maintained or endorsed here, and its results are not federation assurance.
-
-## Experimental projects and demonstrations
-
-Prototypes, hackathon demonstrators and exploratory implementations. Private repositories are not listed on this public profile; public snapshots are published when they are useful to share.
-
-| Project | Role | Maturity |
-|---|---|---|
-| [contract-builder-independent-py-p2b](https://github.com/agent-federation/contract-builder-independent-py-p2b) | Independent experimental Python implementation of the three PAP v0.1 required checks — Phase 2b blind-lab handoff | Experimental snapshot |
-| [contract-builder-independent-rs-p2b](https://github.com/agent-federation/contract-builder-independent-rs-p2b) | Independent experimental Rust implementation of the three PAP v0.1 required checks — Phase 2b blind-lab handoff | Experimental snapshot |
-| [contract-builder-independent-go-p2b](https://github.com/agent-federation/contract-builder-independent-go-p2b) | Independent experimental Go implementation of the three PAP v0.1 required checks — Phase 2b blind-lab handoff | Experimental snapshot |
+The hosted gateway demo is an experiment, not a federation service: its availability is not guaranteed, and using it carries no trust guarantees. Private repositories are not listed on this public profile; public snapshots are published when they are useful to share.
 
 ## Network surface
 

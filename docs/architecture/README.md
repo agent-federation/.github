@@ -17,6 +17,8 @@ Do not edit these by hand:
   `location` (`kind` distinguishes `repository` from `external`), `relationships` with their
   evidence, and `provenance`, so a consumer can rebuild the architecture graph and explain the
   basis of every record without reading the source registry.
+- [`profile/README.md`](../profile/README.md) project groups (between the generated markers) —
+  the organization profile's project inventory.
 
 ## Commands
 
@@ -74,5 +76,18 @@ does not mean verified behaviour or conformance.
 Project maturity uses the vocabulary proposed in #35 (`implemented`, `experimental`, `proposed`,
 `research`, `blocked`, `deprecated`). It is deliberately **not** specification status, conformance,
 release or deployment status; those dimensions are orthogonal and are not collapsed into this
-field. A record may reference them through `documentation` until a dedicated status block is
-designed.
+field.
+
+A record may carry an optional `status` block with those orthogonal dimensions, each an entry
+`{state, ref?}`:
+
+```json
+"status": { "deployment": { "state": "hosted-demo", "ref": "https://gateway.zae.life" } }
+```
+
+- Known dimensions are `specification`, `conformance`, `release` and `deployment`; unknown ones
+  are rejected.
+- `state` is lower-kebab-case and must not repeat a maturity value: the validator rejects
+  `"state": "experimental"`, because maturity already says that.
+- `ref` is optional evidence, an https URL.
+- A dimension that does not apply is omitted, never filled with a placeholder.

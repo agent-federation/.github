@@ -3,7 +3,9 @@ import {
   type CompatSpec,
   type Project,
   type Registry,
+  applyGeneratedBlock,
   renderJson,
+  renderProfileGroups,
   resolveCompatPath,
   validate,
 } from "../scripts/architecture-registry.js";
@@ -281,5 +283,59 @@ describe("renderJson", () => {
       },
     ]);
     expect(peer.provenance).not.toBeNull();
+  });
+});
+
+describe("status dimensions", () => {
+  test("accepts an orthogonal status entry", () => {
+    const project = makeProject({
+      status: { deployment: { state: "hosted-demo", ref: "https://gateway.example" } },
+    });
+    expect(errorsOf(makeRegistry(project))).toEqual([]);
+  });
+
+  test("rejects an unknown status dimension", () => {
+    const project = makeProject({
+      status: { popularity: { state: "high" } },
+    } as unknown as Partial<Project>);
+    expectError(makeRegistry(project), "unknown status dimension");
+  });
+
+  test("rejects a maturity value repeated as a status state", () => {
+    const project = makeProject({ status: { release: { state: "experimental" } } });
+    expectError(makeRegistry(project), "repeats the maturity");
+  });
+
+  test("rejects a non-URL status reference", () => {
+    const project = makeProject({ status: { deployment: { state: "hosted", ref: "not a url" } } });
+    expectError(makeRegistry(project), "ref must be an https URL");
+  });
+});
+
+describe("organization profile groups", () => {
+  test("renders every classification and marks external projects", () => {
+    const peer = { ...externalPeer(), classification: "research" };
+    const rendered = renderProfileGroups(makeRegistry(makeProject(), peer));
+    expect(rendered).toContain("### Core ecosystem");
+    expect(rendered).toContain("### Research");
+    expect(rendered).not.toContain("### Experimental");
+    expect(rendered).toContain("External to this organization:");
+    expect(rendered).toContain("[peer](https://github.com/zaebee/p-e)");
+  });
+});
+
+describe("applyGeneratedBlock", () => {
+  const document = "before\n<!-- BEGIN -->\nold\n<!-- END -->\nafter";
+
+  test("replaces only the marked block", () => {
+    expect(applyGeneratedBlock(document, "<!-- BEGIN -->", "<!-- END -->", "new")).toBe(
+      "before\n<!-- BEGIN -->\nnew\n<!-- END -->\nafter",
+    );
+  });
+
+  test("refuses a document without exactly one marker pair", () => {
+    expect(() => applyGeneratedBlock("no markers", "<!-- BEGIN -->", "<!-- END -->", "x")).toThrow(
+      "expected exactly one",
+    );
   });
 });
