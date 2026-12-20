@@ -21,13 +21,52 @@ jobs:
           CHECKOUT_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
           set -euo pipefail
-          if ! [[ "$CHECKOUT_SHA" =~ ^[0-9a-f]{40}([0-9a-f]{24})?$ ]]; then
-            echo "::error::CHECKOUT_SHA must be a 40-character hexadecimal SHA"
+
+          CHECKOUT_REPO="${CHECKOUT_REPO:-}"
+          CHECKOUT_REF="${CHECKOUT_REF:-}"
+          CHECKOUT_SHA="${CHECKOUT_SHA:-}"
+
+          # Validate event-derived values before passing them to git.
+          if ! [[ "$CHECKOUT_REPO" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]]; then
+            echo "::error::CHECKOUT_REPO must be a GitHub repository in owner/name form"
             exit 1
           fi
-          git clone --depth=1 --branch "$CHECKOUT_REF" "https://github.com/$CHECKOUT_REPO.git" .
-          git checkout "$CHECKOUT_SHA"
+          owner="${CHECKOUT_REPO%%/*}"
+          repo="${CHECKOUT_REPO#*/}"
+          if [[ "$owner" == "." || "$owner" == ".." || "$repo" == "." || "$repo" == ".." ]]; then
+            echo "::error::CHECKOUT_REPO contains an invalid path segment"
+            exit 1
+          fi
+          if ! [[ "$CHECKOUT_SHA" =~ ^[0-9a-f]{40}([0-9a-f]{24})?$ ]]; then
+            echo "::error::CHECKOUT_SHA must be a 40- or 64-character hexadecimal SHA"
+            exit 1
+          fi
+          if [[ -z "$CHECKOUT_REF" || "$CHECKOUT_REF" == -* ]] || ! git check-ref-format "refs/heads/$CHECKOUT_REF"; then
+            echo "::error::CHECKOUT_REF must be a valid branch name"
+            exit 1
+          fi
 
+          # --no-checkout lets git select the remote object format (SHA-1 or
+          # SHA-256) without relying on the branch tip being the event SHA.
+          git clone -q --no-checkout --depth=1 --no-tags "https://github.com/${CHECKOUT_REPO}.git" .
+
+          # Fetch the exact event SHA explicitly; a shallow clone of the branch
+          # tip is racy if the branch moved or was force-pushed in the meantime.
+          if ! git fetch --no-tags --depth=1 origin "$CHECKOUT_SHA"; then
+            echo "::warning::Direct fetch of $CHECKOUT_SHA from $CHECKOUT_REPO failed; retrying via refs/heads/$CHECKOUT_REF"
+            if git fetch --no-tags --depth=1 origin "refs/heads/$CHECKOUT_REF"; then
+              if ! git cat-file -e "$CHECKOUT_SHA^{commit}" 2>/dev/null; then
+                git fetch --no-tags --unshallow origin "refs/heads/$CHECKOUT_REF" || true
+              fi
+            fi
+          fi
+
+          if ! git cat-file -e "$CHECKOUT_SHA^{commit}" 2>/dev/null; then
+            echo "::error::Unable to fetch commit $CHECKOUT_SHA from $CHECKOUT_REPO"
+            exit 1
+          fi
+
+          git -c advice.detachedHead=false checkout --detach "$CHECKOUT_SHA"
       - name: Set up Bun
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
@@ -76,6 +115,9 @@ jobs:
 
       - name: Test contribution evidence validator
         run: bun run test:contribution
+
+      - name: Test CI checkout logic
+        run: bun run test:ci
 
       - name: Typecheck
         run: bun run typecheck
