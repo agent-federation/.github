@@ -176,6 +176,18 @@ Static aggregates reuse the scripts above:
 Use `type(scope): subject` (e.g. `chore(control-plane): ...`, `feat(gateway): ...`).
 Reference issues with `Closes #N` in the PR body.
 
+## Version discipline
+
+- Any change to `repositories` (including per-repository `provides`/`consumes`),
+  `provides`, `consumes`, `enginePins`, `integrationGates`, `links`, or `topology`
+  must increase `compat-spec.json.version` in the same PR. `bun run check:compat-version`
+  enforces this in CI against the PR base SHA, naming the changed sections and the
+  current version; `bun run test:compat-version` covers its pure helpers.
+- Run `bun run check:compat-version --base <ref>` locally. `bun run ci:static` also
+  runs it and resolves the base ref from `--base`, then `COMPAT_BASE_REF`, then
+  `origin/main`, then `main`; make sure one is available (or set `COMPAT_BASE_REF`)
+  before running `ci:static`.
+
 ## Pin discipline
 
 - `compat-spec.json` pins are authoritative for this control plane.
