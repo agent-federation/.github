@@ -8,7 +8,13 @@
       "type": "file",
       "purpose": "Single source of truth for repository pins, contract boundaries, topology, and integration gates.",
       "authoritativeFor": ["cross-repository pins", "integration gates", "domain topology"],
-      "relatedComponents": ["check-pins", "verify-federation", "validate-specs"]
+      "relatedComponents": [
+        "check-pins",
+        "verify-federation",
+        "validate-specs",
+        "compat-spec-schema",
+        "compat-spec-validator"
+      ]
     },
     {
       "id": "scripts",
@@ -26,6 +32,23 @@
       "purpose": "Detects pin drift across sibling checkouts and validates pin formats.",
       "verificationCommands": ["bun run check:pins", "bun run check:pins --strict"],
       "relatedComponents": ["compat-spec"]
+    },
+    {
+      "id": "compat-spec-schema",
+      "name": "Compat spec schema",
+      "path": "specs/compat-spec.schema.json",
+      "type": "specification",
+      "purpose": "JSON Schema for compat-spec.json pins, gates, links, and topology.",
+      "relatedComponents": ["compat-spec", "compat-spec-validator"]
+    },
+    {
+      "id": "compat-spec-validator",
+      "name": "Compat spec validator",
+      "path": "scripts/validate-compat-spec.ts",
+      "type": "file",
+      "purpose": "Validates compat-spec.json against its schema and cross-field constraints with field-level messages.",
+      "verificationCommands": ["bun run validate:compat-spec", "bun run test:compat-spec"],
+      "relatedComponents": ["compat-spec", "compat-spec-schema", "scripts", "package"]
     },
     {
       "id": "validate-specs",
@@ -67,7 +90,7 @@
       "path": ".github/workflows/control-plane.yml",
       "type": "workflow",
       "purpose": "Runs static validation, typecheck, and lint in CI.",
-      "relatedComponents": ["check-pins", "validate-specs"]
+      "relatedComponents": ["check-pins", "validate-specs", "compat-spec-validator"]
     },
     {
       "id": "integration-workflow",
