@@ -196,3 +196,19 @@ test("unknown references and properties fail with field-level messages", () => {
   wrongGateType.integrationGates = {} as never;
   expectFieldError(wrongGateType, "$.integrationGates", "expected array, got object");
 });
+
+test("semantic checks reject a non-method MCP link even with a permissive schema", () => {
+  const spec = cloneSpec();
+  spec.links.mcp = "FETCH https://gateway.zae.life/mcp";
+  const errors = validateCompatSpec(spec, { type: "object" }).join("\n");
+  expect(errors).toContain('$.links.mcp: must be "<HTTP method> <HTTP(S) URL>"');
+});
+
+test("semantic checks are skipped when schema validation fails", () => {
+  const spec = cloneSpec();
+  spec.unexpected = true;
+  spec.provides.ghost = ["something"];
+  const errors = validateCompatSpec(spec, schema).join("\n");
+  expect(errors).toContain("additional property unexpected is not allowed");
+  expect(errors).not.toContain('unknown repository "ghost"');
+});

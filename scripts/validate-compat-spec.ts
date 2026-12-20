@@ -8,6 +8,8 @@ const DEFAULT_SPEC_PATH = resolve(ROOT, "compat-spec.json");
 const SCHEMA_PATH = resolve(ROOT, "specs/compat-spec.schema.json");
 
 const SLUG_PATTERN = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
+// The four established public federation surfaces (gateway, offline verifier,
+// registry, and spec index). scripts/validate-specs.ts enforces the same set.
 const REQUIRED_NODE_IDS = ["node:gateway", "node:verify", "node:registry", "node:spec"];
 
 function isObject(value: unknown): value is Record<string, unknown> {
@@ -112,7 +114,9 @@ function validateCompatSpecSemantics(spec: Record<string, unknown>): string[] {
   const links = spec.links;
   if (isObject(links) && typeof links.mcp === "string") {
     const match = /^(GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS) (\S+)$/.exec(links.mcp);
-    if (match) {
+    if (!match) {
+      errors.push('$.links.mcp: must be "<HTTP method> <HTTP(S) URL>"');
+    } else {
       let validUrl = false;
       try {
         const url = new URL(match[2]!);
@@ -158,10 +162,9 @@ function validateCompatSpecSemantics(spec: Record<string, unknown>): string[] {
  * repository references, and required topology nodes).
  */
 export function validateCompatSpec(spec: unknown, schema: unknown): string[] {
-  const errors = validateJsonSchema(schema, spec);
-  if (!isObject(spec)) return errors;
-  errors.push(...validateCompatSpecSemantics(spec));
-  return errors;
+  const schemaErrors = validateJsonSchema(schema, spec);
+  if (schemaErrors.length > 0 || !isObject(spec)) return schemaErrors;
+  return validateCompatSpecSemantics(spec);
 }
 
 function readJson(path: string, label: string): unknown {
