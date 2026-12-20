@@ -3,6 +3,12 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { resolve } from "node:path";
+import {
+  type Gate,
+  hasSkipSignal,
+  parseFederationSpec,
+  resolveCommand,
+} from "./federation-helpers.js";
 
 const ROOT = resolve(import.meta.dir, "..");
 const SPEC_PATH = resolve(ROOT, "compat-spec.json");
@@ -12,8 +18,6 @@ function sibling(name: string): string {
   for (const c of candidates) if (existsSync(c)) return c;
   return candidates[0]!;
 }
-
-type Gate = { id: string; name: string; command: string; repos: string[] };
 
 function loadSpec(): { repositories: Record<string, unknown>; integrationGates: Gate[] } {
   if (!existsSync(SPEC_PATH)) {
@@ -27,63 +31,12 @@ function loadSpec(): { repositories: Record<string, unknown>; integrationGates: 
     console.error(`compat-spec.json is invalid JSON: ${(err as Error).message}`);
     process.exit(1);
   }
-  const spec = parsed as { repositories?: unknown; integrationGates?: unknown };
-  if (!spec.repositories || typeof spec.repositories !== "object") {
-    console.error("compat-spec.json: repositories must be an object");
+  const result = parseFederationSpec(parsed);
+  if (!result.ok) {
+    console.error(result.error);
     process.exit(1);
   }
-  if (!Array.isArray(spec.integrationGates)) {
-    console.error("compat-spec.json: integrationGates must be an array");
-    process.exit(1);
-  }
-  const repos = spec.repositories as Record<string, unknown>;
-  const gates: Gate[] = [];
-  const ids = new Set<string>();
-  for (const [index, raw] of spec.integrationGates.entries()) {
-    if (!raw || typeof raw !== "object") {
-      console.error(`integrationGates[${index}] must be an object`);
-      process.exit(1);
-    }
-    const gate = raw as Record<string, unknown>;
-    if (typeof gate.id !== "string" || gate.id.length === 0) {
-      console.error(`integrationGates[${index}].id must be a non-empty string`);
-      process.exit(1);
-    }
-    if (ids.has(gate.id)) {
-      console.error(`duplicate integration gate id: ${gate.id}`);
-      process.exit(1);
-    }
-    ids.add(gate.id);
-    if (typeof gate.name !== "string" || gate.name.length === 0) {
-      console.error(`${gate.id}: name must be a non-empty string`);
-      process.exit(1);
-    }
-    if (typeof gate.command !== "string" || gate.command.length === 0) {
-      console.error(`${gate.id}: command must be a non-empty string`);
-      process.exit(1);
-    }
-    if (!Array.isArray(gate.repos) || gate.repos.some((r) => typeof r !== "string")) {
-      console.error(`${gate.id}: repos must be an array of strings`);
-      process.exit(1);
-    }
-    for (const repo of gate.repos as string[]) {
-      if (!(repo in repos)) {
-        console.error(`${gate.id}: unknown repository dependency ${repo}`);
-        process.exit(1);
-      }
-    }
-    gates.push({
-      id: gate.id,
-      name: gate.name,
-      command: gate.command,
-      repos: gate.repos as string[],
-    });
-  }
-  if (gates.length === 0) {
-    console.error("compat-spec.json: integrationGates must not be empty");
-    process.exit(1);
-  }
-  return { repositories: repos, integrationGates: gates };
+  return { repositories: result.repositories, integrationGates: result.integrationGates };
 }
 
 function ensureEngineWorktree(): string {
@@ -106,17 +59,10 @@ function ensureEngineWorktree(): string {
   return worktreePath;
 }
 
-function resolveCommand(command: string, repos: Record<string, unknown>): string {
-  let resolved = command;
-  const repoNames = Object.keys(repos).sort((a, b) => b.length - a.length);
-  for (const repo of repoNames) {
-    const path = sibling(repo);
-    resolved = resolved.replaceAll(`$PWD/../${repo}`, path);
-    resolved = resolved.replaceAll(`../${repo}`, path);
-  }
-  const temp = process.env.CB_PAP_PACKAGE;
-  if (temp) resolved = resolved.replaceAll("/tmp/cb-pap-package", temp);
-  return resolved;
+function resolveGateCommand(command: string, repos: Record<string, unknown>): string {
+  const repoPaths: Record<string, string> = {};
+  for (const repo of Object.keys(repos)) repoPaths[repo] = sibling(repo);
+  return resolveCommand(command, repoPaths, process.env.CB_PAP_PACKAGE);
 }
 
 function ensureCheckouts(gates: Gate[]): void {
@@ -152,19 +98,23 @@ function main(): void {
         env.UIA_ENGINE_ROOT = ensureEngineWorktree();
       }
 
-      const result = spawnSync("/bin/bash", ["-c", resolveCommand(gate.command, repositories)], {
-        cwd: ROOT,
-        env,
-        encoding: "utf8",
-        timeout: 10 * 60 * 1000,
-      });
+      const result = spawnSync(
+        "/bin/bash",
+        ["-c", resolveGateCommand(gate.command, repositories)],
+        {
+          cwd: ROOT,
+          env,
+          encoding: "utf8",
+          timeout: 10 * 60 * 1000,
+        },
+      );
 
       const stdout = result.stdout ?? "";
       const stderr = result.stderr ?? "";
       if (stdout.length > 0) process.stdout.write(stdout);
       if (stderr.length > 0) process.stderr.write(stderr);
 
-      const skipSignal = /\bskip(ped)?\b/i.test(stdout) || /\bskip(ped)?\b/i.test(stderr);
+      const skipSignal = hasSkipSignal(stdout, stderr);
       if (result.status !== 0) {
         console.error(`${gate.id}: FAIL (exit ${result.status ?? "unknown"})`);
         success = false;
