@@ -127,6 +127,19 @@ jobs:
           fi
 
           git -c advice.detachedHead=false checkout --detach "$CHECKOUT_SHA"
+
+      - name: Fetch compat-spec base
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          if ! [[ "$BASE_SHA" =~ ^[0-9a-f]{40}([0-9a-f]{24})?$ ]]; then
+            echo "::error::BASE_SHA must be a 40- or 64-character hexadecimal SHA"
+            exit 1
+          fi
+          git fetch --no-tags --depth=1 origin "$BASE_SHA"
+
       - name: Set up Bun
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
@@ -137,6 +150,12 @@ jobs:
 
       - name: Validate compat-spec.json
         run: bun run validate:compat-spec
+
+      - name: Check compat-spec version bump
+        if: github.event_name == 'pull_request'
+        env:
+          COMPAT_BASE_REF: ${{ github.event.pull_request.base.sha }}
+        run: bun run check:compat-version
 
       - name: Pin verification (non-strict)
         run: bun run check:pins
@@ -173,6 +192,9 @@ jobs:
 
       - name: Test compat-spec validator
         run: bun run test:compat-spec
+
+      - name: Test compat-spec version guard
+        run: bun run test:compat-version
 
       - name: Test contribution evidence validator
         run: bun run test:contribution
