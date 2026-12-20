@@ -49,12 +49,17 @@ jobs:
         with:
           bun-version: "1.4.2"
 
+      - name: Install dependencies
+        if: ${{ steps.release.outputs.pr != '' }}
+        run: bun install --frozen-lockfile
+
       - name: Refresh compat-spec digest
         if: ${{ steps.release.outputs.pr != '' }}
         env:
           RELEASE_BRANCH: ${{ steps.release.outputs.pr && fromJSON(steps.release.outputs.pr).headBranchName || '' }}
         run: |
           set -euo pipefail
+          bunx biome format --write compat-spec.json
           bun -e '
           import { createHash } from "node:crypto";
           import { readFileSync, writeFileSync } from "node:fs";
@@ -64,12 +69,12 @@ jobs:
           example.pinnedContracts.compatSpecDigest = digest;
           writeFileSync(path, `${JSON.stringify(example, null, 2)}\n`);
           '
-          if git diff --quiet -- specs/examples/gateway.agent-federation.json; then
-            echo "compat-spec digest already in step with the release"
+          if git diff --quiet -- compat-spec.json specs/examples/gateway.agent-federation.json; then
+            echo "compat-spec formatting and digest already in step with the release"
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add specs/examples/gateway.agent-federation.json
+          git add compat-spec.json specs/examples/gateway.agent-federation.json
           git commit -m "chore(control-plane): refresh compat-spec digest for the release"
           git push origin "HEAD:$RELEASE_BRANCH"
