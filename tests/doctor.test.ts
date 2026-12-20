@@ -5,11 +5,9 @@ import {
   checkEngineWorktree,
   checkHeadPin,
   checkSiblingPresent,
-  compareSemVersions,
   exitCodeFor,
   formatCheckResult,
   parseCompatSpec,
-  parseSemVersion,
   requiredDependencies,
   summarize,
 } from "../scripts/doctor.js";
@@ -31,7 +29,7 @@ describe("Bun version check", () => {
     expect(result.message).toContain("bun upgrade");
   });
 
-  test("supports exact, greater-than and upper-bound requirements", () => {
+  test("supports exact, greater-than, bounds and compound requirements", () => {
     expect(checkBunVersion("1.4.2", "=1.4.2").status).toBe("ok");
     expect(checkBunVersion("1.4.2", "1.4.2").status).toBe("ok");
     expect(checkBunVersion("1.4.2", "=1.4.3").status).toBe("fail");
@@ -39,6 +37,8 @@ describe("Bun version check", () => {
     expect(checkBunVersion("1.4.3", ">1.4.2").status).toBe("ok");
     expect(checkBunVersion("1.4.2", "<2.0.0").status).toBe("ok");
     expect(checkBunVersion("2.0.0", "<2.0.0").status).toBe("fail");
+    expect(checkBunVersion("1.5.0", ">=1.4.0 <2.0.0").status).toBe("ok");
+    expect(checkBunVersion("2.0.0", ">=1.4.0 <2.0.0").status).toBe("fail");
   });
 
   test("rejects malformed or missing requirements and versions", () => {
@@ -48,13 +48,9 @@ describe("Bun version check", () => {
     expect(checkBunVersion(null, ">=1.4.0").status).toBe("fail");
   });
 
-  test("orders prerelease versions before the release", () => {
-    const beta = parseSemVersion("1.4.0-beta.1");
-    const release = parseSemVersion("1.4.0");
-    expect(beta).not.toBeNull();
-    expect(release).not.toBeNull();
-    expect(compareSemVersions(beta!, release!)).toBe(-1);
+  test("uses Bun's prerelease ordering", () => {
     expect(checkBunVersion("1.4.0-beta.1", ">=1.4.0").status).toBe("fail");
+    expect(checkBunVersion("1.4.0-beta.1", ">=1.4.0-beta.1").status).toBe("ok");
   });
 });
 
@@ -311,6 +307,7 @@ describe("compat-spec parsing", () => {
       },
       enginePins: {
         "uia-core-001": {
+          repository: "agent-federation/uia",
           commit: "d44f585481bdbfcea9852d45f1b7eacb05baf750",
         },
       },
@@ -320,6 +317,7 @@ describe("compat-spec parsing", () => {
     expect(parsed.spec.repositories).toHaveLength(1);
     expect(parsed.spec.repositories[0]?.checkout).toBe("../uia");
     expect(parsed.spec.enginePin.commit).toBe("d44f585481bdbfcea9852d45f1b7eacb05baf750");
+    expect(parsed.spec.enginePin.repository).toBe("agent-federation/uia");
   });
 
   test("defaults checkout to the sibling convention", () => {
@@ -328,20 +326,27 @@ describe("compat-spec parsing", () => {
         uia: { slug: "agent-federation/uia", pinnedSha: PINNED },
       },
       enginePins: {
-        "uia-core-001": { commit: "d44f585481bdbfcea9852d45f1b7eacb05baf750" },
+        "uia-core-001": {
+          repository: "agent-federation/uia",
+          commit: "d44f585481bdbfcea9852d45f1b7eacb05baf750",
+        },
       },
     });
     if (!("spec" in parsed)) throw new Error(parsed.error);
     expect(parsed.spec.repositories[0]?.checkout).toBe("../uia");
   });
 
-  test("rejects malformed repositories and missing engine pins", () => {
+  test("rejects malformed repositories and missing or unlisted engine pins", () => {
+    const validPin = {
+      repository: "agent-federation/uia",
+      commit: "d44f585481bdbfcea9852d45f1b7eacb05baf750",
+    };
     expect("error" in parseCompatSpec({})).toBe(true);
     expect(
       "error" in
         parseCompatSpec({
           repositories: { uia: { slug: "agent-federation/uia", pinnedSha: "bad" } },
-          enginePins: { "uia-core-001": { commit: "d44f585481bdbfcea9852d45f1b7eacb05baf750" } },
+          enginePins: { "uia-core-001": validPin },
         }),
     ).toBe(true);
     expect(
@@ -349,6 +354,22 @@ describe("compat-spec parsing", () => {
         parseCompatSpec({
           repositories: { uia: { slug: "agent-federation/uia", pinnedSha: PINNED } },
           enginePins: {},
+        }),
+    ).toBe(true);
+    expect(
+      "error" in
+        parseCompatSpec({
+          repositories: { uia: { slug: "agent-federation/uia", pinnedSha: PINNED } },
+          enginePins: { "uia-core-001": { commit: validPin.commit } },
+        }),
+    ).toBe(true);
+    expect(
+      "error" in
+        parseCompatSpec({
+          repositories: { uia: { slug: "agent-federation/uia", pinnedSha: PINNED } },
+          enginePins: {
+            "uia-core-001": { ...validPin, repository: "agent-federation/other" },
+          },
         }),
     ).toBe(true);
   });

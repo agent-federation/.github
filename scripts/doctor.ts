@@ -7,6 +7,12 @@ const ROOT = resolve(import.meta.dir, "..");
 const SPEC_PATH = resolve(ROOT, "compat-spec.json");
 const PACKAGE_PATH = resolve(ROOT, "package.json");
 const SHA_RE = /^[0-9a-f]{40}$/;
+const SLUG_RE = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
+const VERSION_TOKEN = "v?\\d+\\.\\d+\\.\\d+(?:-[0-9A-Za-z.-]+)?(?:\\+[0-9A-Za-z.-]+)?";
+const SEMVER_RE = new RegExp(`^${VERSION_TOKEN}$`);
+const REQUIREMENT_RE = new RegExp(
+  `^(?:(?:>=|<=|>|<|==|=|\\^|~)?\\s*${VERSION_TOKEN})(?:\\s+(?:>=|<=|>|<|==|=|\\^|~)?\\s*${VERSION_TOKEN})*$`,
+);
 
 export type CheckStatus = "ok" | "warn" | "fail";
 
@@ -25,7 +31,7 @@ export interface DoctorRepoSpec {
 
 export interface DoctorSpec {
   repositories: DoctorRepoSpec[];
-  enginePin: { name: string; commit: string };
+  enginePin: { name: string; commit: string; repository: string };
 }
 
 export type SpecParseResult = { spec: DoctorSpec } | { error: string };
@@ -36,86 +42,8 @@ export interface PackageManifest {
   engines?: { bun?: string };
 }
 
-interface SemVersion {
-  major: number;
-  minor: number;
-  patch: number;
-  prerelease: string[];
-}
-
 function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-export function parseSemVersion(input: string): SemVersion | null {
-  const match = /^v?(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$/.exec(
-    input.trim(),
-  );
-  if (!match) return null;
-  const prerelease = match[4] ? match[4].split(".") : [];
-  return {
-    major: Number(match[1]),
-    minor: Number(match[2]),
-    patch: Number(match[3]),
-    prerelease,
-  };
-}
-
-export function compareSemVersions(a: SemVersion, b: SemVersion): number {
-  for (const key of ["major", "minor", "patch"] as const) {
-    if (a[key] !== b[key]) return a[key] < b[key] ? -1 : 1;
-  }
-  if (a.prerelease.length === 0 && b.prerelease.length === 0) return 0;
-  if (a.prerelease.length === 0) return 1;
-  if (b.prerelease.length === 0) return -1;
-  const length = Math.max(a.prerelease.length, b.prerelease.length);
-  for (let index = 0; index < length; index++) {
-    const left = a.prerelease[index];
-    const right = b.prerelease[index];
-    if (left === undefined) return -1;
-    if (right === undefined) return 1;
-    if (left === right) continue;
-    const leftNumeric = /^\d+$/.test(left);
-    const rightNumeric = /^\d+$/.test(right);
-    if (leftNumeric && rightNumeric) return Number(left) < Number(right) ? -1 : 1;
-    if (leftNumeric) return -1;
-    if (rightNumeric) return 1;
-    return left < right ? -1 : 1;
-  }
-  return 0;
-}
-
-function parseRequirement(
-  requirement: string,
-): { op: ">=" | ">" | "<=" | "<" | "="; version: SemVersion } | null {
-  const match =
-    /^(>=|<=|>|<|==|=)?\s*(v?\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?)$/.exec(
-      requirement.trim(),
-    );
-  if (!match) return null;
-  const version = parseSemVersion(match[2] ?? "");
-  if (!version) return null;
-  const rawOp = match[1] ?? "=";
-  const op = rawOp === "==" ? "=" : (rawOp as ">=" | ">" | "<=" | "<" | "=");
-  return { op, version };
-}
-
-function satisfiesRequirement(current: SemVersion, requirement: string): boolean | null {
-  const parsed = parseRequirement(requirement);
-  if (!parsed) return null;
-  const comparison = compareSemVersions(current, parsed.version);
-  switch (parsed.op) {
-    case ">=":
-      return comparison >= 0;
-    case ">":
-      return comparison > 0;
-    case "<=":
-      return comparison <= 0;
-    case "<":
-      return comparison < 0;
-    case "=":
-      return comparison === 0;
-  }
 }
 
 export function checkBunVersion(
@@ -123,7 +51,8 @@ export function checkBunVersion(
   requirement: string,
 ): CheckResult {
   const id = "bun-version";
-  if (requirement.trim().length === 0) {
+  const trimmedRequirement = requirement.trim();
+  if (trimmedRequirement.length === 0) {
     return {
       id,
       status: "fail",
@@ -131,33 +60,38 @@ export function checkBunVersion(
         "missing Bun requirement in package.json engines.bun; set it to a version constraint such as '>=1.4.0'",
     };
   }
-  if (parseRequirement(requirement) === null) {
+  if (!REQUIREMENT_RE.test(trimmedRequirement)) {
     return {
       id,
       status: "fail",
       message: `invalid Bun requirement '${requirement}' in package.json engines.bun; use a semver constraint such as '>=1.4.0'`,
     };
   }
-  const current = actual ? parseSemVersion(actual) : null;
-  if (!current) {
+  const version = actual?.trim() ?? "";
+  if (!SEMVER_RE.test(version)) {
     return {
       id,
       status: "fail",
       message: `unable to determine the current Bun version (${actual ?? "missing"}); run this script with Bun satisfying ${requirement} (see https://bun.sh)`,
     };
   }
-  const satisfied = satisfiesRequirement(current, requirement);
+  let satisfied = false;
+  try {
+    satisfied = Bun.semver.satisfies(version, trimmedRequirement);
+  } catch {
+    satisfied = false;
+  }
   if (!satisfied) {
     return {
       id,
       status: "fail",
-      message: `Bun ${actual} does not satisfy required ${requirement}; run 'bun upgrade' or install a matching Bun version from https://bun.sh`,
+      message: `Bun ${version} does not satisfy required ${requirement}; run 'bun upgrade' or install a matching Bun version from https://bun.sh`,
     };
   }
   return {
     id,
     status: "ok",
-    message: `Bun ${actual} satisfies required ${requirement}`,
+    message: `Bun ${version} satisfies required ${requirement}`,
   };
 }
 
@@ -170,8 +104,10 @@ export function parseCompatSpec(raw: unknown): SpecParseResult {
   for (const [name, value] of Object.entries(raw.repositories)) {
     if (!isObject(value))
       return { error: `compat-spec.json: repository ${name} must be an object` };
-    if (typeof value.slug !== "string" || value.slug.trim().length === 0) {
-      return { error: `compat-spec.json: repository ${name} is missing a valid slug` };
+    if (typeof value.slug !== "string" || !SLUG_RE.test(value.slug)) {
+      return {
+        error: `compat-spec.json: repository ${name} is missing a valid owner/name slug`,
+      };
     }
     if (typeof value.pinnedSha !== "string" || !SHA_RE.test(value.pinnedSha)) {
       return { error: `compat-spec.json: repository ${name} pinnedSha must be a 40-hex SHA` };
@@ -196,7 +132,26 @@ export function parseCompatSpec(raw: unknown): SpecParseResult {
   if (typeof enginePin.commit !== "string" || !SHA_RE.test(enginePin.commit)) {
     return { error: 'compat-spec.json: enginePins["uia-core-001"].commit must be a 40-hex SHA' };
   }
-  return { spec: { repositories, enginePin: { name: "uia-core-001", commit: enginePin.commit } } };
+  if (typeof enginePin.repository !== "string" || !SLUG_RE.test(enginePin.repository)) {
+    return {
+      error: 'compat-spec.json: enginePins["uia-core-001"].repository must be an owner/name slug',
+    };
+  }
+  if (!repositories.some((repo) => repo.slug === enginePin.repository)) {
+    return {
+      error: `compat-spec.json: enginePins["uia-core-001"].repository ${enginePin.repository} is not listed in repositories`,
+    };
+  }
+  return {
+    spec: {
+      repositories,
+      enginePin: {
+        name: "uia-core-001",
+        commit: enginePin.commit,
+        repository: enginePin.repository,
+      },
+    },
+  };
 }
 
 export function checkSiblingPresent(input: {
@@ -447,6 +402,7 @@ function resolveSibling(root: string, name: string, checkout: string): string {
 }
 
 function main(): number {
+  console.log("doctor: local environment preflight for 'bun run verify:full'");
   const results: CheckResult[] = [];
   const packageFile = readJson(PACKAGE_PATH);
   let controlManifest: PackageManifest | null = null;
@@ -576,10 +532,12 @@ function main(): number {
       );
     }
 
-    const contractBuilder = spec.repositories.find((repo) => repo.name === "contract-builder");
-    const basePath = contractBuilder
-      ? resolveSibling(ROOT, contractBuilder.name, contractBuilder.checkout)
-      : resolveSibling(ROOT, "contract-builder", "../contract-builder");
+    const engineRepo = spec.repositories.find((repo) => repo.slug === spec.enginePin.repository);
+    const engineRepoName =
+      engineRepo?.name ?? spec.enginePin.repository.split("/").pop() ?? spec.enginePin.repository;
+    const basePath = engineRepo
+      ? resolveSibling(ROOT, engineRepo.name, engineRepo.checkout)
+      : resolveSibling(ROOT, engineRepoName, `../${engineRepoName}`);
     const basePresent = isDirectory(basePath);
     const worktreePath = resolve(
       basePath,
