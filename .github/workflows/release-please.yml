@@ -1,0 +1,75 @@
+name: Release Please
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: release-please
+  cancel-in-progress: false
+
+jobs:
+  release-please:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Mint a GitHub App token
+        id: app-token
+        # The App token is used for release-please and the digest-refresh push so
+        # both are not attributed to GITHUB_TOKEN and trigger normal CI.
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          app-id: ${{ vars.RELEASE_PLEASE_APP_ID }}
+          private-key: ${{ secrets.RELEASE_PLEASE_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+          permission-issues: write
+
+      - name: Run release-please
+        id: release
+        uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
+        with:
+          token: ${{ steps.app-token.outputs.token }}
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+
+      - name: Check out the release PR branch
+        if: ${{ steps.release.outputs.pr != '' }}
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ fromJSON(steps.release.outputs.pr).headBranchName }}
+          token: ${{ steps.app-token.outputs.token }}
+
+      - name: Set up Bun
+        if: ${{ steps.release.outputs.pr != '' }}
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: "1.4.2"
+
+      - name: Refresh compat-spec digest
+        if: ${{ steps.release.outputs.pr != '' }}
+        env:
+          RELEASE_BRANCH: ${{ steps.release.outputs.pr && fromJSON(steps.release.outputs.pr).headBranchName || '' }}
+        run: |
+          set -euo pipefail
+          bun -e '
+          import { createHash } from "node:crypto";
+          import { readFileSync, writeFileSync } from "node:fs";
+          const digest = `sha256:${createHash("sha256").update(readFileSync("compat-spec.json")).digest("hex")}`;
+          const path = "specs/examples/gateway.agent-federation.json";
+          const example = JSON.parse(readFileSync(path, "utf8"));
+          example.pinnedContracts.compatSpecDigest = digest;
+          writeFileSync(path, `${JSON.stringify(example, null, 2)}\n`);
+          '
+          if git diff --quiet -- specs/examples/gateway.agent-federation.json; then
+            echo "compat-spec digest already in step with the release"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add specs/examples/gateway.agent-federation.json
+          git commit -m "chore(control-plane): refresh compat-spec digest for the release"
+          git push origin "HEAD:$RELEASE_BRANCH"

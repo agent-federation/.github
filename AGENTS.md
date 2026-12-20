@@ -196,3 +196,8 @@ Reference issues with `Closes #N` in the PR body.
   and executed by `scripts/verify-federation.ts`; a skip counts as a failure.
 - `verify:all` runs only the integration gates and assumes strict pin verification
   has already passed. Use `verify:full` for the complete cycle (strict pins + gates).
+
+## Release automation
+
+- `compat-spec.json` is versioned with release-please in manifest mode (`release-please-config.json`, `.release-please-manifest.json`, and `.github/workflows/release-please.yml`). The release PR updates `CHANGELOG.md`, the manifest, and `compat-spec.json.version` through the `extra-files` JSON updater (`jsonpath: "$.version"`). It also refreshes `pinnedContracts.compatSpecDigest` in `specs/examples/gateway.agent-federation.json` so `bun run validate:specs` stays green.
+- The release workflow mints a GitHub App installation token from repository variable `RELEASE_PLEASE_APP_ID` and secret `RELEASE_PLEASE_APP_PRIVATE_KEY` (contents, pull-requests and issues write access) and uses it for release-please, the digest-refresh checkout, and the push, so the Release PR and digest commit trigger normal CI.
