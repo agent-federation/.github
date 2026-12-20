@@ -76,5 +76,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add compat-spec.json specs/examples/gateway.agent-federation.json
-          git commit -m "chore(control-plane): refresh compat-spec digest for the release"
+          git commit -m "chore(control-plane): format compat-spec and refresh release digest"
           git push origin "HEAD:$RELEASE_BRANCH"
