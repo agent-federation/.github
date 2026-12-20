@@ -39,8 +39,10 @@ This checklist is a quick reference, not a source of authority.
 ## Mandatory checks
 
 - Before opening a PR: `bun run typecheck`, `bun run lint`, `bun run check:pins`,
-  `bun run validate:compat-spec`, `bun run validate:contribution`,
-  `bun run doctor`.
+  `bun run validate:compat-spec`, `bun run validate:contribution`, and
+  `bun run doctor` in a full workspace (`bun run doctor` fails by design when
+  required sibling checkouts are missing; restore them before running
+  `bun run verify:full`).
 - Full static pass (CI equivalent): `bun run ci:static`.
 - Before `verify:full`: `bun run doctor`; then `bun run verify:full` (strict pins +
   integration gates) when pins, gates, or sibling checkouts are touched.

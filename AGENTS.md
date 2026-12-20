@@ -161,7 +161,9 @@ integration gates and approves the `compat-spec.json`/workflow change before mer
 
    `bun run doctor` diagnoses sibling checkouts, pinned HEADs, dependencies, the
    Bun version, and engine worktree availability. It does not replace strict pin
-   verification or the integration gates.
+   verification or the integration gates; in a partial checkout without the pinned
+   siblings it fails by design, so restore the checkouts before treating the
+   environment as ready.
 4. Open a PR against `main` with a Conventional Commits title and `Closes #N`.
 
 Static aggregates reuse the scripts above:
