@@ -16,6 +16,7 @@ It is discovery metadata. It is not a source of authority, permission system, id
 - `workflows.json` — existing contributor and verification workflows.
 - `schemas/` — JSON Schemas for the four knowledge files.
 - `contribution/` — Contribution Evidence Package format, schemas, examples, and rejection fixtures.
+- `control-plane-checklist.md` — agent checklist for control-plane changes: layout, mandatory checks, pin discipline, and never-do list.
 
 ## Authoritative sources
 
