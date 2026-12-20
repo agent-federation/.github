@@ -1,6 +1,6 @@
 {
   "schema": "agent-federation/compat-spec/0.1",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Single source of truth for cross-repo pins, contract boundaries, and integration gates across the agent-federation organization.",
   "repositories": {
     "contract-builder": {
