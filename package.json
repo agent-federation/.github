@@ -14,6 +14,8 @@
     "format": "biome format --write .",
     "format:check": "biome format .",
     "check:pins": "bun scripts/check-pins.ts",
+    "validate:compat-spec": "bun scripts/validate-compat-spec.ts",
+    "test:compat-spec": "bun test tests/validate-compat-spec.test.ts",
     "validate:specs": "bun scripts/validate-specs.ts",
     "validate:agent-map": "bun scripts/validate-agent-map.ts",
     "validate:agent-tasks": "bun scripts/validate-agent-tasks.ts",

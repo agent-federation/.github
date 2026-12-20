@@ -136,9 +136,7 @@ jobs:
         run: bun install --frozen-lockfile
 
       - name: Validate compat-spec.json
-        run: |
-          set -euo pipefail
-          bun -e 'const s = await Bun.file("compat-spec.json").json(); console.log("compat-spec.json valid:", s.version);'
+        run: bun run validate:compat-spec
 
       - name: Pin verification (non-strict)
         run: bun run check:pins
@@ -172,6 +170,9 @@ jobs:
 
       - name: Validate contribution evidence packages
         run: bun run validate:contribution
+
+      - name: Test compat-spec validator
+        run: bun run test:compat-spec
 
       - name: Test contribution evidence validator
         run: bun run test:contribution

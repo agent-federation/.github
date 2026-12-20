@@ -288,6 +288,14 @@ export function validateJsonSchema(schema: unknown, data: unknown, path = "$"): 
           errors.push(...validateJsonSchema(schema.additionalProperties, value, `${path}.${key}`));
         }
       }
+    } else if (schema.additionalProperties === false) {
+      for (const key of Object.keys(object)) {
+        errors.push(`${path}: additional property ${key} is not allowed`);
+      }
+    } else if (isObject(schema.additionalProperties)) {
+      for (const [key, value] of Object.entries(object)) {
+        errors.push(...validateJsonSchema(schema.additionalProperties, value, `${path}.${key}`));
+      }
     }
   }
 

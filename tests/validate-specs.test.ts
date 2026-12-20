@@ -141,6 +141,25 @@ test("implements structural equality for const and enum", () => {
   ).toBeGreaterThan(0);
 });
 
+test("additionalProperties schemas apply without a properties declaration", () => {
+  const schema = {
+    type: "object",
+    additionalProperties: { type: "string", pattern: "^[a-z]+$" },
+  };
+  expect(validateJsonSchema(schema, { alpha: "ok", beta: "alsook" })).toEqual([]);
+  expect(
+    validateJsonSchema(schema, { alpha: "NOT-LOWER" }).some((error: string) =>
+      error.includes("$.alpha: does not match pattern"),
+    ),
+  ).toBe(true);
+  const closed = { type: "object", additionalProperties: false };
+  expect(
+    validateJsonSchema(closed, { extra: 1 }).some((error: string) =>
+      error.includes("additional property extra is not allowed"),
+    ),
+  ).toBe(true);
+});
+
 test("required checks own properties only", () => {
   const schema = { type: "object", required: ["toString"] };
   expect(
