@@ -12,6 +12,9 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
 const root = resolve(import.meta.dir, "..");
+// Both workflows inline the checkout script: a local composite action cannot
+// run before the repository is checked out. The parity assertion below keeps
+// the two copies synchronized.
 const workflowPaths = [".github/workflows/control-plane.yml", ".github/workflows/integration.yml"];
 
 type CheckoutStep = { text: string; script: string };
@@ -198,6 +201,9 @@ test("both workflows keep the fork-safe checkout env and identical logic", () =>
     );
     expect(step.text).toContain(
       `CHECKOUT_REF: ${dollar}{{ github.event.pull_request.head.ref || github.ref_name }}`,
+    );
+    expect(step.text).toContain(
+      `CHECKOUT_REF_TYPE: ${dollar}{{ github.event.pull_request.head.ref && 'branch' || github.ref_type || 'branch' }}`,
     );
     expect(step.text).toContain(
       `CHECKOUT_SHA: ${dollar}{{ github.event.pull_request.head.sha || github.sha }}`,
@@ -505,6 +511,7 @@ test("rejects unsafe inputs without executing shell content or touching the work
     const valid = {
       CHECKOUT_REPO: "acme/demo",
       CHECKOUT_REF: "main",
+      CHECKOUT_REF_TYPE: "branch",
       CHECKOUT_SHA: validSha,
     };
     const cases: Array<[string, Record<string, string>]> = [
@@ -521,10 +528,8 @@ test("rejects unsafe inputs without executing shell content or touching the work
       ["base repo parent segment", { ...valid, CHECKOUT_BASE_REPO: "../base" }],
       ["pr shell separator", { ...valid, CHECKOUT_PR: "7; touch pwned" }],
       ["pr non numeric", { ...valid, CHECKOUT_PR: "7abc" }],
-      ["ref shell separator", { ...valid, CHECKOUT_REF: "main; touch pwned" }],
-      ["ref command substitution", { ...valid, CHECKOUT_REF: "$(touch pwned)" }],
-      ["ref option injection", { ...valid, CHECKOUT_REF: "--upload-pack=touch pwned" }],
-      ["ref missing", { ...valid, CHECKOUT_REF: "" }],
+      ["ref type shell separator", { ...valid, CHECKOUT_REF_TYPE: "tag; touch pwned" }],
+      ["ref type invalid", { ...valid, CHECKOUT_REF_TYPE: "pull" }],
       ["sha missing", { ...valid, CHECKOUT_SHA: "" }],
     ];
     let index = 0;
@@ -538,6 +543,105 @@ test("rejects unsafe inputs without executing shell content or touching the work
       expect(existsSync(join(ws, "pwned")), name).toBe(false);
       expect(readdirSync(ws), name).toEqual([]);
     }
+  } finally {
+    rmSync(fixture.dir, { recursive: true, force: true });
+  }
+});
+
+test("validates CHECKOUT_REF only when the ref fallback is attempted", () => {
+  const fixture = createFixture();
+  try {
+    const eventSha = commitFile(fixture.work, "marker.txt", "event\n", "event");
+    push(fixture.work, "HEAD:refs/heads/main");
+    const shimDir = createStrictGitShim(fixture.dir, ["origin"]);
+    const cases: Array<[string, string]> = [
+      ["ref shell separator", "main; touch pwned"],
+      ["ref command substitution", "$(touch pwned)"],
+      ["ref option injection", "--upload-pack=touch pwned"],
+      ["ref missing", ""],
+    ];
+    let index = 0;
+    for (const [name, ref] of cases) {
+      const ws = workspace(fixture.dir, `invalid-ref-${index++}`);
+      const result = runCheckout(
+        script,
+        ws,
+        {
+          CHECKOUT_REPO: "acme/demo",
+          CHECKOUT_REF: ref,
+          CHECKOUT_SHA: eventSha,
+        },
+        { repo: "acme/demo", remote: fixture.remote },
+        shimDir,
+      );
+      expect(result.status, name).not.toBe(0);
+      expect(existsSync(join(ws, "pwned")), name).toBe(false);
+      expect(result.stdout, name).toContain("skipping ref-history fallback");
+      expect(result.stdout, name).toContain("Unable to fetch commit");
+    }
+  } finally {
+    rmSync(fixture.dir, { recursive: true, force: true });
+  }
+});
+
+test("does not validate CHECKOUT_REF when the exact-SHA fetch succeeds", () => {
+  const fixture = createFixture();
+  try {
+    const eventSha = commitFile(fixture.work, "marker.txt", "tag\n", "tag");
+    push(fixture.work, "HEAD:refs/heads/main");
+    const cases: Array<[string, string]> = [
+      ["tag", "v1..0"],
+      ["tag", "release.lock"],
+      ["branch", "bad..branch"],
+    ];
+    let index = 0;
+    for (const [refType, ref] of cases) {
+      const ws = workspace(fixture.dir, `invalid-ref-fetch-${index++}`);
+      const result = runCheckout(
+        script,
+        ws,
+        {
+          CHECKOUT_REPO: "acme/demo",
+          CHECKOUT_REF: ref,
+          CHECKOUT_REF_TYPE: refType,
+          CHECKOUT_SHA: eventSha,
+        },
+        { repo: "acme/demo", remote: fixture.remote },
+      );
+      expect(result.status, `${refType}:${ref}`).toBe(0);
+      expect(gitOk(ws, ["rev-parse", "HEAD"])).toBe(eventSha);
+      expect(readFileSync(join(ws, "marker.txt"), "utf8")).toBe("tag\n");
+    }
+  } finally {
+    rmSync(fixture.dir, { recursive: true, force: true });
+  }
+});
+
+test("recovers a tag event SHA from refs/tags when direct SHA fetch is rejected", () => {
+  const fixture = createFixture();
+  try {
+    commitFile(fixture.work, "base.txt", "base\n", "base");
+    push(fixture.work, "HEAD:refs/heads/main");
+    const eventSha = commitFile(fixture.work, "marker.txt", "tagged\n", "tagged");
+    push(fixture.work, "HEAD:refs/tags/v1.0");
+    const shimDir = createStrictGitShim(fixture.dir, ["origin"]);
+    const ws = workspace(fixture.dir, "checkout");
+    const result = runCheckout(
+      script,
+      ws,
+      {
+        CHECKOUT_REPO: "acme/demo",
+        CHECKOUT_REF: "v1.0",
+        CHECKOUT_REF_TYPE: "tag",
+        CHECKOUT_SHA: eventSha,
+      },
+      { repo: "acme/demo", remote: fixture.remote },
+      shimDir,
+    );
+    expect(result.status, result.stderr).toBe(0);
+    expect(result.stdout).toContain("Trying refs/tags/v1.0 on origin");
+    expect(gitOk(ws, ["rev-parse", "HEAD"])).toBe(eventSha);
+    expect(readFileSync(join(ws, "marker.txt"), "utf8")).toBe("tagged\n");
   } finally {
     rmSync(fixture.dir, { recursive: true, force: true });
   }
