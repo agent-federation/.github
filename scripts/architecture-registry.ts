@@ -266,27 +266,40 @@ export function validate(registry: Registry, compat: CompatSpec): string[] {
     if (project.status !== undefined) {
       const status = project.status as unknown;
       if (!isObject(status)) errors.push(`${where}: status must be an object`);
-      else {
+      else if (Object.keys(status).length === 0) {
+        errors.push(`${where}: status must declare at least one dimension; omit it instead`);
+      } else {
         for (const [dimension, entry] of Object.entries(status)) {
           if (!STATUS_DIMENSIONS.includes(dimension as (typeof STATUS_DIMENSIONS)[number])) {
             errors.push(`${where}: unknown status dimension '${dimension}'`);
           }
-          if (!isObject(entry) || typeof entry.state !== "string") {
-            errors.push(`${where}: status.${dimension}.state must be a string`);
+          if (!isObject(entry)) {
+            errors.push(`${where}: status.${dimension} must be an object`);
             continue;
           }
-          if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(entry.state)) {
+          const unknown = Object.keys(entry).filter((key) => key !== "state" && key !== "ref");
+          if (unknown.length > 0) {
+            errors.push(`${where}: status.${dimension} has unknown fields: ${unknown.join(", ")}`);
+          }
+          if (typeof entry.state !== "string") {
+            errors.push(`${where}: status.${dimension}.state must be a string`);
+          } else if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(entry.state)) {
             errors.push(`${where}: status.${dimension}.state must be lower-kebab-case`);
           } else if (MATURITY.includes(entry.state as (typeof MATURITY)[number])) {
             errors.push(
               `${where}: status.${dimension} repeats the maturity '${entry.state}'; maturity is a separate dimension`,
             );
           }
-          if (
-            entry.ref !== undefined &&
-            (typeof entry.ref !== "string" || !/^https:\/\//.test(entry.ref))
-          ) {
-            errors.push(`${where}: status.${dimension}.ref must be an https URL`);
+          if (entry.ref !== undefined) {
+            let valid = false;
+            if (typeof entry.ref === "string") {
+              try {
+                valid = new URL(entry.ref).protocol === "https:";
+              } catch {
+                valid = false;
+              }
+            }
+            if (!valid) errors.push(`${where}: status.${dimension}.ref must be an https URL`);
           }
         }
       }
@@ -400,6 +413,7 @@ export function renderJson(registry: Registry): string {
       classification: project.classification,
       domain: project.domain,
       maturity: project.maturity,
+      status: project.status ?? null,
       specifications: project.specifications ?? [],
       documentation: project.documentation ?? [],
       relationships: (project.relationships ?? []).map((rel) => ({

@@ -310,6 +310,35 @@ describe("status dimensions", () => {
     const project = makeProject({ status: { deployment: { state: "hosted", ref: "not a url" } } });
     expectError(makeRegistry(project), "ref must be an https URL");
   });
+
+  test("rejects a status reference that is not a real https URL", () => {
+    const project = makeProject({ status: { deployment: { state: "hosted", ref: "https://" } } });
+    expectError(makeRegistry(project), "ref must be an https URL");
+  });
+
+  test("rejects unknown fields inside a status entry", () => {
+    const project = makeProject({
+      status: { deployment: { state: "hosted", authority: "unregistered" } },
+    } as unknown as Partial<Project>);
+    expectError(makeRegistry(project), "unknown fields");
+  });
+
+  test("rejects an empty status block", () => {
+    expectError(makeRegistry(makeProject({ status: {} })), "at least one dimension");
+  });
+
+  test("keeps every status dimension in the generated JSON", () => {
+    const status = {
+      specification: { state: "draft" },
+      conformance: { state: "not-covered" },
+      release: { state: "unreleased" },
+      deployment: { state: "hosted-demo", ref: "https://gateway.example/mcp" },
+    };
+    const view = JSON.parse(renderJson(makeRegistry(makeProject({ status })))) as {
+      projects: { id: string; status: unknown }[];
+    };
+    expect(view.projects[0]!.status).toEqual(status);
+  });
 });
 
 describe("organization profile groups", () => {

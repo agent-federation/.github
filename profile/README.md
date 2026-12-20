@@ -84,7 +84,7 @@ The hosted gateway demo is an experiment, not a federation service: its availabi
 
 ## Repository index
 
-The table below is generated from `compat-spec.json` and covers only repositories under cross-repo pin discipline. The grouping above is maintained by hand for now and will move to the architecture registry as it becomes available.
+The project grouping above is generated from `architecture-registry.json`. The table below is generated from `compat-spec.json` and covers only repositories under cross-repo pin discipline.
 
 <!-- BEGIN GENERATED REPOSITORY INDEX -->
 | Repository | Role | Provides | Consumes |

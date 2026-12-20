@@ -23,7 +23,7 @@ Do not edit these by hand:
 ## Commands
 
 ```sh
-bun run registry:generate   # validate, then rewrite both views
+bun run registry:generate   # validate, then rewrite the three views
 bun run registry:check      # validate and fail on invalid data or stale views
 bun run test:registry       # validator and generated-view tests
 ```
@@ -89,5 +89,10 @@ A record may carry an optional `status` block with those orthogonal dimensions, 
   are rejected.
 - `state` is lower-kebab-case and must not repeat a maturity value: the validator rejects
   `"state": "experimental"`, because maturity already says that.
-- `ref` is optional evidence, an https URL.
-- A dimension that does not apply is omitted, never filled with a placeholder.
+- `ref` is optional evidence, a parsed `https:` URL.
+- An entry has exactly `state` and optional `ref`; unknown fields are rejected.
+- A dimension that does not apply is omitted, never filled with a placeholder. An empty
+  `status: {}` block is rejected: omit the field instead.
+- State vocabularies belong to their dimension and are descriptive, not proofs: `operating` or
+  `hosted-demo` says what is deployed, not that it conforms or is secure, and never becomes a
+  federation-wide trust verdict.
