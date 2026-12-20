@@ -28,6 +28,11 @@ This repository is the organization showcase and workspace control plane for
    - `bun run check:pins`
    - `bun run validate:compat-spec`
    - `bun run validate:contribution`
+   - `bun run doctor` (local preflight before `bun run verify:full`)
+
+   `bun run doctor` diagnoses sibling checkouts, pinned HEADs, dependencies, the
+   Bun version, and engine worktree availability. It does not replace strict pin
+   verification or the integration gates.
 4. Open a PR against `main` with a Conventional Commits title and `Closes #N`.
 
 ## Conventional Commits
