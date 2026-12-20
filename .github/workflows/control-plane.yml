@@ -180,6 +180,9 @@ jobs:
       - name: Test CI checkout logic
         run: bun run test:ci
 
+      - name: Test static CI aggregate parity
+        run: bun run test:ci-static
+
       - name: Test environment doctor
         run: bun run test:doctor
 
