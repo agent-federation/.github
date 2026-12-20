@@ -107,8 +107,8 @@ function commitFile(work: string, file: string, content: string, message: string
   return gitOk(work, ["rev-parse", "HEAD"]);
 }
 
-function push(work: string, refspec: string, force = false): void {
-  gitOk(work, ["push", "-q", ...(force ? ["--force"] : []), "origin", refspec]);
+function push(work: string, refspec: string, force = false, remote = "origin"): void {
+  gitOk(work, ["push", "-q", ...(force ? ["--force"] : []), remote, refspec]);
 }
 
 function workspace(dir: string, name: string): string {
@@ -117,22 +117,41 @@ function workspace(dir: string, name: string): string {
   return path;
 }
 
+function canFetchSha(
+  dir: string,
+  remote: string,
+  sha: string,
+  objectFormat: "sha1" | "sha256" = "sha1",
+): boolean {
+  const client = mkdtempSync(join(dir, "fetch-client-"));
+  gitOk(dir, ["init", "-q", `--object-format=${objectFormat}`, client]);
+  gitOk(client, ["remote", "add", "origin", remote]);
+  return git(client, ["fetch", "--no-tags", "--depth=1", "origin", sha]).status === 0;
+}
+
 type RemoteMapping = { repo: string; remote: string };
 
 function runCheckout(
   script: string,
   cwd: string,
   env: Record<string, string>,
-  mapping: RemoteMapping,
+  mappingOrMappings: RemoteMapping | RemoteMapping[],
+  pathPrepend?: string,
 ): GitResult {
+  const mappings = Array.isArray(mappingOrMappings) ? mappingOrMappings : [mappingOrMappings];
   const childEnv: Record<string, string | undefined> = {
     ...process.env,
     ...env,
     GIT_TERMINAL_PROMPT: "0",
-    GIT_CONFIG_COUNT: "1",
-    GIT_CONFIG_KEY_0: `url.file://${mapping.remote}.insteadOf`,
-    GIT_CONFIG_VALUE_0: `https://github.com/${mapping.repo}.git`,
+    GIT_CONFIG_COUNT: String(mappings.length),
   };
+  for (const [index, mapping] of mappings.entries()) {
+    childEnv[`GIT_CONFIG_KEY_${index}`] = `url.file://${mapping.remote}.insteadOf`;
+    childEnv[`GIT_CONFIG_VALUE_${index}`] = `https://github.com/${mapping.repo}.git`;
+  }
+  if (pathPrepend) {
+    childEnv.PATH = `${pathPrepend}:${process.env.PATH ?? ""}`;
+  }
   const result = Bun.spawnSync(["bash", "-c", script], {
     cwd,
     env: childEnv,
@@ -146,21 +165,46 @@ function runCheckout(
   };
 }
 
+function createStrictHeadGitShim(dir: string): string {
+  const realGit = Bun.which("git");
+  if (!realGit) throw new Error("git executable not found");
+  const binDir = join(dir, "strict-head-git");
+  mkdirSync(binDir);
+  const shim = `#!/bin/bash
+prev=""
+for arg in "$@"; do
+  if [[ "$prev" == "head" && "$arg" =~ ^[0-9a-f]{40}([0-9a-f]{24})?$ ]]; then
+    echo "fatal: remote error: upload-pack: not our ref $arg" >&2
+    exit 1
+  fi
+  prev="$arg"
+done
+exec "${realGit}" "$@"
+`;
+  writeFileSync(join(binDir, "git"), shim, { mode: 0o755 });
+  return binDir;
+}
+
 const steps = workflowPaths.map((path) => ({ path, ...extractCheckoutStep(path) }));
 const script = steps[0]!.script;
 
 test("both workflows keep the fork-safe checkout env and identical logic", () => {
+  const dollar = "$";
   for (const step of steps) {
     expect(step.text).toContain(
-      `CHECKOUT_REPO: \${{ github.event.pull_request.head.repo.full_name || github.repository }}`,
+      `CHECKOUT_REPO: ${dollar}{{ github.event.pull_request.head.repo.full_name || github.repository }}`,
     );
     expect(step.text).toContain(
-      `CHECKOUT_REF: \${{ github.event.pull_request.head.ref || github.ref_name }}`,
+      `CHECKOUT_REF: ${dollar}{{ github.event.pull_request.head.ref || github.ref_name }}`,
     );
     expect(step.text).toContain(
-      `CHECKOUT_SHA: \${{ github.event.pull_request.head.sha || github.sha }}`,
+      `CHECKOUT_SHA: ${dollar}{{ github.event.pull_request.head.sha || github.sha }}`,
     );
-    expect(step.text).toContain(`"https://github.com/\${CHECKOUT_REPO}.git"`);
+    expect(step.text).toContain(`CHECKOUT_BASE_REPO: ${dollar}{{ github.repository }}`);
+    expect(step.text).toContain(
+      `CHECKOUT_PR: ${dollar}{{ github.event.pull_request.number || '' }}`,
+    );
+    expect(step.text).toContain(`"https://github.com/${dollar}{CHECKOUT_REPO}.git"`);
     expect(step.script.length).toBeGreaterThan(200);
   }
   expect(steps[1]!.script).toBe(steps[0]!.script);
@@ -224,7 +268,7 @@ test("checks out the exact event SHA after a force-push", () => {
       { CHECKOUT_REPO: "acme/demo", CHECKOUT_REF: "main", CHECKOUT_SHA: eventSha },
       { repo: "acme/demo", remote: fixture.remote },
     );
-    expect(result.status).toBe(0);
+    expect(result.status, result.stderr).toBe(0);
     expect(gitOk(ws, ["rev-parse", "HEAD"])).toBe(eventSha);
     expect(readFileSync(join(ws, "marker.txt"), "utf8")).toBe("original\n");
   } finally {
@@ -253,12 +297,107 @@ test("supports fork PR checkout from the fork repository", () => {
       { CHECKOUT_REPO: "contributor/demo", CHECKOUT_REF: "feature/x", CHECKOUT_SHA: eventSha },
       { repo: "contributor/demo", remote: fork.remote },
     );
-    expect(result.status).toBe(0);
+    expect(result.status, result.stderr).toBe(0);
     expect(gitOk(ws, ["rev-parse", "HEAD"])).toBe(eventSha);
     expect(readFileSync(join(ws, "marker.txt"), "utf8")).toBe("fork-event\n");
   } finally {
     rmSync(base.dir, { recursive: true, force: true });
     rmSync(fork.dir, { recursive: true, force: true });
+  }
+});
+
+test("recovers a force-pushed fork event SHA from the base PR ref when the fork rejects unreachable objects", () => {
+  const fixture = createFixture();
+  const forkRemote = join(fixture.dir, "fork.git");
+  try {
+    gitOk(fixture.dir, ["init", "-q", "--bare", forkRemote]);
+    gitOk(fixture.work, ["remote", "add", "fork", forkRemote]);
+    gitOk(fixture.work, ["checkout", "-q", "-b", "feature/x"]);
+    const eventSha = commitFile(fixture.work, "marker.txt", "event\n", "event");
+    push(fixture.work, "HEAD:refs/heads/feature/x", false, "fork");
+    push(fixture.work, "HEAD:refs/pull/7/head");
+    push(fixture.work, "HEAD:refs/heads/feature/x");
+
+    gitOk(fixture.work, ["checkout", "-q", "--orphan", "replacement"]);
+    gitOk(fixture.work, ["rm", "-rf", "-q", "."]);
+    const replacementSha = commitFile(fixture.work, "marker.txt", "replacement\n", "replacement");
+    push(fixture.work, "HEAD:refs/heads/feature/x", true, "fork");
+    expect(replacementSha).not.toBe(eventSha);
+
+    expect(canFetchSha(fixture.dir, forkRemote, eventSha)).toBe(true);
+    const shimDir = createStrictHeadGitShim(fixture.dir);
+    const ws = workspace(fixture.dir, "checkout");
+    const result = runCheckout(
+      script,
+      ws,
+      {
+        CHECKOUT_REPO: "contributor/demo",
+        CHECKOUT_REF: "feature/x",
+        CHECKOUT_SHA: eventSha,
+        CHECKOUT_BASE_REPO: "acme/demo",
+        CHECKOUT_PR: "7",
+      },
+      [
+        { repo: "contributor/demo", remote: forkRemote },
+        { repo: "acme/demo", remote: fixture.remote },
+      ],
+      shimDir,
+    );
+    expect(result.status, result.stderr).toBe(0);
+    expect(result.stderr).toContain("not our ref");
+    expect(gitOk(ws, ["rev-parse", "HEAD"])).toBe(eventSha);
+    expect(readFileSync(join(ws, "marker.txt"), "utf8")).toBe("event\n");
+  } finally {
+    rmSync(fixture.dir, { recursive: true, force: true });
+  }
+});
+
+test("recovers a force-pushed fork event SHA retained in the base repository when refs/pull has moved", () => {
+  const fixture = createFixture();
+  const forkRemote = join(fixture.dir, "fork.git");
+  try {
+    gitOk(fixture.dir, ["init", "-q", "--bare", forkRemote]);
+    gitOk(fixture.work, ["remote", "add", "fork", forkRemote]);
+    gitOk(fixture.work, ["checkout", "-q", "-b", "feature/x"]);
+    const eventSha = commitFile(fixture.work, "marker.txt", "event\n", "event");
+    push(fixture.work, "HEAD:refs/heads/feature/x", false, "fork");
+    push(fixture.work, "HEAD:refs/pull/7/head");
+    push(fixture.work, "HEAD:refs/heads/feature/x");
+
+    gitOk(fixture.work, ["checkout", "-q", "--orphan", "replacement"]);
+    gitOk(fixture.work, ["rm", "-rf", "-q", "."]);
+    const replacementSha = commitFile(fixture.work, "marker.txt", "replacement\n", "replacement");
+    push(fixture.work, "HEAD:refs/heads/feature/x", true, "fork");
+    push(fixture.work, "HEAD:refs/pull/7/head", true);
+    expect(replacementSha).not.toBe(eventSha);
+
+    // Model a fork remote that no longer has the unreachable object at all.
+    gitOk(fixture.dir, ["--git-dir", forkRemote, "reflog", "expire", "--expire=now", "--all"]);
+    gitOk(fixture.dir, ["--git-dir", forkRemote, "gc", "--prune=now"]);
+    expect(canFetchSha(fixture.dir, forkRemote, eventSha)).toBe(false);
+
+    const ws = workspace(fixture.dir, "checkout");
+    const result = runCheckout(
+      script,
+      ws,
+      {
+        CHECKOUT_REPO: "contributor/demo",
+        CHECKOUT_REF: "feature/x",
+        CHECKOUT_SHA: eventSha,
+        CHECKOUT_BASE_REPO: "acme/demo",
+        CHECKOUT_PR: "7",
+      },
+      [
+        { repo: "contributor/demo", remote: forkRemote },
+        { repo: "acme/demo", remote: fixture.remote },
+      ],
+    );
+    expect(result.status, result.stderr).toBe(0);
+    expect(result.stdout).toContain("refs/pull/7/head no longer points at");
+    expect(gitOk(ws, ["rev-parse", "HEAD"])).toBe(eventSha);
+    expect(readFileSync(join(ws, "marker.txt"), "utf8")).toBe("event\n");
+  } finally {
+    rmSync(fixture.dir, { recursive: true, force: true });
   }
 });
 
@@ -306,6 +445,10 @@ test("rejects unsafe inputs without executing shell content or touching the work
       ["repo parent segment", { ...valid, CHECKOUT_REPO: "../demo" }],
       ["repo current segment", { ...valid, CHECKOUT_REPO: "./demo" }],
       ["repo missing", { ...valid, CHECKOUT_REPO: "" }],
+      ["base repo shell separator", { ...valid, CHECKOUT_BASE_REPO: "acme/base; touch pwned" }],
+      ["base repo parent segment", { ...valid, CHECKOUT_BASE_REPO: "../base" }],
+      ["pr shell separator", { ...valid, CHECKOUT_PR: "7; touch pwned" }],
+      ["pr non numeric", { ...valid, CHECKOUT_PR: "7abc" }],
       ["ref shell separator", { ...valid, CHECKOUT_REF: "main; touch pwned" }],
       ["ref command substitution", { ...valid, CHECKOUT_REF: "$(touch pwned)" }],
       ["ref option injection", { ...valid, CHECKOUT_REF: "--upload-pack=touch pwned" }],
