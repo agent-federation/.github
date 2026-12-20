@@ -1,0 +1,7 @@
+# Default owner: the federation operations agent (@it-start) owns the control plane.
+* @it-start
+
+# Cross-repository pins, the compatibility manifest and the CI that verifies them
+# stay co-owned by a human while the agent builds its track record.
+/compat-spec.json @it-start @zaebee
+/.github/ @it-start @zaebee
