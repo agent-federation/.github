@@ -584,26 +584,31 @@ test("validates CHECKOUT_REF only when the ref fallback is attempted", () => {
   }
 });
 
-test("defers tag ref validation past the exact-SHA fetch", () => {
+test("does not validate CHECKOUT_REF when the exact-SHA fetch succeeds", () => {
   const fixture = createFixture();
   try {
     const eventSha = commitFile(fixture.work, "marker.txt", "tag\n", "tag");
     push(fixture.work, "HEAD:refs/heads/main");
+    const cases: Array<[string, string]> = [
+      ["tag", "v1..0"],
+      ["tag", "release.lock"],
+      ["branch", "bad..branch"],
+    ];
     let index = 0;
-    for (const tag of ["v1..0", "release.lock"]) {
-      const ws = workspace(fixture.dir, `tag-${index++}`);
+    for (const [refType, ref] of cases) {
+      const ws = workspace(fixture.dir, `invalid-ref-fetch-${index++}`);
       const result = runCheckout(
         script,
         ws,
         {
           CHECKOUT_REPO: "acme/demo",
-          CHECKOUT_REF: tag,
-          CHECKOUT_REF_TYPE: "tag",
+          CHECKOUT_REF: ref,
+          CHECKOUT_REF_TYPE: refType,
           CHECKOUT_SHA: eventSha,
         },
         { repo: "acme/demo", remote: fixture.remote },
       );
-      expect(result.status, tag).toBe(0);
+      expect(result.status, `${refType}:${ref}`).toBe(0);
       expect(gitOk(ws, ["rev-parse", "HEAD"])).toBe(eventSha);
       expect(readFileSync(join(ws, "marker.txt"), "utf8")).toBe("tag\n");
     }

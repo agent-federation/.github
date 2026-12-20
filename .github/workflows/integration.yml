@@ -104,9 +104,9 @@ jobs:
           fi
 
           # Last resort: the ref may have moved forward, leaving the event SHA
-          # in its history. Validate CHECKOUT_REF only here so a tag ref that
-          # is not a valid branch name (e.g. ending in .lock or containing
-          # "..") does not fail before the exact-SHA fetch is tried.
+          # in its history. Validate CHECKOUT_REF only here so an invalid
+          # fallback ref (branch or tag) cannot fail a checkout that the
+          # earlier exact-SHA recovery paths can complete.
           if ! git cat-file -e "$CHECKOUT_SHA^{commit}" 2>/dev/null; then
             ref_prefix="refs/heads"
             if [[ "$CHECKOUT_REF_TYPE" == "tag" ]]; then
