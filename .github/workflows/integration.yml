@@ -14,20 +14,119 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
-      - name: Check out control plane
+      - name: Check out
         env:
           CHECKOUT_REPO: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
           CHECKOUT_REF: ${{ github.event.pull_request.head.ref || github.ref_name }}
           CHECKOUT_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          CHECKOUT_BASE_REPO: ${{ github.repository }}
+          CHECKOUT_PR: ${{ github.event.pull_request.number || '' }}
         run: |
           set -euo pipefail
-          if ! [[ "$CHECKOUT_SHA" =~ ^[0-9a-f]{40}([0-9a-f]{24})?$ ]]; then
-            echo "::error::CHECKOUT_SHA must be a 40-character hexadecimal SHA"
+
+          CHECKOUT_REPO="${CHECKOUT_REPO:-}"
+          CHECKOUT_REF="${CHECKOUT_REF:-}"
+          CHECKOUT_SHA="${CHECKOUT_SHA:-}"
+          CHECKOUT_BASE_REPO="${CHECKOUT_BASE_REPO:-$CHECKOUT_REPO}"
+          CHECKOUT_PR="${CHECKOUT_PR:-}"
+
+          # Validate event-derived values before passing them to git.
+          if ! [[ "$CHECKOUT_REPO" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]]; then
+            echo "::error::CHECKOUT_REPO must be a GitHub repository in owner/name form"
             exit 1
           fi
-          git clone --depth=1 --branch "$CHECKOUT_REF" "https://github.com/$CHECKOUT_REPO.git" .
-          git checkout "$CHECKOUT_SHA"
+          owner="${CHECKOUT_REPO%%/*}"
+          repo="${CHECKOUT_REPO#*/}"
+          if [[ "$owner" == "." || "$owner" == ".." || "$repo" == "." || "$repo" == ".." ]]; then
+            echo "::error::CHECKOUT_REPO contains an invalid path segment"
+            exit 1
+          fi
+          if [[ "$CHECKOUT_BASE_REPO" != "$CHECKOUT_REPO" ]]; then
+            if ! [[ "$CHECKOUT_BASE_REPO" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]]; then
+              echo "::error::CHECKOUT_BASE_REPO must be a GitHub repository in owner/name form"
+              exit 1
+            fi
+            owner="${CHECKOUT_BASE_REPO%%/*}"
+            repo="${CHECKOUT_BASE_REPO#*/}"
+            if [[ "$owner" == "." || "$owner" == ".." || "$repo" == "." || "$repo" == ".." ]]; then
+              echo "::error::CHECKOUT_BASE_REPO contains an invalid path segment"
+              exit 1
+            fi
+          fi
+          if ! [[ "$CHECKOUT_SHA" =~ ^[0-9a-f]{40}([0-9a-f]{24})?$ ]]; then
+            echo "::error::CHECKOUT_SHA must be a 40- or 64-character hexadecimal SHA"
+            exit 1
+          fi
+          if [[ -z "$CHECKOUT_REF" || "$CHECKOUT_REF" == -* ]] || ! git check-ref-format "refs/heads/$CHECKOUT_REF"; then
+            echo "::error::CHECKOUT_REF must be a valid branch name"
+            exit 1
+          fi
+          if [[ -n "$CHECKOUT_PR" ]] && ! [[ "$CHECKOUT_PR" =~ ^[0-9]+$ ]]; then
+            echo "::error::CHECKOUT_PR must be numeric"
+            exit 1
+          fi
 
+          # Clone the base repository with --no-checkout: git selects the
+          # remote object format (SHA-1 or SHA-256) and the base repository
+          # retains PR commits even if the fork is force-pushed or deleted.
+          git clone -q --no-checkout --depth=1 --no-tags "https://github.com/${CHECKOUT_BASE_REPO}.git" .
+
+          head_remote=origin
+          base_remote=origin
+          if [[ "$CHECKOUT_REPO" != "$CHECKOUT_BASE_REPO" ]]; then
+            git remote add head "https://github.com/${CHECKOUT_REPO}.git"
+            head_remote=head
+          fi
+
+          # Fetch the exact event SHA explicitly; a shallow clone of the branch
+          # tip is racy if the branch moved or was force-pushed in the meantime.
+          if ! git fetch --no-tags --depth=1 "$head_remote" "$CHECKOUT_SHA"; then
+            echo "::warning::Could not fetch $CHECKOUT_SHA directly from $CHECKOUT_REPO; trying reliable sources"
+          fi
+
+          # The base repository exposes PR commits through refs/pull/<N>/head.
+          if ! git cat-file -e "$CHECKOUT_SHA^{commit}" 2>/dev/null && [[ -n "$CHECKOUT_PR" ]]; then
+            if git fetch --no-tags --depth=1 "$base_remote" "refs/pull/${CHECKOUT_PR}/head"; then
+              if ! git cat-file -e "$CHECKOUT_SHA^{commit}" 2>/dev/null; then
+                echo "::warning::refs/pull/${CHECKOUT_PR}/head no longer points at $CHECKOUT_SHA"
+              fi
+            fi
+          fi
+
+          # GitHub retains force-pushed PR objects in the base repository and
+          # serves them by exact SHA even when the fork rejects the fetch.
+          if ! git cat-file -e "$CHECKOUT_SHA^{commit}" 2>/dev/null && [[ "$base_remote" != "$head_remote" ]]; then
+            if ! git fetch --no-tags --depth=1 "$base_remote" "$CHECKOUT_SHA"; then
+              echo "::warning::Could not fetch $CHECKOUT_SHA directly from $CHECKOUT_BASE_REPO"
+            fi
+          fi
+
+          # Last resort: the branch may have moved forward, leaving the event
+          # SHA in its history. Fetch the branch (deepening if needed).
+          if ! git cat-file -e "$CHECKOUT_SHA^{commit}" 2>/dev/null; then
+            remotes=("$head_remote")
+            if [[ "$base_remote" != "$head_remote" ]]; then
+              remotes+=("$base_remote")
+            fi
+            for remote in "${remotes[@]}"; do
+              if git cat-file -e "$CHECKOUT_SHA^{commit}" 2>/dev/null; then
+                break
+              fi
+              echo "::warning::Trying refs/heads/$CHECKOUT_REF on $remote"
+              if git fetch --no-tags --depth=1 "$remote" "refs/heads/$CHECKOUT_REF"; then
+                if ! git cat-file -e "$CHECKOUT_SHA^{commit}" 2>/dev/null; then
+                  git fetch --no-tags --unshallow "$remote" "refs/heads/$CHECKOUT_REF" || true
+                fi
+              fi
+            done
+          fi
+
+          if ! git cat-file -e "$CHECKOUT_SHA^{commit}" 2>/dev/null; then
+            echo "::error::Unable to fetch commit $CHECKOUT_SHA from $CHECKOUT_REPO or $CHECKOUT_BASE_REPO"
+            exit 1
+          fi
+
+          git -c advice.detachedHead=false checkout --detach "$CHECKOUT_SHA"
       - name: Set up Bun
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
