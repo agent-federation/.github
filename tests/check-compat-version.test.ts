@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import {
   checkCompatVersion,
+  compareVersions,
   findChangedSections,
   isVersionIncreased,
   parseCompatSpec,
@@ -182,4 +183,37 @@ test("findChangedSections ignores untracked top-level fields", () => {
   const spec = cloneSpec();
   spec.description = "updated description";
   expect(findChangedSections(baseSpec, spec)).toEqual([]);
+});
+
+test("malformed SemVer values are rejected and cannot count as an increase", () => {
+  const invalidVersions = [
+    "01.0.0",
+    "1.00.0",
+    "1.0.00",
+    "1.0.0-alpha..1",
+    "1.0.0-01",
+    "1.0.0-alpha.01",
+    "1.0.0-",
+    "1.0.0+",
+    "1.0.0-+build",
+    "1.0",
+    "v1.0.0",
+    "1.0.0.0",
+  ];
+  for (const version of invalidVersions) {
+    expect(compareVersions(version, "0.1.0")).toBeNull();
+    expect(isVersionIncreased("0.1.0", version)).toBe(false);
+    const spec = cloneSpec();
+    mutations.links(spec);
+    spec.version = version;
+    const result = checkCompatVersion(baseSource, serialize(spec));
+    expect(result.ok).toBe(false);
+    expect(result.errors.join("\n")).toContain("not a valid semver");
+  }
+});
+
+test("valid SemVer prerelease and build metadata are accepted", () => {
+  expect(compareVersions("1.0.0-alpha.1", "1.0.0-alpha.1")).toBe(0);
+  expect(compareVersions("1.0.0+build.01", "1.0.0")).toBe(0);
+  expect(isVersionIncreased("1.0.0", "1.0.1+build.01")).toBe(true);
 });
