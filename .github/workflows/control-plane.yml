@@ -180,6 +180,9 @@ jobs:
       - name: Test CI checkout logic
         run: bun run test:ci
 
+      - name: Test environment doctor
+        run: bun run test:doctor
+
       - name: Typecheck
         run: bun run typecheck
 

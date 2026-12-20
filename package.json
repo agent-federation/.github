@@ -23,6 +23,8 @@
     "validate:contribution": "bun scripts/validate-contribution-evidence.ts",
     "test:contribution": "bun test tests/validate-contribution-evidence.test.ts",
     "test:ci": "bun test tests/ci-checkout.test.ts",
+    "doctor": "bun scripts/doctor.ts",
+    "test:doctor": "bun test tests/doctor.test.ts",
     "verify:all": "bun scripts/verify-federation.ts",
     "verify:federation": "bun scripts/verify-federation.ts",
     "verify:full": "bun run check:pins --strict && bun run verify:all",

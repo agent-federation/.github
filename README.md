@@ -13,6 +13,7 @@ bun install
 bun run typecheck
 bun run lint
 bun run check:pins
+bun run doctor        # local-environment preflight before verify:full
 bun run verify:full   # strict pins + GATE-1/GATE-2/GATE-3
 ```
 
@@ -20,6 +21,7 @@ bun run verify:full   # strict pins + GATE-1/GATE-2/GATE-3
 
 - `compat-spec.json` — single source of truth for pins, contract boundaries, and integration gates.
 - `scripts/check-pins.ts` — detects pin drift across sibling checkouts.
+- `scripts/doctor.ts` — diagnoses the local environment before `verify:full` (siblings, pins, dependencies, Bun version, engine worktree).
 - `scripts/verify-federation.ts` — runs the cross-repo integration gates.
 - `.agent/contribution/README.md` — Contribution Evidence Package format (claims, checks, provenance, limitations).
 - `AGENTS.md`, `CONTRIBUTING.md`, `SECURITY.md` — org-wide governance defaults.
