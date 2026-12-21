@@ -1,0 +1,8 @@
+{
+  "profile_version": "0.1.0",
+  "role": "worker",
+  "capabilities": [],
+  "interfaces": [],
+  "constraints": {},
+  "authority": "may delegate to other participants"
+}

@@ -143,6 +143,38 @@
         "contribution-evidence-validator",
         "contribution-evidence-examples"
       ]
+    },
+    {
+      "id": "participant-profile-validation",
+      "purpose": "Validate the Participant Profile v0 schema, known-answer hashes, negative fixtures, and example profile.",
+      "prerequisites": ["Bun 1.4 or newer"],
+      "steps": [
+        "Run the profile validator fixture self-check.",
+        "Run the participant profile test suite."
+      ],
+      "commands": ["bun run validate:profile", "bun run test:profile"],
+      "expectedOutcomes": [
+        "The profile schema is valid under the supported JSON Schema profile.",
+        "Known-answer fixtures reproduce the recorded canonical form, digest, and URN.",
+        "Every negative fixture is rejected for its intended reason.",
+        "The example profile validates and hashes."
+      ],
+      "failureConditions": [
+        "The schema, known-answer fixture, or example fails validation.",
+        "A negative fixture is accepted or rejected for an unexpected reason.",
+        "A canonical form, digest, or URN does not match the known answer."
+      ],
+      "authoritativeReferences": [
+        "specs/profile.schema.json",
+        "specs/participant-profile.md",
+        "scripts/validate-participant-profile.ts"
+      ],
+      "relatedComponents": [
+        "participant-profile-validator",
+        "participant-profile-spec",
+        "profile-schema",
+        "participant-profile-fixtures"
+      ]
     }
   ]
 }

@@ -178,6 +178,9 @@ jobs:
       - name: Validate discovery specs
         run: bun run validate:specs
 
+      - name: Validate participant profile specs
+        run: bun run validate:profile
+
       - name: Validate agent knowledge map
         run: bun run validate:agent-map
 
@@ -207,6 +210,9 @@ jobs:
 
       - name: Test compat-spec validator
         run: bun run test:compat-spec
+
+      - name: Test participant profile validator
+        run: bun run test:profile
 
       - name: Test compat-spec version guard
         run: bun run test:compat-version

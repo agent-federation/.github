@@ -1,0 +1,7 @@
+{
+  "profile_version": "0.2.0",
+  "role": "worker",
+  "capabilities": [],
+  "interfaces": [],
+  "constraints": {}
+}

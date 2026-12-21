@@ -59,6 +59,16 @@
       "enforcement": "Documented principle; schema requires epistemicBoundary fields but does not prove correctness or trust",
       "verification": "bun run validate:specs validates schema conformance only",
       "status": "proposed"
+    },
+    {
+      "id": "INV-PROFILE-DECLARATION",
+      "statement": "A Participant Profile is a declaration only: it carries no participant_id, key material, credentials, authority claims, or acceptance state, and its capabilities are claims rather than grants.",
+      "scope": "participant profile v0",
+      "rationale": "Preserves the boundary between profile declarations and UIA identity, keys, and local acceptance.",
+      "source": "specs/participant-profile.md",
+      "enforcement": "specs/profile.schema.json strict schema and scripts/validate-participant-profile.ts forbidden-content checks",
+      "verification": "bun run validate:profile",
+      "status": "enforced-by-tooling"
     }
   ]
 }

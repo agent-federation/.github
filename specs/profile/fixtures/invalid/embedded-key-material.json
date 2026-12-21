@@ -1,0 +1,8 @@
+{
+  "profile_version": "0.1.0",
+  "role": "worker",
+  "capabilities": [],
+  "interfaces": [],
+  "constraints": {},
+  "public_key": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEABb3Fk4x0D2hT6uJfN4rY8wP1sC3zV5bM7nQ9rS2tU4vW\n-----END PUBLIC KEY-----"
+}
