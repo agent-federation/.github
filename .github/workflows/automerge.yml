@@ -314,53 +314,65 @@ jobs:
                 add(normalizeRequiredCheck(entry, `repository rules for ${baseRef}`));
               }
             }
-            let protection = null;
-            let protectionMissing = false;
+            // The branch endpoint is readable with contents read (unlike the admin-only
+            // classic protection endpoint) and reports whether classic branch protection is
+            // present, so 200 confirms its state and an error stays fail-closed.
+            let branch;
             try {
-              protection = await api(
-                `/repos/${owner}/${repo}/branches/${encodedBase}/protection/required_status_checks`,
-              );
+              branch = await api(`/repos/${owner}/${repo}/branches/${encodedBase}`);
             } catch (error) {
-              if (error instanceof HttpError && error.status === 404) {
-                // Confirmed absence: classic branch protection is not enabled on this branch.
-                protectionMissing = true;
-              } else {
-                throw new Error(
-                  `unable to read branch protection required checks for ${baseRef}: ${error.message}`,
-                );
-              }
+              throw new Error(
+                `unable to read branch protection state for ${baseRef}: ${error.message}`,
+              );
             }
-            if (!protectionMissing) {
+            if (!branch || typeof branch !== "object" || typeof branch.protected !== "boolean") {
+              throw new Error(`branch protection state for ${baseRef} is missing or malformed`);
+            }
+            if (branch.protected) {
+              const protection = branch.protection;
               if (!protection || typeof protection !== "object") {
                 throw new Error(
-                  `branch protection required checks response for ${baseRef} is empty or malformed`,
+                  `branch protection configuration for ${baseRef} is missing or unreadable`,
                 );
               }
-              const hasContexts = Array.isArray(protection.contexts);
-              const hasChecks = Array.isArray(protection.checks);
-              if (!hasContexts && !hasChecks) {
+              if (typeof protection.enabled !== "boolean") {
                 throw new Error(
-                  `branch protection required checks response for ${baseRef} is missing contexts and checks`,
+                  `branch protection enabled state for ${baseRef} is missing or malformed`,
                 );
               }
-              if (hasContexts) {
-                for (const context of protection.contexts) {
-                  if (typeof context !== "string" || context.length === 0) {
-                    throw new Error(
-                      `branch protection required checks response for ${baseRef} contains a malformed context`,
+              if (protection.enabled) {
+                const required = protection.required_status_checks;
+                if (!required || typeof required !== "object") {
+                  throw new Error(
+                    `branch protection required status checks for ${baseRef} are missing or malformed`,
+                  );
+                }
+                const hasContexts = Array.isArray(required.contexts);
+                const hasChecks = Array.isArray(required.checks);
+                if (!hasContexts && !hasChecks) {
+                  throw new Error(
+                    `branch protection required status checks for ${baseRef} are missing contexts and checks`,
+                  );
+                }
+                if (hasContexts) {
+                  for (const context of required.contexts) {
+                    if (typeof context !== "string" || context.length === 0) {
+                      throw new Error(
+                        `branch protection required status checks for ${baseRef} contain a malformed context`,
+                      );
+                    }
+                    add({ context, appId: null });
+                  }
+                }
+                if (hasChecks) {
+                  for (const check of required.checks) {
+                    add(
+                      normalizeRequiredCheck(
+                        check,
+                        `branch protection required status checks for ${baseRef}`,
+                      ),
                     );
                   }
-                  add({ context, appId: null });
-                }
-              }
-              if (hasChecks) {
-                for (const check of protection.checks) {
-                  add(
-                    normalizeRequiredCheck(
-                      check,
-                      `branch protection required checks for ${baseRef}`,
-                    ),
-                  );
                 }
               }
             }

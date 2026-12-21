@@ -252,12 +252,21 @@ function startServer(scenario: Scenario) {
         }
         return json(scenario.rules ?? []);
       }
-      if (path === `/repos/${repo}/branches/main/protection/required_status_checks`) {
+      if (path === `/repos/${repo}/branches/main`) {
         if (scenario.protectionStatus) {
           return json({ message: "branch protection error" }, scenario.protectionStatus);
         }
-        if (scenario.protection !== undefined) return json(scenario.protection);
-        return json({ message: "Not Found" }, 404);
+        if (scenario.protection !== undefined) {
+          return json({ name: "main", protected: true, protection: scenario.protection });
+        }
+        return json({
+          name: "main",
+          protected: true,
+          protection: {
+            enabled: false,
+            required_status_checks: { enforcement_level: "off", contexts: [], checks: [] },
+          },
+        });
       }
       if (path === `/repos/${repo}/actions/runs/999`) {
         if (scenario.runStatus) {
@@ -651,7 +660,14 @@ test("inaccessible branch protection differs from confirmed absence", async () =
   expect(unreadable.stdout).toContain("unable to verify checks");
   expect(unreadable.stdout).toContain("branch protection");
 
-  const absent = await runScenario(makeScenario({ protectionStatus: 404 }));
+  const absent = await runScenario(
+    makeScenario({
+      protection: {
+        enabled: false,
+        required_status_checks: { enforcement_level: "off", contexts: [], checks: [] },
+      },
+    }),
+  );
   expect(absent.outputs.state).toBe("ELIGIBLE");
   expect(absent.outputs.eligible).toBe("true");
 });
@@ -721,8 +737,12 @@ test("App-bound required checks must match the configured integration identity",
   expect(unknownIdentity.stdout).toContain("cannot verify integration identity");
 
   const protection = {
-    contexts: [],
-    checks: [{ context: "verify:full", app_id: 15368 }],
+    enabled: true,
+    required_status_checks: {
+      enforcement_level: "everyone",
+      contexts: [],
+      checks: [{ context: "verify:full", app_id: 15368 }],
+    },
   };
   const wrongProtectionApp = await runScenario(
     makeScenario({
