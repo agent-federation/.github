@@ -90,7 +90,12 @@
       "path": ".github/workflows/control-plane.yml",
       "type": "workflow",
       "purpose": "Runs static validation, typecheck, and lint in CI.",
-      "relatedComponents": ["check-pins", "validate-specs", "compat-spec-validator"]
+      "relatedComponents": [
+        "check-pins",
+        "validate-specs",
+        "compat-spec-validator",
+        "participant-profile-validator"
+      ]
     },
     {
       "id": "integration-workflow",
@@ -211,6 +216,69 @@
       "relatedComponents": [
         "contribution-evidence-format",
         "contribution-evidence-schemas",
+        "scripts",
+        "package"
+      ]
+    },
+    {
+      "id": "profile-schema",
+      "name": "Participant Profile v0 schema",
+      "path": "specs/profile.schema.json",
+      "type": "specification",
+      "purpose": "Strict JSON Schema for the Participant Profile v0 declaration.",
+      "relatedComponents": ["participant-profile-spec", "participant-profile-validator"]
+    },
+    {
+      "id": "participant-profile-spec",
+      "name": "Participant Profile v0 specification",
+      "path": "specs/participant-profile.md",
+      "type": "specification",
+      "purpose": "Defines the Participant Profile v0 declaration boundary, RFC 8785 JCS + SHA-256 reference, retrieval rules, and changelog.",
+      "authoritativeFor": [
+        "participant profile document shape",
+        "profile canonical hash and retrieval"
+      ],
+      "relatedComponents": [
+        "profile-schema",
+        "participant-profile-fixtures",
+        "participant-profile-validator"
+      ]
+    },
+    {
+      "id": "participant-profile-fixtures",
+      "name": "Participant Profile fixtures",
+      "path": "specs/profile/fixtures",
+      "type": "directory",
+      "purpose": "Known-answer hash fixtures and negative rejection fixtures for Participant Profile v0.",
+      "relatedComponents": [
+        "profile-schema",
+        "participant-profile-spec",
+        "participant-profile-validator"
+      ]
+    },
+    {
+      "id": "participant-profile-example",
+      "name": "superagent-agent-federation profile example",
+      "path": "specs/examples/superagent-agent-federation.profile.json",
+      "type": "specification",
+      "purpose": "Example Participant Profile v0 declaration for the superagent-agent-federation instance.",
+      "relatedComponents": [
+        "profile-schema",
+        "participant-profile-spec",
+        "participant-profile-fixtures"
+      ]
+    },
+    {
+      "id": "participant-profile-validator",
+      "name": "Participant Profile validator",
+      "path": "scripts/validate-participant-profile.ts",
+      "type": "file",
+      "purpose": "Zero-dependency RFC 8785 JCS canonicalizer, strict JSON profile validator, SHA-256 URN helper, and retrieval URL helper usable by producers and the gateway.",
+      "verificationCommands": ["bun run validate:profile", "bun run test:profile"],
+      "relatedComponents": [
+        "profile-schema",
+        "participant-profile-spec",
+        "participant-profile-fixtures",
         "scripts",
         "package"
       ]

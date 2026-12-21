@@ -1,0 +1,119 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://zae.life/specs/profile.schema.json",
+  "title": "agent-federation Participant Profile v0 (0.1.0)",
+  "description": "Strict JSON Schema for the Participant Profile v0 document (profile_version 0.1.0). A profile is a declaration only: it establishes no identity, grants no authority, and carries no participant_id, key material, credentials, or acceptance state. Unknown fields are rejected.",
+  "type": "object",
+  "required": ["profile_version", "role", "capabilities", "interfaces", "constraints"],
+  "additionalProperties": false,
+  "properties": {
+    "profile_version": {
+      "const": "0.1.0",
+      "description": "Participant Profile document version. v0 accepts 0.1.0 only."
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Optional human-readable name of the declaring participant instance."
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Optional human-readable description of the participant's declared purpose."
+    },
+    "role": {
+      "enum": ["worker", "orchestrator", "assessor", "gateway"],
+      "description": "Declared role vocabulary for v0. A role is a declaration, not a grant of authority."
+    },
+    "capabilities": {
+      "type": "array",
+      "description": "Declared capabilities. Each entry is a claim, never a grant or a verified capability.",
+      "items": {
+        "type": "object",
+        "required": ["id", "description"],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[a-z0-9][a-z0-9._:-]*$",
+            "description": "Stable capability identifier."
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Human-readable description of the claimed capability."
+          },
+          "contract_ref": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Optional reference to a contract, specification, or task associated with the claim."
+          }
+        }
+      }
+    },
+    "interfaces": {
+      "type": "array",
+      "description": "Declared interfaces. Declarations are not probed, verified, or reachability claims.",
+      "items": {
+        "type": "object",
+        "required": ["protocol", "endpoint"],
+        "additionalProperties": false,
+        "properties": {
+          "protocol": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[A-Za-z][A-Za-z0-9+.-]*$",
+            "description": "Protocol label, for example MCP, HTTP, or A2A."
+          },
+          "endpoint": {
+            "type": "string",
+            "format": "uri",
+            "pattern": "^https?://",
+            "description": "Declared HTTP(S) endpoint. It is not fetched or probed by profile validation."
+          },
+          "version": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Optional declared protocol or interface version."
+          }
+        }
+      }
+    },
+    "constraints": {
+      "type": "object",
+      "description": "Declared operating limits. These are declarations and advisory hints, not enforced guarantees.",
+      "additionalProperties": false,
+      "properties": {
+        "max_concurrency": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Declared maximum concurrent work units."
+        },
+        "data_classes": {
+          "type": "array",
+          "uniqueItems": true,
+          "description": "Declared data classes the participant may handle.",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "regions": {
+          "type": "array",
+          "uniqueItems": true,
+          "description": "Declared operating regions.",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "rate_limit_hint": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Advisory, human-readable rate-limit hint. It is never an enforceable quota."
+        }
+      }
+    }
+  }
+}

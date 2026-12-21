@@ -6,11 +6,11 @@ import { resolve } from "node:path";
 /**
  * Supported JSON Schema profile (intentionally limited, not full Draft 2020-12):
  * supported keywords: $schema, $id, title, description, type, required,
- * additionalProperties, properties, const, enum, minLength, pattern, format,
- * items, minItems.
- * intentionally unsupported: $ref, allOf/anyOf/oneOf/not, if/then/else,
- * dependentSchemas, unevaluatedProperties, contains, prefixItems, and other
- * Draft 2020-12 features. Schemas using unsupported keywords are rejected.
+ * additionalProperties, properties, const, enum, minLength, maxLength,
+ * minimum, maximum, pattern, format, items, minItems, maxItems, uniqueItems.
+ * intentionally unsupported: $ref, allOf/anyOf/oneOf/not, dependentSchemas,
+ * unevaluatedProperties, contains, prefixItems, and other Draft 2020-12
+ * features. Schemas using unsupported keywords are rejected.
  * URI format accepts only HTTP(S) URLs.
  */
 const ROOT = resolve(import.meta.dir, "..");
@@ -31,10 +31,15 @@ const supportedKeywords = new Set([
   "const",
   "enum",
   "minLength",
+  "maxLength",
+  "minimum",
+  "maximum",
   "pattern",
   "format",
   "items",
   "minItems",
+  "maxItems",
+  "uniqueItems",
   "if",
   "then",
   "else",
@@ -153,12 +158,48 @@ export function validateSchemaDocument(schema: unknown, path = "$schema"): strin
   }
 
   if (
+    schema.maxLength !== undefined &&
+    (typeof schema.maxLength !== "number" ||
+      !Number.isInteger(schema.maxLength) ||
+      schema.maxLength < 0)
+  ) {
+    errors.push(`${path}: maxLength must be a non-negative integer`);
+  }
+
+  if (
+    schema.minimum !== undefined &&
+    (typeof schema.minimum !== "number" || !Number.isFinite(schema.minimum))
+  ) {
+    errors.push(`${path}: minimum must be a finite number`);
+  }
+
+  if (
+    schema.maximum !== undefined &&
+    (typeof schema.maximum !== "number" || !Number.isFinite(schema.maximum))
+  ) {
+    errors.push(`${path}: maximum must be a finite number`);
+  }
+
+  if (
     schema.minItems !== undefined &&
     (typeof schema.minItems !== "number" ||
       !Number.isInteger(schema.minItems) ||
       schema.minItems < 0)
   ) {
     errors.push(`${path}: minItems must be a non-negative integer`);
+  }
+
+  if (
+    schema.maxItems !== undefined &&
+    (typeof schema.maxItems !== "number" ||
+      !Number.isInteger(schema.maxItems) ||
+      schema.maxItems < 0)
+  ) {
+    errors.push(`${path}: maxItems must be a non-negative integer`);
+  }
+
+  if (schema.uniqueItems !== undefined && typeof schema.uniqueItems !== "boolean") {
+    errors.push(`${path}: uniqueItems must be a boolean`);
   }
 
   if (schema.pattern !== undefined) {
@@ -253,9 +294,25 @@ export function validateJsonSchema(schema: unknown, data: unknown, path = "$"): 
   if (
     typeof schema.minLength === "number" &&
     typeof data === "string" &&
-    data.length < schema.minLength
+    Array.from(data).length < schema.minLength
   ) {
     errors.push(`${path}: string is shorter than minLength ${schema.minLength}`);
+  }
+
+  if (
+    typeof schema.maxLength === "number" &&
+    typeof data === "string" &&
+    Array.from(data).length > schema.maxLength
+  ) {
+    errors.push(`${path}: string is longer than maxLength ${schema.maxLength}`);
+  }
+
+  if (typeof schema.minimum === "number" && typeof data === "number" && data < schema.minimum) {
+    errors.push(`${path}: number is less than minimum ${schema.minimum}`);
+  }
+
+  if (typeof schema.maximum === "number" && typeof data === "number" && data > schema.maximum) {
+    errors.push(`${path}: number is greater than maximum ${schema.maximum}`);
   }
 
   if (
@@ -302,6 +359,18 @@ export function validateJsonSchema(schema: unknown, data: unknown, path = "$"): 
   if (Array.isArray(data)) {
     if (typeof schema.minItems === "number" && data.length < schema.minItems) {
       errors.push(`${path}: array has fewer than ${schema.minItems} items`);
+    }
+    if (typeof schema.maxItems === "number" && data.length > schema.maxItems) {
+      errors.push(`${path}: array has more than ${schema.maxItems} items`);
+    }
+    if (schema.uniqueItems === true) {
+      for (let left = 0; left < data.length; left += 1) {
+        for (let right = left + 1; right < data.length; right += 1) {
+          if (deepEqual(data[left], data[right])) {
+            errors.push(`${path}: array items at ${left} and ${right} are not unique`);
+          }
+        }
+      }
     }
     if (schema.items !== undefined) {
       if (Array.isArray(schema.items)) {

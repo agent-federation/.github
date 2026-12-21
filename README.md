@@ -20,6 +20,7 @@ bun run verify:full   # strict pins + GATE-1/GATE-2/GATE-3
 ## Key files
 
 - `compat-spec.json` — single source of truth for pins, contract boundaries, and integration gates.
+- `specs/profile.schema.json` / `specs/participant-profile.md` — Participant Profile v0 schema, canonical hash, retrieval rules, and fixtures.
 - `scripts/check-pins.ts` — detects pin drift across sibling checkouts.
 - `scripts/doctor.ts` — diagnoses the local environment before `verify:full` (siblings, pins, dependencies, Bun version, engine worktree).
 - `scripts/verify-federation.ts` — runs the cross-repo integration gates.

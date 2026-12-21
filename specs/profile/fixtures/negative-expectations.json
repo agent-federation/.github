@@ -1,0 +1,52 @@
+{
+  "fixtures": [
+    {
+      "file": "unknown-field.json",
+      "expect": "additional property unexpected"
+    },
+    {
+      "file": "wrong-version.json",
+      "expect": "expected constant"
+    },
+    {
+      "file": "embedded-key-material.json",
+      "expect": "forbidden field"
+    },
+    {
+      "file": "participant-id.json",
+      "expect": "forbidden field"
+    },
+    {
+      "file": "authority-claim.json",
+      "expect": "forbidden field"
+    },
+    {
+      "file": "acceptance-state.json",
+      "expect": "forbidden field"
+    },
+    {
+      "file": "oversized.json",
+      "expect": "exceeds maximum size"
+    },
+    {
+      "file": "non-jcs-safe-lone-surrogate.json",
+      "expect": "unpaired surrogate"
+    },
+    {
+      "file": "non-jcs-safe-duplicate-key.json",
+      "expect": "duplicate object member name"
+    },
+    {
+      "file": "non-jcs-safe-nonfinite-number.json",
+      "expect": "finite"
+    },
+    {
+      "file": "malformed-escape-key.json",
+      "expect": "invalid JSON"
+    },
+    {
+      "file": "bom.json",
+      "expect": "UTF-8 BOM"
+    }
+  ]
+}

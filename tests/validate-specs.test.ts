@@ -200,3 +200,80 @@ test("supports conditional if/then/else", () => {
     ),
   ).toBe(true);
 });
+
+test("supports maxLength, maxItems, minimum, maximum and uniqueItems", () => {
+  const schema = {
+    type: "object",
+    properties: {
+      name: { type: "string", maxLength: 3 },
+      items: { type: "array", maxItems: 2, uniqueItems: true },
+      count: { type: "integer", minimum: 0, maximum: 10 },
+    },
+  };
+  expect(validateJsonSchema(schema, { name: "abc", items: [1, 2], count: 10 })).toEqual([]);
+  expect(
+    validateJsonSchema(schema, { name: "abcd" }).some((error: string) =>
+      error.includes("longer than maxLength 3"),
+    ),
+  ).toBe(true);
+  expect(
+    validateJsonSchema(schema, { items: [1, 2, 3] }).some((error: string) =>
+      error.includes("more than 2 items"),
+    ),
+  ).toBe(true);
+  expect(
+    validateJsonSchema(schema, { items: [1, 1] }).some((error: string) =>
+      error.includes("not unique"),
+    ),
+  ).toBe(true);
+  expect(
+    validateJsonSchema(schema, { count: -1 }).some((error: string) =>
+      error.includes("less than minimum 0"),
+    ),
+  ).toBe(true);
+  expect(
+    validateJsonSchema(schema, { count: 11 }).some((error: string) =>
+      error.includes("greater than maximum 10"),
+    ),
+  ).toBe(true);
+});
+
+test("string length bounds count Unicode code points", () => {
+  const schema = {
+    type: "object",
+    properties: {
+      one: { type: "string", minLength: 1, maxLength: 1 },
+    },
+  };
+  expect(validateJsonSchema(schema, { one: "😀" })).toEqual([]);
+  expect(
+    validateJsonSchema(schema, { one: "😀😀" }).some((error: string) =>
+      error.includes("longer than maxLength 1"),
+    ),
+  ).toBe(true);
+  expect(
+    validateJsonSchema(schema, { one: "" }).some((error: string) =>
+      error.includes("shorter than minLength 1"),
+    ),
+  ).toBe(true);
+});
+
+test("rejects malformed numeric and array bounds in schema documents", () => {
+  expect(
+    validateSchemaDocument({ maxLength: -1 }).some((error: string) => error.includes("maxLength")),
+  ).toBe(true);
+  expect(
+    validateSchemaDocument({ minimum: "0" }).some((error: string) => error.includes("minimum")),
+  ).toBe(true);
+  expect(
+    validateSchemaDocument({ maximum: null }).some((error: string) => error.includes("maximum")),
+  ).toBe(true);
+  expect(
+    validateSchemaDocument({ maxItems: 1.5 }).some((error: string) => error.includes("maxItems")),
+  ).toBe(true);
+  expect(
+    validateSchemaDocument({ uniqueItems: "yes" }).some((error: string) =>
+      error.includes("uniqueItems"),
+    ),
+  ).toBe(true);
+});

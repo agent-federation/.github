@@ -1,0 +1,8 @@
+{
+  "profile_version": "0.1.0",
+  "description": "contains an unpaired surrogate \ud800 value",
+  "role": "worker",
+  "capabilities": [],
+  "interfaces": [],
+  "constraints": {}
+}

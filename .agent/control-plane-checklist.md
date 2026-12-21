@@ -14,13 +14,15 @@ This checklist is a quick reference, not a source of authority.
 - `profile/README.md` — public organization profile; project groups and repository
   index are generated blocks, not hand-edited.
 - `specs/` — compat-spec schema, discovery schema and example
-  (`specs/examples/gateway.agent-federation.json`), protocol alignment spec.
+  (`specs/examples/gateway.agent-federation.json`), Participant Profile v0
+  schema/spec/fixtures (`specs/profile.schema.json`, `specs/participant-profile.md`),
+  protocol alignment spec.
 - `scripts/` — verification and validation tooling (`check-pins.ts`,
   `verify-federation.ts`, `validate-compat-spec.ts`, `validate-specs.ts`,
   `doctor.ts`, `architecture-registry.ts`, `generate-profile-docs.ts`,
   `validate-agent-map.ts`, `validate-agent-tasks.ts`,
-  `validate-contribution-evidence.ts`, `ontology-*.ts`); Bun 1.4+, zero runtime
-  dependencies.
+  `validate-contribution-evidence.ts`, `validate-participant-profile.ts`,
+  `ontology-*.ts`); Bun 1.4+, zero runtime dependencies.
 - `docs/architecture/` — registry documentation and generated views
   (`projects.md`, `projects.json`).
 - `docs/ontology/` — generated read-only inventory (`inventory.json`) and ontology
