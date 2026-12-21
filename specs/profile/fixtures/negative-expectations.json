@@ -43,6 +43,10 @@
     {
       "file": "malformed-escape-key.json",
       "expect": "invalid JSON"
+    },
+    {
+      "file": "bom.json",
+      "expect": "UTF-8 BOM"
     }
   ]
 }

@@ -84,15 +84,18 @@ Duplicate `(protocol, endpoint)` declarations are rejected.
 
 A profile MUST NOT carry `participant_id`, public or private keys, credentials, authority claims,
 signatures, or acceptance state. The reference validator rejects both forbidden field names
-(including common case and separator variants such as `participantId` and `public-key`) and
-embedded PEM key/certificate material in string values. The schema's
-`additionalProperties: false` also rejects any unknown field.
+(including common case and separator variants such as `participantId`, `public-key`, `token`, and
+`password`) and embedded PEM key/certificate material in string values. Field-name blocking is
+defense-in-depth; the schema's `additionalProperties: false` is the closed boundary that rejects
+any unknown field.
 
 ## 3. Canonical form and digest
 
-1. Parse the profile as strict JSON. Duplicate object member names, invalid UTF-8, unpaired
-   Unicode surrogates, non-finite numbers, sparse arrays, non-plain objects, and values outside the
-   JSON data model are rejected as non-JCS-safe.
+1. Parse the profile as strict JSON. A leading UTF-8 BOM (U+FEFF) is rejected with a distinct
+   reason by both the bytes and text entry points. Duplicate object member names (including
+   escape-equivalent names), invalid UTF-8, unpaired Unicode surrogates, non-finite numbers,
+   sparse arrays, non-plain objects, and values outside the JSON data model are rejected as
+   non-JCS-safe.
 2. Canonicalize the decoded document with **RFC 8785 JCS**:
    - object property names sorted by UTF-16 code units;
    - no insignificant whitespace;
@@ -135,8 +138,8 @@ Section 3.2.3 UTF-16 property-sorting sample.
 Negative fixtures are under `specs/profile/fixtures/invalid/` and are paired with expected
 rejections in `specs/profile/fixtures/negative-expectations.json`: unknown field, wrong version,
 embedded key material, `participant_id`, authority claim, acceptance state, oversized document,
-malformed escape in an object key, and non-JCS-safe values (unpaired surrogate, duplicate object
-member, non-finite number).
+leading UTF-8 BOM, malformed escape in an object key, and non-JCS-safe values (unpaired
+surrogate, duplicate object member including escape-equivalent names, non-finite number).
 
 ### 3.3 Validator
 

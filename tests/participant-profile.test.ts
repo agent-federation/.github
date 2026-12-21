@@ -386,3 +386,84 @@ test("retrieval URL uses the fixed well-known path and validates home_domain", (
     expect(() => profileRetrievalUrl(invalid)).toThrow();
   }
 });
+
+test("boundary cases and hardening nits", () => {
+  const base = {
+    profile_version: "0.1.0",
+    role: "worker",
+    capabilities: [],
+    interfaces: [],
+    constraints: {},
+  };
+
+  // Exact raw-byte size boundary: 16,384 accepted, 16,385 rejected.
+  const overhead = Buffer.byteLength(JSON.stringify({ ...base, description: "" }), "utf8");
+  const exact = JSON.stringify({
+    ...base,
+    description: "x".repeat(PROFILE_MAX_BYTES - overhead),
+  });
+  expect(Buffer.byteLength(exact, "utf8")).toBe(PROFILE_MAX_BYTES);
+  expect(validateProfileText(exact).valid).toBe(true);
+  const over = `${exact.slice(0, -1)} }`;
+  expect(Buffer.byteLength(over, "utf8")).toBe(PROFILE_MAX_BYTES + 1);
+  expect(
+    validateProfileText(over).errors.some((error) => error.includes("exceeds maximum size")),
+  ).toBe(true);
+
+  // Nesting depth boundary: depth 8 accepted, depth 9 rejected.
+  let depth8: unknown = 1;
+  for (let index = 0; index < 8; index += 1) depth8 = { a: depth8 };
+  expect(() => canonicalizeJcs(depth8)).not.toThrow();
+  let depth9: unknown = 1;
+  for (let index = 0; index < 9; index += 1) depth9 = { a: depth9 };
+  expect(() => canonicalizeJcs(depth9)).toThrow(/maximum nesting depth/);
+
+  // Escape-equivalent duplicate object member names are duplicates.
+  const escapedDuplicate = '{"a":1,"\\u0061":2}';
+  expect(findDuplicateJsonKey(escapedDuplicate)).toContain("duplicate object member name");
+  expect(parseStrictJson(escapedDuplicate).ok).toBe(false);
+
+  // Prototype-related keys are rejected by the closed schema without pollution.
+  const proto = validateProfileText(
+    '{"profile_version":"0.1.0","role":"worker","capabilities":[],"interfaces":[],"constraints":{},"__proto__":{"polluted":true}}',
+  );
+  expect(proto.valid).toBe(false);
+  expect(proto.errors.some((error) => error.includes("additional property __proto__"))).toBe(true);
+  expect(({} as Record<string, unknown>).polluted).toBeUndefined();
+  const constructorKey = validateProfileText(
+    '{"profile_version":"0.1.0","role":"worker","capabilities":[],"interfaces":[],"constraints":{},"constructor":{"x":1}}',
+  );
+  expect(constructorKey.valid).toBe(false);
+
+  // Leading UTF-8 BOM is rejected consistently by the bytes and text entry points.
+  const bomDocument = new TextEncoder().encode(JSON.stringify(base));
+  const bomBytes = new Uint8Array([0xef, 0xbb, 0xbf, ...bomDocument]);
+  expect(validateProfileBytes(bomBytes).errors.some((error) => error.includes("UTF-8 BOM"))).toBe(
+    true,
+  );
+  expect(
+    validateProfileText(`\ufeff${JSON.stringify(base)}`).errors.some((error) =>
+      error.includes("UTF-8 BOM"),
+    ),
+  ).toBe(true);
+
+  // PEM detection targets key/certificate labels, not arbitrary BEGIN markers.
+  expect(
+    validateProfileDocument({
+      ...base,
+      description: "-----BEGIN MESSAGE-----\nhello\n-----END MESSAGE-----",
+    }),
+  ).toEqual([]);
+  expect(
+    validateProfileDocument({
+      ...base,
+      description: "-----BEGIN ENCRYPTED PRIVATE KEY-----\nx\n-----END ENCRYPTED PRIVATE KEY-----",
+    }).some((error) => error.includes("embedded key or certificate material")),
+  ).toBe(true);
+
+  // Credential-bearing field names are rejected as forbidden fields.
+  for (const field of ["token", "password", "api_key", "passphrase", "bearer"]) {
+    const errors = validateProfileDocument({ ...base, [field]: "value" });
+    expect(errors.some((error) => error.includes(`$.${field}: forbidden field`))).toBe(true);
+  }
+});

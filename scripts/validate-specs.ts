@@ -8,9 +8,9 @@ import { resolve } from "node:path";
  * supported keywords: $schema, $id, title, description, type, required,
  * additionalProperties, properties, const, enum, minLength, maxLength,
  * minimum, maximum, pattern, format, items, minItems, maxItems, uniqueItems.
- * intentionally unsupported: $ref, allOf/anyOf/oneOf/not, if/then/else,
- * dependentSchemas, unevaluatedProperties, contains, prefixItems, and other
- * Draft 2020-12 features. Schemas using unsupported keywords are rejected.
+ * intentionally unsupported: $ref, allOf/anyOf/oneOf/not, dependentSchemas,
+ * unevaluatedProperties, contains, prefixItems, and other Draft 2020-12
+ * features. Schemas using unsupported keywords are rejected.
  * URI format accepts only HTTP(S) URLs.
  */
 const ROOT = resolve(import.meta.dir, "..");

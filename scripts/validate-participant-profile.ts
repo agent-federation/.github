@@ -28,7 +28,8 @@ export const PROFILE_MAX_DEPTH = 8;
 export const PROFILE_FETCH_TIMEOUT_MS = 5000;
 
 const PROFILE_URN_PATTERN = /^urn:agent-federation:profile:sha256:([0-9a-f]{64})$/;
-const PEM_BLOCK_PATTERN = /-----BEGIN [A-Z0-9 ]+-----/;
+const PEM_BLOCK_PATTERN =
+  /-----BEGIN (?:[A-Z0-9]+ )*(?:PRIVATE KEY|PUBLIC KEY|CERTIFICATE|PGP PRIVATE KEY BLOCK)-----/;
 const HOSTNAME_LABEL_PATTERN = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
 
 /**
@@ -41,12 +42,20 @@ export const FORBIDDEN_PROFILE_FIELDS = new Set([
   "accepted",
   "approval",
   "approved",
+  "accesskey",
+  "accesskeys",
+  "apikey",
+  "apikeys",
+  "apisecret",
   "attestation",
   "attestations",
   "authority",
   "authorisation",
   "authorization",
+  "bearer",
   "capabilitygrant",
+  "clientsecret",
+  "clientsecrets",
   "credential",
   "credentials",
   "did",
@@ -59,6 +68,10 @@ export const FORBIDDEN_PROFILE_FIELDS = new Set([
   "jwks",
   "keymaterial",
   "keys",
+  "passphrase",
+  "passphrases",
+  "password",
+  "passwords",
   "permission",
   "permissions",
   "participantid",
@@ -67,9 +80,12 @@ export const FORBIDDEN_PROFILE_FIELDS = new Set([
   "publickey",
   "publickeys",
   "secret",
+  "secretkey",
   "secrets",
   "signature",
   "signatures",
+  "token",
+  "tokens",
   "trust",
   "trustscore",
   "verdict",
@@ -445,6 +461,9 @@ export interface ProfileValidationResult {
 }
 
 export function validateProfileText(text: string): ProfileValidationResult {
+  if (text.charCodeAt(0) === 0xfeff) {
+    return { valid: false, errors: ["profile document must not start with a UTF-8 BOM"] };
+  }
   const byteLength = Buffer.byteLength(text, "utf8");
   if (byteLength > PROFILE_MAX_BYTES) {
     return {
@@ -474,6 +493,9 @@ function validateProfileValue(value: unknown): ProfileValidationResult {
 }
 
 export function validateProfileBytes(bytes: Uint8Array): ProfileValidationResult {
+  if (bytes.length >= 3 && bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf) {
+    return { valid: false, errors: ["profile document must not start with a UTF-8 BOM"] };
+  }
   if (bytes.length > PROFILE_MAX_BYTES) {
     return {
       valid: false,
