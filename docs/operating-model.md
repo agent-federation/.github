@@ -53,7 +53,10 @@ what the organization promises.
 A pull request may merge without the owner when **all** of these hold:
 
 - the `automerge` label is set by the owner or the PM;
-- every required check is green, including `verify:full` when the repository runs it;
+- every required check is green, including `verify:full` when the repository runs it; a missing,
+  skipped, or neutral check is not a pass;
+- **every review thread is resolved**; an unresolved conversation blocks the merge, even when the
+  checks are green;
 - the diff touches none of the protected paths below;
 - the branch is up to date with `main` and the author is not the approver of their own change
   (the PM's approval counts as a second pair of eyes for worker PRs).
