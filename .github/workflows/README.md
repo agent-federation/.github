@@ -30,7 +30,9 @@ outcome, the reason, and leaves the pull request untouched:
   from that same App; an unreadable branch-protection source or unverifiable App identity is
   NEEDS_REVIEW rather than an empty required-check set;
 - every review thread is resolved (`reviewThreads.nodes[].isResolved` through GraphQL);
-- the head branch is up to date with the base branch and has no merge conflicts;
+- the head branch is up to date with the base branch (`ahead` or `identical` with
+  `behind_by == 0`; `behind`/`diverged` are INELIGIBLE, while unknown, missing, or malformed
+  comparison data is NEEDS_REVIEW) and has no merge conflicts;
 - no changed file (including a rename's previous path) matches the protected paths.
 
 Protected paths:
@@ -47,6 +49,22 @@ The workflow excludes its own check run by exact current workflow identity (work
 full workflow resource path), not by filename alone, so a queued or running auto-merge workflow
 does not block itself while an unrelated workflow with a similar filename still counts as a
 normal check. The manual merge path is unchanged: a person can still merge any pull request.
+
+### Base-branch movement
+
+Eligibility compares the pull-request head against its base, and immediately before merging a
+second gate re-fetches the pull request and comparison. If the head or base SHA changed since
+evaluation, or the comparison is no longer `ahead`/`identical` with `behind_by == 0`, the
+pre-merge gate refuses with `NEEDS_REVIEW` (or `INELIGIBLE` for a known behind/diverged result)
+and the merge step does not run.
+
+A residual time-of-check/time-of-use window remains between that second API check and GitHub's
+merge call; `--match-head-commit` pins only the pull-request head. Where repository rules enable
+"Require branches to be up to date before merging" (classic branch protection
+`required_status_checks.strict` or ruleset `strict_required_status_checks_policy`), GitHub
+enforces the up-to-date condition atomically at merge and closes the remaining window. This
+repository's current `main` ruleset does not configure that required-status-check rule, so here
+the workflow's second check narrows the window but does not eliminate it.
 
 ### Dry run
 

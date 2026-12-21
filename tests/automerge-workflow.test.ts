@@ -48,7 +48,9 @@ function extractRunStep(workflow: string, stepName: string): string {
     .trimEnd()}\n`;
 }
 
-const evaluatorScript = extractRunStep(readFileSync(workflowPath, "utf8"), "Evaluate eligibility");
+const workflowSource = readFileSync(workflowPath, "utf8");
+const evaluatorScript = extractRunStep(workflowSource, "Evaluate eligibility");
+const revalidationScript = extractRunStep(workflowSource, "Revalidate before merge");
 
 type JsonRecord = Record<string, unknown>;
 
@@ -59,7 +61,9 @@ interface FileChange {
 
 interface Scenario {
   pr: JsonRecord;
+  prResponses?: JsonRecord[];
   compare?: JsonRecord;
+  compareResponses?: (JsonRecord | null)[];
   files?: FileChange[];
   filePages?: FileChange[][];
   rules?: unknown[];
@@ -143,6 +147,8 @@ function makeScenario(overrides: Partial<Scenario> = {}): Scenario {
 }
 
 function startServer(scenario: Scenario) {
+  let prCalls = 0;
+  let compareCalls = 0;
   return Bun.serve({
     port: 0,
     async fetch(request) {
@@ -236,9 +242,19 @@ function startServer(scenario: Scenario) {
         }
         return json({ errors: [{ message: "unexpected graphql query" }] });
       }
-      if (path === `/repos/${repo}/pulls/42`) return json(scenario.pr);
+      if (path === `/repos/${repo}/pulls/42`) {
+        const responses = scenario.prResponses ?? [scenario.pr];
+        const response = responses[Math.min(prCalls, responses.length - 1)] ?? scenario.pr;
+        prCalls += 1;
+        return json(response);
+      }
       if (path.startsWith(`/repos/${repo}/compare/`)) {
-        return json(scenario.compare ?? { status: "ahead", behind_by: 0, ahead_by: 1 });
+        const responses = scenario.compareResponses ?? [
+          scenario.compare ?? { status: "ahead", behind_by: 0, ahead_by: 1 },
+        ];
+        const response = responses[Math.min(compareCalls, responses.length - 1)];
+        compareCalls += 1;
+        return json(response === undefined ? {} : response);
       }
       if (path === `/repos/${repo}/pulls/42/files`) {
         const page = Number(url.searchParams.get("page") ?? "1");
@@ -283,25 +299,20 @@ function startServer(scenario: Scenario) {
   });
 }
 
-async function runScenario(
-  scenario: Scenario,
-  options: {
-    dryRun?: boolean;
-    event?: JsonRecord;
-    inputPr?: string;
-    runId?: string;
-    workflowRef?: string;
-  } = {},
+async function executeStep(
+  server: ReturnType<typeof startServer>,
+  script: string,
+  envOverrides: Record<string, string> = {},
+  event: JsonRecord = {},
 ) {
-  const server = startServer(scenario);
   const tempDir = mkdtempSync(join(tmpdir(), "automerge-test-"));
   try {
     const outputPath = join(tempDir, "output");
     const summaryPath = join(tempDir, "summary");
     const eventPath = join(tempDir, "event.json");
-    const scriptPath = join(tempDir, "evaluate.sh");
-    writeFileSync(eventPath, JSON.stringify(options.event ?? scenario.event ?? {}));
-    writeFileSync(scriptPath, evaluatorScript);
+    const scriptPath = join(tempDir, "step.sh");
+    writeFileSync(eventPath, JSON.stringify(event));
+    writeFileSync(scriptPath, script);
     const proc = Bun.spawn(["bash", scriptPath], {
       cwd: tempDir,
       env: {
@@ -310,15 +321,14 @@ async function runScenario(
         GITHUB_API_URL: server.url.origin,
         GITHUB_GRAPHQL_URL: `${server.url.origin}/graphql`,
         GITHUB_REPOSITORY: repo,
-        GITHUB_RUN_ID: options.runId ?? "999",
-        GITHUB_WORKFLOW_REF:
-          options.workflowRef ??
-          "agent-federation/.github/.github/workflows/automerge-caller.yml@refs/heads/main",
+        GITHUB_RUN_ID: "",
+        GITHUB_WORKFLOW_REF: "",
         GITHUB_EVENT_PATH: eventPath,
         GITHUB_OUTPUT: outputPath,
         GITHUB_STEP_SUMMARY: summaryPath,
-        INPUT_PR_NUMBER: options.inputPr ?? "42",
-        INPUT_DRY_RUN: (options.dryRun ?? true) ? "true" : "false",
+        INPUT_PR_NUMBER: "",
+        INPUT_DRY_RUN: "false",
+        ...envOverrides,
       },
       stdout: "pipe",
       stderr: "pipe",
@@ -338,8 +348,53 @@ async function runScenario(
     const summary = existsSync(summaryPath) ? readFileSync(summaryPath, "utf8") : "";
     return { exitCode, stdout, stderr, outputs, summary };
   } finally {
-    await server.stop(true);
     rmSync(tempDir, { recursive: true, force: true });
+  }
+}
+
+async function runScenario(
+  scenario: Scenario,
+  options: {
+    dryRun?: boolean;
+    event?: JsonRecord;
+    inputPr?: string;
+    runId?: string;
+    workflowRef?: string;
+  } = {},
+) {
+  const server = startServer(scenario);
+  try {
+    return await executeStep(
+      server,
+      evaluatorScript,
+      {
+        GITHUB_RUN_ID: options.runId ?? "999",
+        GITHUB_WORKFLOW_REF:
+          options.workflowRef ??
+          "agent-federation/.github/.github/workflows/automerge-caller.yml@refs/heads/main",
+        INPUT_PR_NUMBER: options.inputPr ?? "42",
+        INPUT_DRY_RUN: (options.dryRun ?? true) ? "true" : "false",
+      },
+      options.event ?? scenario.event ?? {},
+    );
+  } finally {
+    await server.stop(true);
+  }
+}
+
+async function runRevalidation(
+  scenario: Scenario,
+  expected: { prNumber: string; headSha: string; baseSha: string },
+) {
+  const server = startServer(scenario);
+  try {
+    return await executeStep(server, revalidationScript, {
+      PR_NUMBER: expected.prNumber,
+      EXPECTED_HEAD_SHA: expected.headSha,
+      EXPECTED_BASE_SHA: expected.baseSha,
+    });
+  } finally {
+    await server.stop(true);
   }
 }
 
@@ -358,7 +413,12 @@ test("reusable workflow has callable and dry-run triggers plus guarded squash me
   expect(reusable).toContain("--match-head-commit");
   expect(reusable).toContain("NEEDS_REVIEW");
   expect(reusable).toContain("steps.evaluate.outputs.state == 'ELIGIBLE'");
+  expect(reusable).toContain("steps.revalidate.outputs.ok == 'true'");
+  expect(reusable).toContain("Revalidate before merge");
   expect(reusable).toContain("steps.evaluate.outputs.dry_run != 'true'");
+  const workflowReadme = readFileSync(resolve(root, ".github/workflows/README.md"), "utf8");
+  expect(workflowReadme).toContain("strict_required_status_checks_policy");
+  expect(workflowReadme).toContain("residual time-of-check/time-of-use window");
 
   const caller = readFileSync(callerPath, "utf8");
   expect(caller).toContain("uses: ./.github/workflows/automerge.yml");
@@ -378,6 +438,7 @@ test("dry-run reports a docs-only labeled pull request as eligible and ignores i
   expect(result.outputs.dry_run).toBe("true");
   expect(result.outputs.pr_number).toBe("42");
   expect(result.outputs.head_sha).toBe("head-sha");
+  expect(result.outputs.base_sha).toBe("base-sha");
   expect(result.stdout).toContain("PR #42 is ELIGIBLE");
   expect(result.stdout).toContain("dry run; not merging");
   expect(result.summary).toContain("Result: ELIGIBLE (dry run)");
@@ -816,4 +877,121 @@ test("ambiguous self-workflow identity needs review and ref fallback stays exact
   const fallback = await runScenario(makeScenario(), { runId: "998" });
   expect(fallback.outputs.state).toBe("ELIGIBLE");
   expect(fallback.outputs.eligible).toBe("true");
+});
+
+test("branch comparison uses an explicit status allowlist", async () => {
+  const identical = await runScenario(
+    makeScenario({ compare: { status: "identical", behind_by: 0 } }),
+  );
+  expect(identical.outputs.state).toBe("ELIGIBLE");
+  expect(identical.outputs.eligible).toBe("true");
+
+  const diverged = await runScenario(
+    makeScenario({ compare: { status: "diverged", behind_by: 1, ahead_by: 1 } }),
+  );
+  expect(diverged.outputs.state).toBe("INELIGIBLE");
+  expect(diverged.outputs.eligible).toBe("false");
+  expect(diverged.stdout).toContain("branch is not up to date with main");
+
+  const unknown = await runScenario(makeScenario({ compare: { status: "mystery", behind_by: 0 } }));
+  expect(unknown.outputs.state).toBe("NEEDS_REVIEW");
+  expect(unknown.outputs.eligible).toBe("false");
+  expect(unknown.stdout).toContain('branch comparison status "mystery" for main is not recognized');
+
+  const malformedCases: (JsonRecord | null)[] = [
+    { behind_by: 0 },
+    { status: "ahead" },
+    { status: "ahead", behind_by: "0" },
+    { status: "ahead", behind_by: -1 },
+    { status: "ahead", behind_by: 0.5 },
+    null,
+  ];
+  for (const compare of malformedCases) {
+    const result = await runScenario(makeScenario({ compareResponses: [compare] }));
+    expect(result.outputs.state).toBe("NEEDS_REVIEW");
+    expect(result.outputs.eligible).toBe("false");
+    expect(result.stdout).toContain("branch comparison data for main is incomplete or malformed");
+  }
+});
+
+test("pre-merge revalidation passes when base and head are unchanged", async () => {
+  const result = await runRevalidation(makeScenario(), {
+    prNumber: "42",
+    headSha: "head-sha",
+    baseSha: "base-sha",
+  });
+  expect(result.exitCode).toBe(0);
+  expect(result.outputs.state).toBe("ELIGIBLE");
+  expect(result.outputs.ok).toBe("true");
+  expect(result.stdout).toContain("pre-merge revalidation for PR #42 passed");
+});
+
+test("base movement between evaluation and pre-merge gate prevents merge", async () => {
+  const scenario = makeScenario({
+    prResponses: [
+      defaultPr(),
+      defaultPr({ base: { ref: "main", sha: "moved-base-sha", repo: { full_name: repo } } }),
+    ],
+    compareResponses: [
+      { status: "ahead", behind_by: 0, ahead_by: 1 },
+      { status: "behind", behind_by: 1, ahead_by: 1 },
+    ],
+  });
+  const server = startServer(scenario);
+  try {
+    const evaluated = await executeStep(server, evaluatorScript, {
+      GITHUB_RUN_ID: "999",
+      GITHUB_WORKFLOW_REF:
+        "agent-federation/.github/.github/workflows/automerge-caller.yml@refs/heads/main",
+      INPUT_PR_NUMBER: "42",
+      INPUT_DRY_RUN: "false",
+    });
+    expect(evaluated.outputs.state).toBe("ELIGIBLE");
+    expect(evaluated.outputs.base_sha).toBe("base-sha");
+
+    const revalidated = await executeStep(server, revalidationScript, {
+      PR_NUMBER: evaluated.outputs.pr_number ?? "",
+      EXPECTED_HEAD_SHA: evaluated.outputs.head_sha ?? "",
+      EXPECTED_BASE_SHA: evaluated.outputs.base_sha ?? "",
+    });
+    expect(revalidated.exitCode).toBe(0);
+    expect(revalidated.outputs.ok).toBe("false");
+    expect(revalidated.outputs.state).toBe("NEEDS_REVIEW");
+    expect(revalidated.stdout).toContain("base branch moved since eligibility evaluation");
+    expect(revalidated.stdout).toContain("branch is not up to date with main");
+  } finally {
+    await server.stop(true);
+  }
+});
+
+test("head movement before pre-merge gate also prevents merge", async () => {
+  const scenario = makeScenario({
+    prResponses: [
+      defaultPr(),
+      defaultPr({
+        head: { ref: "feature", sha: "moved-head-sha", repo: { full_name: repo } },
+      }),
+    ],
+  });
+  const server = startServer(scenario);
+  try {
+    const evaluated = await executeStep(server, evaluatorScript, {
+      GITHUB_RUN_ID: "999",
+      GITHUB_WORKFLOW_REF:
+        "agent-federation/.github/.github/workflows/automerge-caller.yml@refs/heads/main",
+      INPUT_PR_NUMBER: "42",
+      INPUT_DRY_RUN: "false",
+    });
+    expect(evaluated.outputs.state).toBe("ELIGIBLE");
+    const revalidated = await executeStep(server, revalidationScript, {
+      PR_NUMBER: evaluated.outputs.pr_number ?? "",
+      EXPECTED_HEAD_SHA: evaluated.outputs.head_sha ?? "",
+      EXPECTED_BASE_SHA: evaluated.outputs.base_sha ?? "",
+    });
+    expect(revalidated.outputs.ok).toBe("false");
+    expect(revalidated.outputs.state).toBe("NEEDS_REVIEW");
+    expect(revalidated.stdout).toContain("pull request head changed since eligibility evaluation");
+  } finally {
+    await server.stop(true);
+  }
 });

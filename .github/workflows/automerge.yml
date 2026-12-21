@@ -531,6 +531,7 @@ jobs:
               writeOutput("dry_run", dryRun ? "true" : "false");
               writeOutput("pr_number", "");
               writeOutput("head_sha", "");
+              writeOutput("base_sha", "");
               writeSummary(["## Automerge", "", message]);
               return;
             }
@@ -548,6 +549,7 @@ jobs:
               needsReview(`unable to read pull request #${prNumber}: ${error.message}`);
             }
             const headSha = pr?.head?.sha || "";
+            let baseSha = "";
 
             if (!pr) {
               if (findings.length === 0) needsReview("pull request data is missing");
@@ -580,7 +582,7 @@ jobs:
               }
 
               const baseRef = pr.base?.ref || "";
-              const baseSha = pr.base?.sha || "";
+              baseSha = pr.base?.sha || "";
 
               if (!baseRef || !baseSha) {
                 needsReview("could not determine the pull request base branch");
@@ -593,20 +595,24 @@ jobs:
                     !compare ||
                     typeof compare !== "object" ||
                     typeof compare.status !== "string" ||
-                    !Number.isFinite(Number(compare.behind_by))
+                    typeof compare.behind_by !== "number" ||
+                    !Number.isFinite(compare.behind_by) ||
+                    !Number.isInteger(compare.behind_by) ||
+                    compare.behind_by < 0
                   ) {
-                    needsReview(`branch comparison data for ${baseRef} is incomplete`);
-                  } else {
-                    const behindBy = Number(compare.behind_by);
-                    if (
-                      behindBy > 0 ||
-                      compare.status === "behind" ||
-                      compare.status === "diverged"
-                    ) {
-                      ineligible(
-                        `branch is not up to date with ${baseRef} (behind by ${behindBy} commit(s))`,
-                      );
-                    }
+                    needsReview(`branch comparison data for ${baseRef} is incomplete or malformed`);
+                  } else if (compare.status === "behind" || compare.status === "diverged") {
+                    ineligible(
+                      `branch is not up to date with ${baseRef} (behind by ${compare.behind_by} commit(s))`,
+                    );
+                  } else if (compare.status !== "ahead" && compare.status !== "identical") {
+                    needsReview(
+                      `branch comparison status "${compare.status}" for ${baseRef} is not recognized`,
+                    );
+                  } else if (compare.behind_by > 0) {
+                    ineligible(
+                      `branch is not up to date with ${baseRef} (behind by ${compare.behind_by} commit(s))`,
+                    );
                   }
                 } catch (error) {
                   needsReview(`unable to compare branch with ${baseRef}: ${error.message}`);
@@ -819,6 +825,7 @@ jobs:
             writeOutput("dry_run", dryRun ? "true" : "false");
             writeOutput("pr_number", String(prNumber));
             writeOutput("head_sha", headSha);
+            writeOutput("base_sha", baseSha);
           }
 
           main().catch((error) => {
@@ -827,8 +834,230 @@ jobs:
           });
           NODE
 
-      - name: Merge eligible pull request
+      - name: Revalidate before merge
+        id: revalidate
         if: ${{ steps.evaluate.outputs.state == 'ELIGIBLE' && steps.evaluate.outputs.dry_run != 'true' }}
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ steps.evaluate.outputs.pr_number }}
+          EXPECTED_HEAD_SHA: ${{ steps.evaluate.outputs.head_sha }}
+          EXPECTED_BASE_SHA: ${{ steps.evaluate.outputs.base_sha }}
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'NODE'
+          import { appendFileSync } from "node:fs";
+
+          const apiUrl = (process.env.GITHUB_API_URL || "https://api.github.com").replace(/\/$/, "");
+          const token = process.env.GITHUB_TOKEN || process.env.GH_TOKEN;
+          const repository = process.env.GITHUB_REPOSITORY || "";
+          const [owner, repo] = repository.split("/");
+          const prNumber = Number(process.env.PR_NUMBER || "");
+          const expectedHeadSha = process.env.EXPECTED_HEAD_SHA || "";
+          const expectedBaseSha = process.env.EXPECTED_BASE_SHA || "";
+
+          if (!token || !owner || !repo) {
+            console.error("automerge: missing GITHUB_TOKEN or GITHUB_REPOSITORY");
+            process.exit(1);
+          }
+
+          function writeOutput(name, value) {
+            if (process.env.GITHUB_OUTPUT) {
+              appendFileSync(process.env.GITHUB_OUTPUT, `${name}=${value}\n`);
+            }
+          }
+
+          function writeSummary(lines) {
+            if (process.env.GITHUB_STEP_SUMMARY) {
+              appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${lines.join("\n")}\n`);
+            }
+          }
+
+          class HttpError extends Error {
+            constructor(status, message, body) {
+              super(message);
+              this.status = status;
+              this.body = body;
+            }
+          }
+
+          async function request(url, init = {}, attempts = 3) {
+            let lastError;
+            for (let attempt = 1; attempt <= attempts; attempt += 1) {
+              try {
+                const response = await fetch(url, {
+                  ...init,
+                  headers: {
+                    Accept: "application/vnd.github+json",
+                    Authorization: `Bearer ${token}`,
+                    "X-GitHub-Api-Version": "2022-11-28",
+                    "User-Agent": "agent-federation-automerge",
+                    ...(init.headers || {}),
+                  },
+                });
+                if (response.ok) return response;
+                const body = await response.text();
+                const error = new HttpError(
+                  response.status,
+                  `GitHub API ${response.status} for ${init.method || "GET"} ${url}: ${body.slice(0, 300)}`,
+                  body,
+                );
+                if ((response.status === 429 || response.status >= 500) && attempt < attempts) {
+                  await new Promise((resolve) => setTimeout(resolve, attempt * 1000));
+                  continue;
+                }
+                throw error;
+              } catch (error) {
+                if (error instanceof HttpError) throw error;
+                lastError = error;
+                if (attempt < attempts) {
+                  await new Promise((resolve) => setTimeout(resolve, attempt * 1000));
+                  continue;
+                }
+                throw error;
+              }
+            }
+            throw lastError;
+          }
+
+          async function api(path, init = {}) {
+            const response = await request(`${apiUrl}${path}`, init);
+            const text = await response.text();
+            return text ? JSON.parse(text) : null;
+          }
+
+          async function main() {
+            const findings = [];
+            const ineligible = (message) =>
+              findings.push({ state: "INELIGIBLE", message });
+            const needsReview = (message) =>
+              findings.push({ state: "NEEDS_REVIEW", message });
+
+            try {
+              if (
+                !Number.isInteger(prNumber) ||
+                prNumber <= 0 ||
+                !expectedHeadSha ||
+                !expectedBaseSha
+              ) {
+                throw new Error(
+                  "missing PR number or expected head/base SHA for pre-merge revalidation",
+                );
+              }
+              const pr = await api(`/repos/${owner}/${repo}/pulls/${prNumber}`);
+              if (!pr || typeof pr !== "object" || typeof pr.state !== "string") {
+                needsReview("pull request data is missing or malformed during pre-merge revalidation");
+              } else if (pr.state !== "open") {
+                needsReview(
+                  `pull request is no longer open during pre-merge revalidation (state: ${pr.state})`,
+                );
+              } else {
+                const currentHead = pr.head?.sha || "";
+                const currentBase = pr.base?.sha || "";
+                const baseRef = pr.base?.ref || "base";
+                if (currentHead !== expectedHeadSha) {
+                  needsReview(
+                    `pull request head changed since eligibility evaluation (expected ${expectedHeadSha}, found ${currentHead || "none"})`,
+                  );
+                }
+                if (currentBase !== expectedBaseSha) {
+                  needsReview(
+                    `base branch moved since eligibility evaluation (expected ${expectedBaseSha}, found ${currentBase || "none"})`,
+                  );
+                }
+                if (!currentHead || !currentBase) {
+                  needsReview(
+                    "could not determine current pull request head/base SHA during pre-merge revalidation",
+                  );
+                } else {
+                  try {
+                    const compare = await api(
+                      `/repos/${owner}/${repo}/compare/${currentBase}...${currentHead}`,
+                    );
+                    if (
+                      !compare ||
+                      typeof compare !== "object" ||
+                      typeof compare.status !== "string" ||
+                      typeof compare.behind_by !== "number" ||
+                      !Number.isFinite(compare.behind_by) ||
+                      !Number.isInteger(compare.behind_by) ||
+                      compare.behind_by < 0
+                    ) {
+                      needsReview(
+                        `branch comparison data for ${baseRef} is incomplete or malformed during pre-merge revalidation`,
+                      );
+                    } else if (compare.status === "behind" || compare.status === "diverged") {
+                      ineligible(
+                        `branch is not up to date with ${baseRef} (behind by ${compare.behind_by} commit(s))`,
+                      );
+                    } else if (compare.status !== "ahead" && compare.status !== "identical") {
+                      needsReview(
+                        `branch comparison status "${compare.status}" for ${baseRef} is not recognized during pre-merge revalidation`,
+                      );
+                    } else if (compare.behind_by > 0) {
+                      ineligible(
+                        `branch is not up to date with ${baseRef} (behind by ${compare.behind_by} commit(s))`,
+                      );
+                    }
+                  } catch (error) {
+                    needsReview(
+                      `unable to revalidate branch comparison with ${baseRef}: ${error.message}`,
+                    );
+                  }
+                }
+              }
+            } catch (error) {
+              needsReview(`pre-merge revalidation failed: ${error.message}`);
+            }
+
+            const hasNeedsReview = findings.some((finding) => finding.state === "NEEDS_REVIEW");
+            const hasIneligible = findings.some((finding) => finding.state === "INELIGIBLE");
+            const state = hasNeedsReview
+              ? "NEEDS_REVIEW"
+              : hasIneligible
+                ? "INELIGIBLE"
+                : "ELIGIBLE";
+            const ok = state === "ELIGIBLE";
+
+            if (ok) {
+              console.log(`automerge: pre-merge revalidation for PR #${prNumber} passed`);
+            } else {
+              console.log(
+                `automerge: pre-merge revalidation for PR #${prNumber} refused (${state})`,
+              );
+              for (const finding of findings) {
+                console.log(`- [${finding.state}] ${finding.message}`);
+              }
+            }
+
+            const summary = [
+              "## Automerge pre-merge revalidation",
+              "",
+              `Pull request: #${prNumber}`,
+              `Result: ${state}`,
+            ];
+            if (findings.length > 0) {
+              summary.push(
+                "",
+                "Reasons:",
+                ...findings.map((finding) => `- ${finding.state}: ${finding.message}`),
+              );
+            }
+            writeSummary(summary);
+
+            writeOutput("state", state);
+            writeOutput("ok", ok ? "true" : "false");
+          }
+
+          main().catch((error) => {
+            console.error(
+              `automerge: pre-merge revalidation failed: ${error?.message || error}`,
+            );
+            process.exit(1);
+          });
+          NODE
+
+      - name: Merge eligible pull request
+        if: ${{ steps.evaluate.outputs.state == 'ELIGIBLE' && steps.revalidate.outputs.ok == 'true' && steps.evaluate.outputs.dry_run != 'true' }}
         env:
           GH_TOKEN: ${{ github.token }}
           PR_NUMBER: ${{ steps.evaluate.outputs.pr_number }}
