@@ -127,12 +127,16 @@ Known-answer fixtures live in `specs/profile/fixtures/`:
 | `superagent-agent-federation` example | `specs/examples/superagent-agent-federation.profile.json` | `b30d08ca7f507c85a7f57960d05e8a6fd72f8443de3ecbf484f2463555f2b8ee` | `urn:agent-federation:profile:sha256:b30d08ca7f507c85a7f57960d05e8a6fd72f8443de3ecbf484f2463555f2b8ee` |
 
 `specs/profile/fixtures/known-answers.json` records each canonical form, SHA-256 digest, and URN.
-The digests were independently checked against `sha256sum` of the recorded canonical bytes.
+The digests were independently checked against `sha256sum` of the recorded canonical bytes. In
+addition, `tests/participant-profile.test.ts` pins the externally sourced RFC 8785 Sections
+3.2.2-3.2.4 canonicalization vector (exact canonical UTF-8 bytes and SHA-256 digest) and the
+Section 3.2.3 UTF-16 property-sorting sample.
 
 Negative fixtures are under `specs/profile/fixtures/invalid/` and are paired with expected
 rejections in `specs/profile/fixtures/negative-expectations.json`: unknown field, wrong version,
 embedded key material, `participant_id`, authority claim, acceptance state, oversized document,
-and non-JCS-safe values (unpaired surrogate, duplicate object member, non-finite number).
+malformed escape in an object key, and non-JCS-safe values (unpaired surrogate, duplicate object
+member, non-finite number).
 
 ### 3.3 Validator
 
@@ -158,7 +162,8 @@ https://<home_domain>/.well-known/agent-federation/profile.json
 ```
 
 `home_domain` MUST be a bare DNS hostname (case-insensitive; no scheme, port, path, query,
-fragment, userinfo, or IP address). The reference helper
+fragment, userinfo, or IP address). Hosts that WHATWG URL parsing canonicalizes as IPv4,
+including alternate notations such as `127.0.0x1`, are rejected. The reference helper
 `profileRetrievalUrl(homeDomain)` builds the fixed URL.
 
 The gateway fetch during registration MUST enforce:
@@ -190,10 +195,24 @@ The gateway records profile-fetch failure and hash mismatch as distinct rejectio
 
 `specs/examples/superagent-agent-federation.profile.json` is an example declaration for the
 `superagent-agent-federation` instance. It validates, hashes to the known-answer URN above, and
-its retrieval URL follows the fixed rule for its `home_domain`. Deployment of the example to a
-staging `home_domain` is an external hosting/registration step tracked with `#77` and
-`trust-aware-agent-gateway#86`; this repository validates the document, digest, and retrieval URL
-construction.
+its retrieval URL follows the fixed rule for its `home_domain`.
+
+### 5.1 Deferred mandatory integration gate: `PROFILE-STAGING-RETRIEVAL`
+
+**Status:** Open; **not satisfied** by the control-plane schema change. This PR demonstrates
+document validation, canonical hashing, fixture evidence, and retrieval-URL construction only; it
+does not claim that staging retrieval has occurred.
+
+- **Owner:** `agent-federation/trust-aware-agent-gateway#86` (gateway registration and profile
+  retrieval scope), with the staging `home_domain` deployment owned by the participant host.
+- **Completion condition:** A staging `home_domain` for `superagent-agent-federation` serves
+  `https://<home_domain>/.well-known/agent-federation/profile.json` with the example profile over
+  HTTPS; the gateway fetches it using the §4 policy (HTTPS only, no redirects, resolve-then-pin,
+  blocked address ranges, bounded size/time, `application/json`), validates it against the v0
+  schema, and computes the same JCS + SHA-256 URN recorded in §3.2. The successful retrieval
+  evidence (URL, timestamp, digest, and gateway run/PR reference) MUST be recorded in
+  `trust-aware-agent-gateway#86` and linked from `#78` before this acceptance criterion is marked
+  met.
 
 ## 6. Versioning and changelog
 

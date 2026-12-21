@@ -39,6 +39,10 @@
     {
       "file": "non-jcs-safe-nonfinite-number.json",
       "expect": "finite"
+    },
+    {
+      "file": "malformed-escape-key.json",
+      "expect": "invalid JSON"
     }
   ]
 }

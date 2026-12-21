@@ -294,7 +294,7 @@ export function validateJsonSchema(schema: unknown, data: unknown, path = "$"): 
   if (
     typeof schema.minLength === "number" &&
     typeof data === "string" &&
-    data.length < schema.minLength
+    Array.from(data).length < schema.minLength
   ) {
     errors.push(`${path}: string is shorter than minLength ${schema.minLength}`);
   }
@@ -302,7 +302,7 @@ export function validateJsonSchema(schema: unknown, data: unknown, path = "$"): 
   if (
     typeof schema.maxLength === "number" &&
     typeof data === "string" &&
-    data.length > schema.maxLength
+    Array.from(data).length > schema.maxLength
   ) {
     errors.push(`${path}: string is longer than maxLength ${schema.maxLength}`);
   }

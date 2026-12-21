@@ -111,6 +111,51 @@ test("JCS string and number serialization follows ECMAScript JSON.stringify", ()
   expect(canonicalizeJcs([1e21, 1e-7, -0, 4.5, 0.000001])).toBe("[1e+21,1e-7,0,4.5,0.000001]");
 });
 
+test("matches the externally sourced RFC 8785 canonicalization vector", () => {
+  // RFC 8785 Sections 3.2.2-3.2.4: input object, canonical form and UTF-8 hex bytes.
+  const input = JSON.parse(String.raw`{
+    "numbers": [333333333.33333329, 1E30, 4.50,
+                2e-3, 0.000000000000000000000000001],
+    "string": "\u20ac$\u000F\u000aA'\u0042\u0022\u005c\\\"\/",
+    "literals": [null, true, false]
+  }`);
+  const expectedHex =
+    "7b 22 6c 69 74 65 72 61 6c 73 22 3a 5b 6e 75 6c 6c 2c 74 72 75 65 2c 66 61 6c 73 65 5d 2c 22 6e 75 6d 62 65 72 73 22 3a 5b 33 33 33 33 33 33 33 33 33 2e 33 33 33 33 33 33 33 2c 31 65 2b 33 30 2c 34 2e 35 2c 30 2e 30 30 32 2c 31 65 2d 32 37 5d 2c 22 73 74 72 69 6e 67 22 3a 22 e2 82 ac 24 5c 75 30 30 30 66 5c 6e 41 27 42 5c 22 5c 5c 5c 5c 5c 22 2f 22 7d";
+  const expectedCanonical = Buffer.from(expectedHex.replaceAll(" ", ""), "hex").toString("utf8");
+  const canonical = canonicalizeJcs(input);
+  expect(canonical).toBe(expectedCanonical);
+  expect(Buffer.from(canonical, "utf8").toString("hex").match(/../g)?.join(" ")).toBe(expectedHex);
+  expect(hashProfile(input).sha256).toBe(
+    "2d5e01a318d0f0879ab568c4be289c8b1f64ef8921a53c6277d5e069978baacb",
+  );
+
+  // RFC 8785 Section 3.2.3 property-sorting sample.
+  const sortingInput = {
+    "\u20ac": "Euro Sign",
+    "\r": "Carriage Return",
+    "\ufb33": "Hebrew Letter Dalet With Dagesh",
+    "1": "One",
+    "\ud83d\ude00": "Emoji: Grinning Face",
+    "\u0080": "Control",
+    "\u00f6": "Latin Small Letter O With Diaeresis",
+  };
+  const sortingCanonical = canonicalizeJcs(sortingInput);
+  let previousIndex = -1;
+  for (const value of [
+    "Carriage Return",
+    "One",
+    "Control",
+    "Latin Small Letter O With Diaeresis",
+    "Euro Sign",
+    "Emoji: Grinning Face",
+    "Hebrew Letter Dalet With Dagesh",
+  ]) {
+    const index = sortingCanonical.indexOf(JSON.stringify(value));
+    expect(index).toBeGreaterThan(previousIndex);
+    previousIndex = index;
+  }
+});
+
 test("JCS rejects non-JCS-safe values", () => {
   expect(() => canonicalizeJcs({ a: "\ud800" })).toThrow(/unpaired surrogate/);
   expect(() => canonicalizeJcs({ a: Number.POSITIVE_INFINITY })).toThrow(/finite/);
@@ -143,6 +188,27 @@ test("duplicate JSON keys and strict parsing are rejected", () => {
   const invalid = parseStrictJson("{");
   expect(invalid.ok).toBe(false);
   expect(invalid.errors.some((error) => error.includes("invalid JSON"))).toBe(true);
+});
+
+test("malformed escaped object keys fail through the structured CLI path", () => {
+  const fixture = resolve(root, "specs/profile/fixtures/invalid/malformed-escape-key.json");
+  const parsed = validateProfileBytes(readFileSync(fixture));
+  expect(parsed.valid).toBe(false);
+  expect(parsed.errors.some((error) => error.includes("invalid JSON"))).toBe(true);
+
+  const cli = Bun.spawnSync(
+    [
+      "bun",
+      "scripts/validate-participant-profile.ts",
+      "specs/profile/fixtures/invalid/malformed-escape-key.json",
+    ],
+    { cwd: root, stdout: "pipe", stderr: "pipe" },
+  );
+  expect(cli.exitCode).toBe(1);
+  const stderr = new TextDecoder().decode(cli.stderr);
+  expect(stderr).toContain("validate-participant-profile:");
+  expect(stderr).toContain("invalid JSON");
+  expect(stderr).not.toContain("SyntaxError");
 });
 
 test("profile validation rejects unknown fields and declaration-boundary content", () => {
@@ -305,6 +371,10 @@ test("retrieval URL uses the fixed well-known path and validates home_domain", (
     "",
     "localhost",
     "127.0.0.1",
+    "127.0.0x1",
+    "0x7f.0.0.1",
+    "0177.0.0.1",
+    "foo.0x1",
     "https://example.com",
     "example.com/path",
     "example.com:443",

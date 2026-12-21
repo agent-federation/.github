@@ -238,6 +238,26 @@ test("supports maxLength, maxItems, minimum, maximum and uniqueItems", () => {
   ).toBe(true);
 });
 
+test("string length bounds count Unicode code points", () => {
+  const schema = {
+    type: "object",
+    properties: {
+      one: { type: "string", minLength: 1, maxLength: 1 },
+    },
+  };
+  expect(validateJsonSchema(schema, { one: "😀" })).toEqual([]);
+  expect(
+    validateJsonSchema(schema, { one: "😀😀" }).some((error: string) =>
+      error.includes("longer than maxLength 1"),
+    ),
+  ).toBe(true);
+  expect(
+    validateJsonSchema(schema, { one: "" }).some((error: string) =>
+      error.includes("shorter than minLength 1"),
+    ),
+  ).toBe(true);
+});
+
 test("rejects malformed numeric and array bounds in schema documents", () => {
   expect(
     validateSchemaDocument({ maxLength: -1 }).some((error: string) => error.includes("maxLength")),

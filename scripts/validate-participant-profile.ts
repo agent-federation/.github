@@ -197,7 +197,12 @@ export function findDuplicateJsonKey(text: string): string | undefined {
       }
       const frame = stack[stack.length - 1];
       if (frame?.type === "object" && frame.expectKey) {
-        const key = JSON.parse(text.slice(start, index)) as string;
+        let key: string;
+        try {
+          key = JSON.parse(text.slice(start, index)) as string;
+        } catch {
+          return "invalid JSON string key";
+        }
         if (frame.keys.has(key)) return `duplicate object member name ${JSON.stringify(key)}`;
         frame.keys.add(key);
         frame.expectKey = false;
@@ -274,6 +279,18 @@ export function validateHomeDomain(homeDomain: string): string | undefined {
   if (/^[0-9]+$/.test(last)) {
     return "home_domain must be a DNS name, not an IP address";
   }
+  let parsed: URL;
+  try {
+    parsed = new URL(`https://${normalized}/`);
+  } catch {
+    return "home_domain must be a valid DNS hostname";
+  }
+  if (parsed.hostname !== normalized) {
+    return "home_domain must be a DNS name, not an IP address or alternate IPv4 notation";
+  }
+  if (/^\d{1,3}(?:\.\d{1,3}){3}$/.test(parsed.hostname) || parsed.hostname.startsWith("[")) {
+    return "home_domain must be a DNS name, not an IP address";
+  }
   return undefined;
 }
 
@@ -294,18 +311,20 @@ export interface ParseStrictJsonResult {
 }
 
 export function parseStrictJson(text: string): ParseStrictJsonResult {
-  const errors: string[] = [];
-  const duplicate = findDuplicateJsonKey(text);
-  if (duplicate) errors.push(duplicate);
   let value: unknown;
   try {
     value = JSON.parse(text);
   } catch (error) {
-    errors.push(`invalid JSON: ${(error as Error).message}`);
-    return { ok: false, errors };
+    return { ok: false, errors: [`invalid JSON: ${(error as Error).message}`] };
   }
-  if (errors.length > 0) return { ok: false, errors };
-  return { ok: true, value, errors };
+  let duplicate: string | undefined;
+  try {
+    duplicate = findDuplicateJsonKey(text);
+  } catch (error) {
+    return { ok: false, errors: [`invalid JSON: ${(error as Error).message}`] };
+  }
+  if (duplicate) return { ok: false, errors: [duplicate] };
+  return { ok: true, value, errors: [] };
 }
 
 function collectForbiddenContent(document: unknown, errors: string[]): void {
