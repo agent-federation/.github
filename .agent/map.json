@@ -101,6 +101,22 @@
       "relatedComponents": ["verify-federation"]
     },
     {
+      "id": "automerge-workflow",
+      "name": "Auto-merge eligibility workflow",
+      "path": ".github/workflows/automerge.yml",
+      "type": "workflow",
+      "purpose": "Reusable workflow that enforces merge-policy eligibility and merges labeled pull requests with squash and branch deletion; supports dry-run dispatch.",
+      "relatedComponents": ["control-plane-workflow", "integration-workflow"]
+    },
+    {
+      "id": "automerge-caller-workflow",
+      "name": "Auto-merge caller workflow",
+      "path": ".github/workflows/automerge-caller.yml",
+      "type": "workflow",
+      "purpose": "Thin pull-request, review, and workflow-run caller that invokes the reusable auto-merge workflow in this repository.",
+      "relatedComponents": ["automerge-workflow"]
+    },
+    {
       "id": "agents",
       "name": "Agent instructions",
       "path": "AGENTS.md",

@@ -73,7 +73,15 @@ fixes covered by existing tests.
 
 Mechanism in phase 1: the PM merges with `gh pr merge --squash` once the criteria hold; GitHub
 auto-merge is enabled on the active repositories so a green PR can be queued instead of polled.
-Phase 2 adds a workflow that enforces the same list mechanically.
+Phase 2 is implemented by the reusable
+[`.github/workflows/automerge.yml`](../.github/workflows/automerge.yml) workflow (this
+repository's caller: [`automerge-caller.yml`](../.github/workflows/automerge-caller.yml)). It
+enforces the eligibility list above mechanically, merges eligible `automerge` pull requests with
+squash and branch deletion using `GITHUB_TOKEN`, and refuses protected paths, unresolved review
+threads, missing or non-green checks, drafts, `needs-human`, and out-of-date branches. A
+`workflow_dispatch` with `dry_run: true` reports eligibility and refusal reasons without merging.
+Sibling repositories opt in with one thin caller each; see
+[`.github/workflows/README.md`](../.github/workflows/README.md). The manual path remains available.
 
 ## Labels
 

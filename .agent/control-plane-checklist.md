@@ -32,6 +32,9 @@ This checklist is a quick reference, not a source of authority.
   this checklist.
 - `.github/workflows/control-plane.yml` — static CI;
   `.github/workflows/integration.yml` — strict pins and integration gates;
+  `.github/workflows/automerge.yml` — reusable merge-policy enforcement workflow;
+  `.github/workflows/automerge-caller.yml` — this repository's thin caller;
+  `.github/workflows/README.md` — workflow inventory and sibling opt-in notes;
   `.github/CODEOWNERS` — ownership of `compat-spec.json` and `.github/`.
 - `package.json` — the source of `bun run` commands; `ci:static` mirrors the static
   workflow's `bun run` steps.

@@ -223,6 +223,9 @@ jobs:
       - name: Test static CI aggregate parity
         run: bun run test:ci-static
 
+      - name: Test auto-merge workflow eligibility
+        run: bun run test:automerge
+
       - name: Test environment doctor
         run: bun run test:doctor
 
