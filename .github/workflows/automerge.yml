@@ -9,7 +9,7 @@ on:
         type: number
         default: 0
       dry_run:
-        description: Report eligibility and the reason for refusal without merging
+        description: Report the outcome and reason without merging
         required: false
         type: boolean
         default: false
@@ -20,7 +20,7 @@ on:
         required: true
         type: number
       dry_run:
-        description: Report eligibility and the reason for refusal without merging
+        description: Report the outcome and reason without merging
         required: false
         type: boolean
         default: true
@@ -176,6 +176,16 @@ jobs:
             "release.toml",
           ]);
           const PROTECTED_SEGMENTS = new Set(["specs", "contracts", "infra", "migrations", "migrate"]);
+          const NOT_SUCCESS_CONCLUSIONS = new Set([
+            "FAILURE",
+            "NEUTRAL",
+            "CANCELLED",
+            "SKIPPED",
+            "TIMED_OUT",
+            "ACTION_REQUIRED",
+            "STALE",
+            "STARTUP_FAILURE",
+          ]);
 
           function isProtectedPath(rawPath) {
             if (typeof rawPath !== "string" || rawPath.length === 0) return false;
@@ -197,66 +207,164 @@ jobs:
             return false;
           }
 
-          async function getSelfWorkflowFiles() {
-            const files = new Set(["automerge.yml"]);
-            const ref = process.env.GITHUB_WORKFLOW_REF || "";
-            if (ref) {
-              const basename = ref.split("@")[0].split("/").pop();
-              if (basename) files.add(basename);
-            }
+          async function getSelfWorkflowIdentity() {
             if (runId) {
               try {
                 const run = await api(`/repos/${owner}/${repo}/actions/runs/${runId}`);
-                const basename = typeof run?.path === "string" ? run.path.split("/").pop() : "";
-                if (basename) files.add(basename);
+                if (run && typeof run.path === "string" && run.path.length > 0) {
+                  const file = run.path.split("/").pop();
+                  if (file) {
+                    return {
+                      workflowId: Number.isInteger(run.workflow_id) ? run.workflow_id : null,
+                      resourcePath: `/${owner}/${repo}/actions/workflows/${file}`,
+                    };
+                  }
+                }
               } catch {
-                // The current run id is also matched through its check run details URL.
+                // Fall back to GITHUB_WORKFLOW_REF; return null if both are ambiguous.
               }
             }
-            return files;
+            const ref = process.env.GITHUB_WORKFLOW_REF || "";
+            if (ref) {
+              const [pathPart] = ref.split("@");
+              const match = /^([^/]+)\/([^/]+)\/(.+)$/.exec(pathPart || "");
+              if (match) {
+                const file = match[3].split("/").pop();
+                if (file) {
+                  return {
+                    workflowId: null,
+                    resourcePath: `/${match[1]}/${match[2]}/actions/workflows/${file}`,
+                  };
+                }
+              }
+            }
+            return null;
           }
 
-          async function getRequiredContexts(baseRef) {
-            const contexts = new Set();
-            const encodedBase = encodeURIComponent(baseRef);
-            try {
-              const rules = await api(`/repos/${owner}/${repo}/rules/branches/${encodedBase}`);
-              for (const rule of Array.isArray(rules) ? rules : []) {
-                if (rule?.type !== "required_status_checks") continue;
-                const entries = rule?.parameters?.required_status_checks;
-                if (!Array.isArray(entries)) continue;
-                for (const entry of entries) {
-                  if (typeof entry === "string") contexts.add(entry);
-                  else if (entry && typeof entry.context === "string") contexts.add(entry.context);
+          function isSelfCheckRun(node, selfIdentity) {
+            const detailsUrl = typeof node?.detailsUrl === "string" ? node.detailsUrl : "";
+            if (runId && detailsUrl.includes(`/actions/runs/${runId}/`)) return true;
+            if (!selfIdentity) return false;
+            const workflow = node?.checkSuite?.workflowRun?.workflow;
+            const workflowId = Number.isInteger(workflow?.databaseId) ? workflow.databaseId : null;
+            const workflowPath = workflow?.resourcePath;
+            if (selfIdentity.workflowId !== null && workflowId === selfIdentity.workflowId) {
+              return true;
+            }
+            return Boolean(
+              selfIdentity.resourcePath &&
+                typeof workflowPath === "string" &&
+                workflowPath === selfIdentity.resourcePath,
+            );
+          }
+
+          function normalizeRequiredCheck(entry, source) {
+            if (typeof entry === "string") {
+              if (entry.length === 0) throw new Error(`${source} contains an empty required check`);
+              return { context: entry, appId: null };
+            }
+            if (!entry || typeof entry !== "object" || typeof entry.context !== "string" || entry.context.length === 0) {
+              throw new Error(`${source} contains a malformed required check entry`);
+            }
+            let appId = null;
+            for (const key of ["integration_id", "app_id"]) {
+              if (
+                Object.prototype.hasOwnProperty.call(entry, key) &&
+                entry[key] !== null &&
+                entry[key] !== undefined
+              ) {
+                if (!Number.isInteger(entry[key]) || entry[key] <= 0) {
+                  throw new Error(
+                    `${source} contains an invalid ${key} for required check "${entry.context}"`,
+                  );
                 }
-              }
-            } catch (error) {
-              if (!(error instanceof HttpError && error.status === 404)) {
-                throw new Error(`unable to read repository rules for ${baseRef}: ${error.message}`);
+                appId = entry[key];
               }
             }
+            return { context: entry.context, appId };
+          }
+
+          async function getRequiredChecks(baseRef) {
+            const requirements = new Map();
+            const add = (entry) => {
+              requirements.set(`${entry.context}\u0000${entry.appId ?? ""}`, entry);
+            };
+            const encodedBase = encodeURIComponent(baseRef);
+            let rules;
             try {
-              const protection = await api(
+              rules = await api(`/repos/${owner}/${repo}/rules/branches/${encodedBase}`);
+            } catch (error) {
+              throw new Error(`unable to read repository rules for ${baseRef}: ${error.message}`);
+            }
+            if (!Array.isArray(rules)) {
+              throw new Error(`repository rules response for ${baseRef} is not an array`);
+            }
+            for (const rule of rules) {
+              if (!rule || typeof rule !== "object") {
+                throw new Error(`repository rules response for ${baseRef} contains a malformed rule`);
+              }
+              if (rule.type !== "required_status_checks") continue;
+              const entries = rule?.parameters?.required_status_checks;
+              if (!Array.isArray(entries)) {
+                throw new Error(
+                  `required_status_checks rule for ${baseRef} is missing required_status_checks`,
+                );
+              }
+              for (const entry of entries) {
+                add(normalizeRequiredCheck(entry, `repository rules for ${baseRef}`));
+              }
+            }
+            let protection = null;
+            let protectionMissing = false;
+            try {
+              protection = await api(
                 `/repos/${owner}/${repo}/branches/${encodedBase}/protection/required_status_checks`,
               );
-              if (Array.isArray(protection?.contexts)) {
-                for (const context of protection.contexts) {
-                  if (typeof context === "string") contexts.add(context);
-                }
-              }
-              if (Array.isArray(protection?.checks)) {
-                for (const check of protection.checks) {
-                  if (check && typeof check.context === "string") contexts.add(check.context);
-                }
-              }
             } catch (error) {
-              if (!(error instanceof HttpError && (error.status === 403 || error.status === 404))) {
+              if (error instanceof HttpError && error.status === 404) {
+                // Confirmed absence: classic branch protection is not enabled on this branch.
+                protectionMissing = true;
+              } else {
                 throw new Error(
                   `unable to read branch protection required checks for ${baseRef}: ${error.message}`,
                 );
               }
             }
-            return contexts;
+            if (!protectionMissing) {
+              if (!protection || typeof protection !== "object") {
+                throw new Error(
+                  `branch protection required checks response for ${baseRef} is empty or malformed`,
+                );
+              }
+              const hasContexts = Array.isArray(protection.contexts);
+              const hasChecks = Array.isArray(protection.checks);
+              if (!hasContexts && !hasChecks) {
+                throw new Error(
+                  `branch protection required checks response for ${baseRef} is missing contexts and checks`,
+                );
+              }
+              if (hasContexts) {
+                for (const context of protection.contexts) {
+                  if (typeof context !== "string" || context.length === 0) {
+                    throw new Error(
+                      `branch protection required checks response for ${baseRef} contains a malformed context`,
+                    );
+                  }
+                  add({ context, appId: null });
+                }
+              }
+              if (hasChecks) {
+                for (const check of protection.checks) {
+                  add(
+                    normalizeRequiredCheck(
+                      check,
+                      `branch protection required checks for ${baseRef}`,
+                    ),
+                  );
+                }
+              }
+            }
+            return [...requirements.values()];
           }
 
           const STATUS_QUERY = `query($owner: String!, $name: String!, $oid: GitObjectID!, $cursor: String) {
@@ -273,7 +381,10 @@ jobs:
                           status
                           conclusion
                           detailsUrl
-                          checkSuite { workflowRun { workflow { name resourcePath } } }
+                          checkSuite {
+                            app { databaseId slug }
+                            workflowRun { workflow { databaseId name resourcePath } }
+                          }
                         }
                         ... on StatusContext { context state targetUrl }
                       }
@@ -292,13 +403,30 @@ jobs:
               if (cursor) variables.cursor = cursor;
               const data = await graphql(STATUS_QUERY, variables);
               const object = data?.repository?.object;
-              if (!object) throw new Error(`commit ${headSha} not found while reading checks`);
-              const connection = object.statusCheckRollup?.contexts;
-              if (!connection) break;
-              nodes.push(...(connection.nodes || []));
-              const pageInfo = connection.pageInfo || {};
+              if (!object || typeof object !== "object") {
+                throw new Error(`commit ${headSha} not found while reading checks`);
+              }
+              const rollup = object.statusCheckRollup;
+              if (rollup === null) return [];
+              if (!rollup || typeof rollup !== "object") {
+                throw new Error("status check rollup data is missing");
+              }
+              const connection = rollup.contexts;
+              if (!connection || typeof connection !== "object") {
+                throw new Error("status check rollup contexts connection is missing");
+              }
+              if (!Array.isArray(connection.nodes)) {
+                throw new Error("status check rollup nodes are missing");
+              }
+              const pageInfo = connection.pageInfo;
+              if (!pageInfo || typeof pageInfo.hasNextPage !== "boolean") {
+                throw new Error("status check rollup pageInfo is incomplete");
+              }
+              nodes.push(...connection.nodes);
               if (!pageInfo.hasNextPage) return nodes;
-              if (!pageInfo.endCursor) throw new Error("status check pagination returned no endCursor");
+              if (typeof pageInfo.endCursor !== "string" || pageInfo.endCursor.length === 0) {
+                throw new Error("status check pagination returned no endCursor");
+              }
               cursor = pageInfo.endCursor;
             }
             throw new Error("too many status check pages");
@@ -323,11 +451,24 @@ jobs:
               if (cursor) variables.cursor = cursor;
               const data = await graphql(THREADS_QUERY, variables);
               const connection = data?.repository?.pullRequest?.reviewThreads;
-              if (!connection) throw new Error("pull request reviewThreads unavailable");
-              threads.push(...(connection.nodes || []));
-              const pageInfo = connection.pageInfo || {};
+              if (!connection || typeof connection !== "object") {
+                throw new Error("pull request reviewThreads unavailable");
+              }
+              if (!Array.isArray(connection.nodes)) {
+                throw new Error("pull request reviewThreads nodes are missing");
+              }
+              const pageInfo = connection.pageInfo;
+              if (!pageInfo || typeof pageInfo.hasNextPage !== "boolean") {
+                throw new Error("review thread pageInfo is incomplete");
+              }
+              for (const thread of connection.nodes) {
+                if (!thread || typeof thread.isResolved !== "boolean") {
+                  throw new Error("review thread isResolved data is incomplete");
+                }
+                threads.push(thread);
+              }
               if (!pageInfo.hasNextPage) return threads;
-              if (!pageInfo.endCursor) {
+              if (typeof pageInfo.endCursor !== "string" || pageInfo.endCursor.length === 0) {
                 throw new Error("review thread pagination returned no endCursor");
               }
               cursor = pageInfo.endCursor;
@@ -342,6 +483,18 @@ jobs:
                 `/repos/${owner}/${repo}/pulls/${prNumber}/files?per_page=100&page=${page}`,
               );
               if (!Array.isArray(chunk)) throw new Error("changed files response is not an array");
+              for (const file of chunk) {
+                if (!file || typeof file.filename !== "string" || file.filename.length === 0) {
+                  throw new Error("changed files response contains a malformed entry");
+                }
+                if (
+                  file.previous_filename !== undefined &&
+                  file.previous_filename !== null &&
+                  typeof file.previous_filename !== "string"
+                ) {
+                  throw new Error("changed files response contains a malformed previous_filename");
+                }
+              }
               files.push(...chunk);
               if (chunk.length < 100) return files;
             }
@@ -361,6 +514,7 @@ jobs:
             if (!prNumber) {
               const message = "automerge: no pull request associated with this event; skipping";
               console.log(message);
+              writeOutput("state", "INELIGIBLE");
               writeOutput("eligible", "false");
               writeOutput("dry_run", dryRun ? "true" : "false");
               writeOutput("pr_number", "");
@@ -369,51 +523,86 @@ jobs:
               return;
             }
 
-            const reasons = [];
-            const pr = await api(`/repos/${owner}/${repo}/pulls/${prNumber}`);
+            const findings = [];
+            const ineligible = (message) =>
+              findings.push({ state: "INELIGIBLE", message });
+            const needsReview = (message) =>
+              findings.push({ state: "NEEDS_REVIEW", message });
+
+            let pr = null;
+            try {
+              pr = await api(`/repos/${owner}/${repo}/pulls/${prNumber}`);
+            } catch (error) {
+              needsReview(`unable to read pull request #${prNumber}: ${error.message}`);
+            }
             const headSha = pr?.head?.sha || "";
 
-            if (!pr || pr.state !== "open") {
-              reasons.push(`pull request is not open (state: ${pr?.state || "missing"})`);
+            if (!pr) {
+              if (findings.length === 0) needsReview("pull request data is missing");
+            } else if (typeof pr.state !== "string") {
+              needsReview("pull request state is missing or malformed");
+            } else if (pr.state !== "open") {
+              ineligible(`pull request is not open (state: ${pr.state || "missing"})`);
             } else {
-              const labels = new Set(
-                (Array.isArray(pr.labels) ? pr.labels : []).map((label) =>
-                  String(label?.name || "").toLowerCase(),
-                ),
-              );
-              if (!labels.has("automerge")) reasons.push("missing required label: automerge");
-              if (labels.has("needs-human")) reasons.push("pull request has label: needs-human");
-              if (pr.draft === true) reasons.push("pull request is a draft");
+              if (!Array.isArray(pr.labels)) {
+                needsReview("pull request labels are missing or malformed");
+              } else {
+                const labels = new Set(
+                  pr.labels.map((label) => String(label?.name || "").toLowerCase()),
+                );
+                if (!labels.has("automerge")) ineligible("missing required label: automerge");
+                if (labels.has("needs-human")) ineligible("pull request has label: needs-human");
+              }
+              if (typeof pr.draft !== "boolean") {
+                needsReview("pull request draft state is missing or malformed");
+              } else if (pr.draft === true) {
+                ineligible("pull request is a draft");
+              }
 
               const baseRepo = pr.base?.repo?.full_name || repository;
               const headRepo = pr.head?.repo?.full_name || "";
-              if (headRepo !== baseRepo) {
-                reasons.push(`pull request head is from a fork (${headRepo || "unknown"})`);
+              if (typeof headRepo !== "string" || headRepo.length === 0) {
+                needsReview("could not determine the pull request head repository");
+              } else if (headRepo !== baseRepo) {
+                ineligible(`pull request head is from a fork (${headRepo})`);
               }
 
               const baseRef = pr.base?.ref || "";
               const baseSha = pr.base?.sha || "";
 
               if (!baseRef || !baseSha) {
-                reasons.push("could not determine the pull request base branch");
+                needsReview("could not determine the pull request base branch");
               } else {
                 try {
                   const compare = await api(
                     `/repos/${owner}/${repo}/compare/${baseSha}...${headSha}`,
                   );
-                  const behindBy = Number(compare?.behind_by || 0);
-                  if (behindBy > 0 || compare?.status === "behind" || compare?.status === "diverged") {
-                    reasons.push(
-                      `branch is not up to date with ${baseRef} (behind by ${behindBy} commit(s))`,
-                    );
+                  if (
+                    !compare ||
+                    typeof compare !== "object" ||
+                    typeof compare.status !== "string" ||
+                    !Number.isFinite(Number(compare.behind_by))
+                  ) {
+                    needsReview(`branch comparison data for ${baseRef} is incomplete`);
+                  } else {
+                    const behindBy = Number(compare.behind_by);
+                    if (
+                      behindBy > 0 ||
+                      compare.status === "behind" ||
+                      compare.status === "diverged"
+                    ) {
+                      ineligible(
+                        `branch is not up to date with ${baseRef} (behind by ${behindBy} commit(s))`,
+                      );
+                    }
                   }
                 } catch (error) {
-                  reasons.push(`unable to compare branch with ${baseRef}: ${error.message}`);
+                  needsReview(`unable to compare branch with ${baseRef}: ${error.message}`);
                 }
               }
 
               if (pr.mergeable === false || ["dirty", "conflicting"].includes(pr.mergeable_state)) {
-                reasons.push("pull request has merge conflicts");
+                ineligible("pull request has merge conflicts");
               }
 
               try {
@@ -425,111 +614,195 @@ jobs:
                   }
                 }
                 if (protectedPaths.size > 0) {
-                  reasons.push(
+                  ineligible(
                     `touches protected path(s): ${[...protectedPaths].sort().join(", ")}`,
                   );
                 }
               } catch (error) {
-                reasons.push(`unable to verify changed files: ${error.message}`);
+                needsReview(`unable to verify changed files: ${error.message}`);
               }
 
               try {
                 const threads = await getReviewThreads(prNumber);
-                const unresolved = threads.filter(
-                  (thread) => thread && thread.isResolved !== true,
-                ).length;
+                const unresolved = threads.filter((thread) => !thread.isResolved).length;
                 if (unresolved > 0) {
-                  reasons.push(`has ${unresolved} unresolved review thread(s)`);
+                  ineligible(`has ${unresolved} unresolved review thread(s)`);
                 }
               } catch (error) {
-                reasons.push(`unable to verify review threads: ${error.message}`);
+                needsReview(`unable to verify review threads: ${error.message}`);
               }
 
               try {
-                const selfWorkflowFiles = await getSelfWorkflowFiles();
-                const requiredContexts = await getRequiredContexts(baseRef);
+                const selfIdentity = await getSelfWorkflowIdentity();
+                if (!selfIdentity) {
+                  needsReview(
+                    "unable to determine the auto-merge workflow identity to exclude its own check run",
+                  );
+                }
+                const requiredChecks = await getRequiredChecks(baseRef);
                 const contexts = await getStatusContexts(headSha);
-                const seenNames = new Set();
-                const successfulNames = new Set();
+                const observations = [];
                 let visibleContexts = 0;
 
                 for (const node of contexts) {
-                  if (!node) continue;
+                  if (!node || typeof node !== "object") {
+                    needsReview("status check rollup contains a malformed entry");
+                    continue;
+                  }
                   if (node.__typename === "CheckRun") {
-                    const workflowPath =
-                      node.checkSuite?.workflowRun?.workflow?.resourcePath || "";
-                    const workflowName = node.checkSuite?.workflowRun?.workflow?.name || "";
-                    const basename = workflowPath.split("/").pop() || "";
-                    const detailsUrl = node.detailsUrl || "";
-                    const isSelf =
-                      (runId && detailsUrl.includes(`/actions/runs/${runId}/`)) ||
-                      (basename && selfWorkflowFiles.has(basename));
-                    if (isSelf) continue;
+                    if (isSelfCheckRun(node, selfIdentity)) continue;
+                    const name =
+                      typeof node.name === "string" && node.name.length > 0 ? node.name : "";
+                    if (!name) {
+                      needsReview("status check rollup contains a check run without a name");
+                      continue;
+                    }
                     visibleContexts += 1;
-                    const name = node.name || workflowName || "unnamed check";
-                    seenNames.add(name);
-                    const status = String(node.status || "").toUpperCase();
-                    const conclusion = String(node.conclusion || "").toUpperCase();
-                    if (status !== "COMPLETED") {
-                      reasons.push(
-                        `check "${name}" is not complete (status: ${status.toLowerCase() || "unknown"})`,
+                    const status = typeof node.status === "string" ? node.status.toUpperCase() : "";
+                    const conclusion =
+                      typeof node.conclusion === "string" ? node.conclusion.toUpperCase() : "";
+                    const appRaw = node.checkSuite?.app?.databaseId;
+                    const appId = Number.isInteger(appRaw) ? appRaw : null;
+                    let successful = false;
+                    if (!status) {
+                      needsReview(`check "${name}" has no status`);
+                    } else if (status !== "COMPLETED") {
+                      needsReview(
+                        `check "${name}" is not complete (status: ${status.toLowerCase()})`,
                       );
+                    } else if (!conclusion) {
+                      needsReview(`check "${name}" has no conclusion`);
                     } else if (conclusion !== "SUCCESS") {
-                      reasons.push(
-                        `check "${name}" is not green (conclusion: ${conclusion.toLowerCase() || "none"})`,
-                      );
+                      if (NOT_SUCCESS_CONCLUSIONS.has(conclusion)) {
+                        ineligible(
+                          `check "${name}" is not green (conclusion: ${conclusion.toLowerCase()})`,
+                        );
+                      } else {
+                        needsReview(
+                          `check "${name}" has an unrecognized conclusion: ${conclusion.toLowerCase()}`,
+                        );
+                      }
                     } else {
-                      successfulNames.add(name);
+                      successful = true;
                     }
+                    observations.push({ name, kind: "check", appId, successful });
                   } else if (node.__typename === "StatusContext") {
-                    visibleContexts += 1;
-                    const name = node.context || "unnamed status";
-                    seenNames.add(name);
-                    const state = String(node.state || "").toUpperCase();
-                    if (state !== "SUCCESS") {
-                      reasons.push(
-                        `status check "${name}" is not green (state: ${state.toLowerCase() || "unknown"})`,
-                      );
-                    } else {
-                      successfulNames.add(name);
+                    const name =
+                      typeof node.context === "string" && node.context.length > 0
+                        ? node.context
+                        : "";
+                    if (!name) {
+                      needsReview("status check rollup contains a status context without a name");
+                      continue;
                     }
+                    visibleContexts += 1;
+                    const state = typeof node.state === "string" ? node.state.toUpperCase() : "";
+                    let successful = false;
+                    if (!state) {
+                      needsReview(`status check "${name}" has no state`);
+                    } else if (state === "PENDING" || state === "EXPECTED") {
+                      needsReview(
+                        `status check "${name}" is not green (state: ${state.toLowerCase()})`,
+                      );
+                    } else if (state === "ERROR" || state === "FAILURE") {
+                      ineligible(
+                        `status check "${name}" is not green (state: ${state.toLowerCase()})`,
+                      );
+                    } else if (state === "SUCCESS") {
+                      successful = true;
+                    } else {
+                      needsReview(
+                        `status check "${name}" has an unrecognized state: ${state.toLowerCase()}`,
+                      );
+                    }
+                    observations.push({ name, kind: "status", appId: null, successful });
+                  } else {
+                    needsReview(
+                      `status check rollup contains an unknown context type: ${String(node.__typename)}`,
+                    );
                   }
                 }
 
                 if (visibleContexts === 0) {
-                  reasons.push("no checks reported for the pull request head commit");
+                  needsReview("no checks reported for the pull request head commit");
                 }
-                for (const context of [...requiredContexts].sort()) {
-                  if (!seenNames.has(context)) {
-                    reasons.push(`required check "${context}" is missing`);
+                for (const required of [...requiredChecks].sort(
+                  (left, right) =>
+                    left.context.localeCompare(right.context) ||
+                    (left.appId ?? 0) - (right.appId ?? 0),
+                )) {
+                  const matching = observations.filter(
+                    (observation) => observation.name === required.context,
+                  );
+                  if (required.appId !== null) {
+                    const matchingApp = matching.filter(
+                      (observation) =>
+                        observation.kind === "check" && observation.appId === required.appId,
+                    );
+                    // A matching-App observation either succeeded or already reported its own
+                    // non-success finding above.
+                    if (matchingApp.length > 0) continue;
+                    const unknownIdentity = matching.some(
+                      (observation) => observation.kind !== "check" || observation.appId === null,
+                    );
+                    if (unknownIdentity) {
+                      needsReview(
+                        `cannot verify integration identity for required check "${required.context}" (app id ${required.appId})`,
+                      );
+                    } else if (matching.length === 0) {
+                      needsReview(
+                        `required check "${required.context}" from app id ${required.appId} is missing`,
+                      );
+                    } else {
+                      ineligible(
+                        `required check "${required.context}" from app id ${required.appId} is missing`,
+                      );
+                    }
+                  } else if (matching.length === 0) {
+                    needsReview(`required check "${required.context}" is missing`);
                   }
                 }
               } catch (error) {
-                reasons.push(`unable to verify checks: ${error.message}`);
+                needsReview(`unable to verify checks: ${error.message}`);
               }
             }
 
-            const eligible = reasons.length === 0;
+            const hasNeedsReview = findings.some((finding) => finding.state === "NEEDS_REVIEW");
+            const hasIneligible = findings.some((finding) => finding.state === "INELIGIBLE");
+            const state = hasNeedsReview
+              ? "NEEDS_REVIEW"
+              : hasIneligible
+                ? "INELIGIBLE"
+                : "ELIGIBLE";
+            const eligible = state === "ELIGIBLE";
+
             if (eligible) {
               console.log(
-                `automerge: PR #${prNumber} is eligible${dryRun ? " (dry run; not merging)" : ""}`,
+                `automerge: PR #${prNumber} is ELIGIBLE${dryRun ? " (dry run; not merging)" : ""}`,
               );
             } else {
-              console.log(`automerge: PR #${prNumber} is not eligible`);
-              for (const reason of reasons) console.log(`- ${reason}`);
+              console.log(`automerge: PR #${prNumber} is ${state}${dryRun ? " (dry run)" : ""}`);
+              for (const finding of findings) {
+                console.log(`- [${finding.state}] ${finding.message}`);
+              }
             }
 
             const summary = [
               "## Automerge",
               "",
               `Pull request: #${prNumber}`,
-              `Result: ${eligible ? "eligible" : "not eligible"}${dryRun ? " (dry run)" : ""}`,
+              `Result: ${state}${dryRun ? " (dry run)" : ""}`,
             ];
-            if (reasons.length > 0) {
-              summary.push("", "Reasons:", ...reasons.map((reason) => `- ${reason}`));
+            if (findings.length > 0) {
+              summary.push(
+                "",
+                "Reasons:",
+                ...findings.map((finding) => `- ${finding.state}: ${finding.message}`),
+              );
             }
             writeSummary(summary);
 
+            writeOutput("state", state);
             writeOutput("eligible", eligible ? "true" : "false");
             writeOutput("dry_run", dryRun ? "true" : "false");
             writeOutput("pr_number", String(prNumber));
@@ -543,7 +816,7 @@ jobs:
           NODE
 
       - name: Merge eligible pull request
-        if: ${{ steps.evaluate.outputs.eligible == 'true' && steps.evaluate.outputs.dry_run != 'true' }}
+        if: ${{ steps.evaluate.outputs.state == 'ELIGIBLE' && steps.evaluate.outputs.dry_run != 'true' }}
         env:
           GH_TOKEN: ${{ github.token }}
           PR_NUMBER: ${{ steps.evaluate.outputs.pr_number }}

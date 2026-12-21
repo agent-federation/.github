@@ -63,12 +63,17 @@ interface Scenario {
   files?: FileChange[];
   filePages?: FileChange[][];
   rules?: unknown[];
+  rulesStatus?: number;
   protection?: unknown;
   protectionStatus?: number;
   reviewThreadPages?: boolean[][];
+  reviewThreadsError?: string;
   checks?: JsonRecord[];
   checkPages?: JsonRecord[][];
+  statusRollupMode?: "null" | "missing-nodes" | "missing-pageinfo";
+  statusRollupError?: string;
   runPath?: string;
+  runStatus?: number;
   event?: JsonRecord;
 }
 
@@ -94,8 +99,10 @@ function checkRun(name: string, overrides: JsonRecord = {}): JsonRecord {
     conclusion: "SUCCESS",
     detailsUrl: `https://github.com/${repo}/actions/runs/111/job/1`,
     checkSuite: {
+      app: { databaseId: 15368, slug: "github-actions" },
       workflowRun: {
         workflow: {
+          databaseId: 111,
           name: "ci",
           resourcePath: "/agent-federation/.github/actions/workflows/ci.yml",
         },
@@ -110,8 +117,10 @@ const selfCheckRun = checkRun("automerge", {
   conclusion: null,
   detailsUrl: `https://github.com/${repo}/actions/runs/999/job/2`,
   checkSuite: {
+    app: { databaseId: 15368, slug: "github-actions" },
     workflowRun: {
       workflow: {
+        databaseId: 777,
         name: "automerge",
         resourcePath: "/agent-federation/.github/actions/workflows/automerge-caller.yml",
       },
@@ -149,6 +158,9 @@ function startServer(scenario: Scenario) {
         const variables = body.variables ?? {};
         const pageIndex = typeof variables.cursor === "string" ? Number(variables.cursor) : 0;
         if (query.includes("reviewThreads")) {
+          if (scenario.reviewThreadsError) {
+            return json({ errors: [{ message: scenario.reviewThreadsError }] });
+          }
           const pages = scenario.reviewThreadPages ?? [[true]];
           const page = pages[pageIndex] ?? [];
           const hasNextPage = pageIndex + 1 < pages.length;
@@ -169,9 +181,41 @@ function startServer(scenario: Scenario) {
           });
         }
         if (query.includes("statusCheckRollup")) {
+          if (scenario.statusRollupError) {
+            return json({ errors: [{ message: scenario.statusRollupError }] });
+          }
           const pages = scenario.checkPages ?? [scenario.checks ?? []];
           const page = pages[pageIndex] ?? [];
           const hasNextPage = pageIndex + 1 < pages.length;
+          if (scenario.statusRollupMode === "null") {
+            return json({ data: { repository: { object: { statusCheckRollup: null } } } });
+          }
+          if (scenario.statusRollupMode === "missing-nodes") {
+            return json({
+              data: {
+                repository: {
+                  object: {
+                    statusCheckRollup: {
+                      contexts: {
+                        pageInfo: { hasNextPage: false, endCursor: null },
+                      },
+                    },
+                  },
+                },
+              },
+            });
+          }
+          if (scenario.statusRollupMode === "missing-pageinfo") {
+            return json({
+              data: {
+                repository: {
+                  object: {
+                    statusCheckRollup: { contexts: { nodes: page } },
+                  },
+                },
+              },
+            });
+          }
           return json({
             data: {
               repository: {
@@ -202,7 +246,12 @@ function startServer(scenario: Scenario) {
         const files = scenario.files ?? [];
         return json(page === 1 ? files : []);
       }
-      if (path === `/repos/${repo}/rules/branches/main`) return json(scenario.rules ?? []);
+      if (path === `/repos/${repo}/rules/branches/main`) {
+        if (scenario.rulesStatus) {
+          return json({ message: "rules error" }, scenario.rulesStatus);
+        }
+        return json(scenario.rules ?? []);
+      }
       if (path === `/repos/${repo}/branches/main/protection/required_status_checks`) {
         if (scenario.protectionStatus) {
           return json({ message: "branch protection error" }, scenario.protectionStatus);
@@ -211,8 +260,12 @@ function startServer(scenario: Scenario) {
         return json({ message: "Not Found" }, 404);
       }
       if (path === `/repos/${repo}/actions/runs/999`) {
+        if (scenario.runStatus) {
+          return json({ message: "run error" }, scenario.runStatus);
+        }
         return json({
           path: scenario.runPath ?? ".github/workflows/automerge-caller.yml",
+          workflow_id: 777,
           name: "automerge",
         });
       }
@@ -223,7 +276,13 @@ function startServer(scenario: Scenario) {
 
 async function runScenario(
   scenario: Scenario,
-  options: { dryRun?: boolean; event?: JsonRecord; inputPr?: string } = {},
+  options: {
+    dryRun?: boolean;
+    event?: JsonRecord;
+    inputPr?: string;
+    runId?: string;
+    workflowRef?: string;
+  } = {},
 ) {
   const server = startServer(scenario);
   const tempDir = mkdtempSync(join(tmpdir(), "automerge-test-"));
@@ -242,8 +301,9 @@ async function runScenario(
         GITHUB_API_URL: server.url.origin,
         GITHUB_GRAPHQL_URL: `${server.url.origin}/graphql`,
         GITHUB_REPOSITORY: repo,
-        GITHUB_RUN_ID: "999",
+        GITHUB_RUN_ID: options.runId ?? "999",
         GITHUB_WORKFLOW_REF:
+          options.workflowRef ??
           "agent-federation/.github/.github/workflows/automerge-caller.yml@refs/heads/main",
         GITHUB_EVENT_PATH: eventPath,
         GITHUB_OUTPUT: outputPath,
@@ -287,7 +347,8 @@ test("reusable workflow has callable and dry-run triggers plus guarded squash me
   expect(reusable).toContain("--squash");
   expect(reusable).toContain("--delete-branch");
   expect(reusable).toContain("--match-head-commit");
-  expect(reusable).toContain("steps.evaluate.outputs.eligible == 'true'");
+  expect(reusable).toContain("NEEDS_REVIEW");
+  expect(reusable).toContain("steps.evaluate.outputs.state == 'ELIGIBLE'");
   expect(reusable).toContain("steps.evaluate.outputs.dry_run != 'true'");
 
   const caller = readFileSync(callerPath, "utf8");
@@ -303,18 +364,20 @@ test("dry-run reports a docs-only labeled pull request as eligible and ignores i
   const result = await runScenario(makeScenario(), { dryRun: true });
   expect(result.exitCode).toBe(0);
   expect(result.stderr).toBe("");
+  expect(result.outputs.state).toBe("ELIGIBLE");
   expect(result.outputs.eligible).toBe("true");
   expect(result.outputs.dry_run).toBe("true");
   expect(result.outputs.pr_number).toBe("42");
   expect(result.outputs.head_sha).toBe("head-sha");
-  expect(result.stdout).toContain("PR #42 is eligible");
+  expect(result.stdout).toContain("PR #42 is ELIGIBLE");
   expect(result.stdout).toContain("dry run; not merging");
-  expect(result.summary).toContain("Result: eligible (dry run)");
+  expect(result.summary).toContain("Result: ELIGIBLE (dry run)");
 });
 
 test("eligible pull request can be evaluated for a real merge run", async () => {
   const result = await runScenario(makeScenario(), { dryRun: false });
   expect(result.exitCode).toBe(0);
+  expect(result.outputs.state).toBe("ELIGIBLE");
   expect(result.outputs.eligible).toBe("true");
   expect(result.outputs.dry_run).toBe("false");
   expect(result.stdout).not.toContain("dry run");
@@ -322,6 +385,7 @@ test("eligible pull request can be evaluated for a real merge run", async () => 
 
 test("missing automerge label refuses", async () => {
   const result = await runScenario(makeScenario({ pr: defaultPr({ labels: [] }) }));
+  expect(result.outputs.state).toBe("INELIGIBLE");
   expect(result.outputs.eligible).toBe("false");
   expect(result.stdout).toContain("missing required label: automerge");
 });
@@ -330,12 +394,14 @@ test("needs-human label refuses", async () => {
   const pr = defaultPr();
   pr.labels = [{ name: "automerge" }, { name: "needs-human" }];
   const result = await runScenario(makeScenario({ pr }));
+  expect(result.outputs.state).toBe("INELIGIBLE");
   expect(result.outputs.eligible).toBe("false");
   expect(result.stdout).toContain("pull request has label: needs-human");
 });
 
 test("draft pull requests refuse", async () => {
   const result = await runScenario(makeScenario({ pr: defaultPr({ draft: true }) }));
+  expect(result.outputs.state).toBe("INELIGIBLE");
   expect(result.outputs.eligible).toBe("false");
   expect(result.stdout).toContain("pull request is a draft");
 });
@@ -345,12 +411,14 @@ test("fork pull requests refuse", async () => {
     head: { ref: "feature", sha: "head-sha", repo: { full_name: "someone/fork" } },
   });
   const result = await runScenario(makeScenario({ pr }));
+  expect(result.outputs.state).toBe("INELIGIBLE");
   expect(result.outputs.eligible).toBe("false");
   expect(result.stdout).toContain("pull request head is from a fork");
 });
 
 test("unresolved review threads refuse across paginated results", async () => {
   const result = await runScenario(makeScenario({ reviewThreadPages: [[true], [false]] }));
+  expect(result.outputs.state).toBe("INELIGIBLE");
   expect(result.outputs.eligible).toBe("false");
   expect(result.stdout).toContain("has 1 unresolved review thread(s)");
 });
@@ -359,6 +427,7 @@ test("behind base branch refuses", async () => {
   const result = await runScenario(
     makeScenario({ compare: { status: "behind", behind_by: 2, ahead_by: 1 } }),
   );
+  expect(result.outputs.state).toBe("INELIGIBLE");
   expect(result.outputs.eligible).toBe("false");
   expect(result.stdout).toContain("branch is not up to date with main (behind by 2 commit(s))");
 });
@@ -367,6 +436,7 @@ test("merge conflicts refuse", async () => {
   const result = await runScenario(
     makeScenario({ pr: defaultPr({ mergeable: false, mergeable_state: "dirty" }) }),
   );
+  expect(result.outputs.state).toBe("INELIGIBLE");
   expect(result.outputs.eligible).toBe("false");
   expect(result.stdout).toContain("pull request has merge conflicts");
 });
@@ -397,6 +467,7 @@ test("protected paths refuse, including rename sources", async () => {
   for (const filename of protectedCases) {
     const result = await runScenario(makeScenario({ files: [{ filename }] }));
     expect(result.exitCode).toBe(0);
+    expect(result.outputs.state).toBe("INELIGIBLE");
     expect(result.outputs.eligible).toBe("false");
     expect(result.stdout).toContain("touches protected path(s)");
   }
@@ -405,6 +476,7 @@ test("protected paths refuse, including rename sources", async () => {
       files: [{ filename: "docs/new.md", previous_filename: "infra/deploy.tf" }],
     }),
   );
+  expect(renamed.outputs.state).toBe("INELIGIBLE");
   expect(renamed.outputs.eligible).toBe("false");
   expect(renamed.stdout).toContain("infra/deploy.tf");
 });
@@ -415,30 +487,33 @@ test("ordinary docs and package changes stay eligible", async () => {
       files: [{ filename: "docs/rfc.md" }, { filename: "package.json" }],
     }),
   );
+  expect(result.outputs.state).toBe("ELIGIBLE");
   expect(result.outputs.eligible).toBe("true");
 });
 
-test("missing, running, skipped, neutral, and failed checks refuse", async () => {
-  const cases: Array<[string, JsonRecord]> = [
-    ["running", { status: "IN_PROGRESS", conclusion: null }],
-    ["skipped", { conclusion: "SKIPPED" }],
-    ["neutral", { conclusion: "NEUTRAL" }],
-    ["failed", { conclusion: "FAILURE" }],
+test("running checks need review; skipped, neutral, and failed checks are ineligible", async () => {
+  const cases: Array<[string, JsonRecord, string]> = [
+    ["running", { status: "IN_PROGRESS", conclusion: null }, "NEEDS_REVIEW"],
+    ["skipped", { conclusion: "SKIPPED" }, "INELIGIBLE"],
+    ["neutral", { conclusion: "NEUTRAL" }, "INELIGIBLE"],
+    ["failed", { conclusion: "FAILURE" }, "INELIGIBLE"],
   ];
-  for (const [label, overrides] of cases) {
+  for (const [label, overrides, expectedState] of cases) {
     const result = await runScenario(
       makeScenario({
         checks: [checkRun("validate", overrides), checkRun("federation"), selfCheckRun],
       }),
     );
+    expect(result.outputs.state).toBe(expectedState);
     expect(result.outputs.eligible).toBe("false");
     expect(result.stdout).toContain(`check "validate" is not`);
     expect(result.stdout.length).toBeGreaterThan(label.length);
   }
 });
 
-test("no checks at all refuses", async () => {
+test("no checks at all needs review", async () => {
   const result = await runScenario(makeScenario({ checks: [selfCheckRun] }));
+  expect(result.outputs.state).toBe("NEEDS_REVIEW");
   expect(result.outputs.eligible).toBe("false");
   expect(result.stdout).toContain("no checks reported for the pull request head commit");
 });
@@ -451,6 +526,7 @@ test("required status check from repository rules must be present", async () => 
     },
   ];
   const missing = await runScenario(makeScenario({ rules }));
+  expect(missing.outputs.state).toBe("NEEDS_REVIEW");
   expect(missing.outputs.eligible).toBe("false");
   expect(missing.stdout).toContain('required check "verify:full" is missing');
 
@@ -460,6 +536,7 @@ test("required status check from repository rules must be present", async () => 
       checks: [checkRun("validate"), checkRun("verify:full"), selfCheckRun],
     }),
   );
+  expect(present.outputs.state).toBe("ELIGIBLE");
   expect(present.outputs.eligible).toBe("true");
 });
 
@@ -473,6 +550,7 @@ test("commit status contexts must be green", async () => {
       ],
     }),
   );
+  expect(pending.outputs.state).toBe("NEEDS_REVIEW");
   expect(pending.outputs.eligible).toBe("false");
   expect(pending.stdout).toContain('status check "ci/external" is not green (state: pending)');
 
@@ -485,6 +563,7 @@ test("commit status contexts must be green", async () => {
       ],
     }),
   );
+  expect(success.outputs.state).toBe("ELIGIBLE");
   expect(success.outputs.eligible).toBe("true");
 });
 
@@ -498,6 +577,7 @@ test("check pagination is followed", async () => {
       ],
     }),
   );
+  expect(result.outputs.state).toBe("INELIGIBLE");
   expect(result.outputs.eligible).toBe("false");
   expect(result.stdout).toContain('check "federation" is not green');
 });
@@ -519,6 +599,7 @@ test("check_suite and workflow_run events resolve the pull request number", asyn
   ]) {
     const result = await runScenario(makeScenario(), { inputPr: "", event });
     expect(result.exitCode).toBe(0);
+    expect(result.outputs.state).toBe("ELIGIBLE");
     expect(result.outputs.eligible).toBe("true");
     expect(result.outputs.pr_number).toBe("42");
   }
@@ -531,7 +612,188 @@ test("omitted or zero pr_number input falls back to the event pull request", asy
       event: { pull_request: { number: 42 } },
     });
     expect(result.exitCode).toBe(0);
+    expect(result.outputs.state).toBe("ELIGIBLE");
     expect(result.outputs.eligible).toBe("true");
     expect(result.outputs.pr_number).toBe("42");
   }
+});
+
+function requiredChecksRule(entries: unknown[]): unknown[] {
+  return [
+    {
+      type: "required_status_checks",
+      parameters: { required_status_checks: entries },
+    },
+  ];
+}
+
+function checkRunWithApp(
+  name: string,
+  appDatabaseId: number | null,
+  overrides: JsonRecord = {},
+): JsonRecord {
+  const run = checkRun(name, overrides);
+  const suite = run.checkSuite as JsonRecord;
+  return {
+    ...run,
+    checkSuite: {
+      ...suite,
+      app:
+        appDatabaseId === null ? null : { databaseId: appDatabaseId, slug: `app-${appDatabaseId}` },
+    },
+  };
+}
+
+test("inaccessible branch protection differs from confirmed absence", async () => {
+  const unreadable = await runScenario(makeScenario({ protectionStatus: 403 }));
+  expect(unreadable.outputs.state).toBe("NEEDS_REVIEW");
+  expect(unreadable.outputs.eligible).toBe("false");
+  expect(unreadable.stdout).toContain("unable to verify checks");
+  expect(unreadable.stdout).toContain("branch protection");
+
+  const absent = await runScenario(makeScenario({ protectionStatus: 404 }));
+  expect(absent.outputs.state).toBe("ELIGIBLE");
+  expect(absent.outputs.eligible).toBe("true");
+});
+
+test("unexpected API errors never become permission to merge", async () => {
+  const rulesError = await runScenario(makeScenario({ rulesStatus: 500 }));
+  expect(rulesError.outputs.state).toBe("NEEDS_REVIEW");
+  expect(rulesError.outputs.eligible).toBe("false");
+  expect(rulesError.stdout).toContain("unable to verify checks");
+  expect(rulesError.stdout).toContain("unable to read repository rules");
+
+  const statusError = await runScenario(makeScenario({ statusRollupError: "rollup query failed" }));
+  expect(statusError.outputs.state).toBe("NEEDS_REVIEW");
+  expect(statusError.outputs.eligible).toBe("false");
+  expect(statusError.stdout).toContain("unable to verify checks");
+
+  const threadsError = await runScenario(
+    makeScenario({ reviewThreadsError: "threads query failed" }),
+  );
+  expect(threadsError.outputs.state).toBe("NEEDS_REVIEW");
+  expect(threadsError.outputs.eligible).toBe("false");
+  expect(threadsError.stdout).toContain("unable to verify review threads");
+});
+
+test("missing or partial GraphQL status rollup data needs review", async () => {
+  for (const mode of ["null", "missing-nodes", "missing-pageinfo"] as const) {
+    const result = await runScenario(makeScenario({ statusRollupMode: mode }));
+    expect(result.exitCode).toBe(0);
+    expect(result.outputs.state).toBe("NEEDS_REVIEW");
+    expect(result.outputs.eligible).toBe("false");
+    expect(result.stdout).toContain("NEEDS_REVIEW");
+  }
+  const missingNodes = await runScenario(makeScenario({ statusRollupMode: "missing-nodes" }));
+  expect(missingNodes.stdout).toContain("status check rollup nodes are missing");
+  const missingPageInfo = await runScenario(makeScenario({ statusRollupMode: "missing-pageinfo" }));
+  expect(missingPageInfo.stdout).toContain("pageInfo is incomplete");
+});
+
+test("App-bound required checks must match the configured integration identity", async () => {
+  const rules = requiredChecksRule([{ context: "verify:full", integration_id: 15368 }]);
+  const matching = await runScenario(
+    makeScenario({
+      rules,
+      checks: [checkRun("validate"), checkRunWithApp("verify:full", 15368), selfCheckRun],
+    }),
+  );
+  expect(matching.outputs.state).toBe("ELIGIBLE");
+
+  const wrongApp = await runScenario(
+    makeScenario({
+      rules,
+      checks: [checkRun("validate"), checkRunWithApp("verify:full", 999), selfCheckRun],
+    }),
+  );
+  expect(wrongApp.outputs.state).toBe("INELIGIBLE");
+  expect(wrongApp.outputs.eligible).toBe("false");
+  expect(wrongApp.stdout).toContain('required check "verify:full" from app id 15368 is missing');
+
+  const unknownIdentity = await runScenario(
+    makeScenario({
+      rules,
+      checks: [checkRun("validate"), checkRunWithApp("verify:full", null), selfCheckRun],
+    }),
+  );
+  expect(unknownIdentity.outputs.state).toBe("NEEDS_REVIEW");
+  expect(unknownIdentity.outputs.eligible).toBe("false");
+  expect(unknownIdentity.stdout).toContain("cannot verify integration identity");
+
+  const protection = {
+    contexts: [],
+    checks: [{ context: "verify:full", app_id: 15368 }],
+  };
+  const wrongProtectionApp = await runScenario(
+    makeScenario({
+      rules: [],
+      protection,
+      checks: [checkRun("validate"), checkRunWithApp("verify:full", 999), selfCheckRun],
+    }),
+  );
+  expect(wrongProtectionApp.outputs.state).toBe("INELIGIBLE");
+  expect(wrongProtectionApp.stdout).toContain(
+    'required check "verify:full" from app id 15368 is missing',
+  );
+
+  const matchingProtectionApp = await runScenario(
+    makeScenario({
+      rules: [],
+      protection,
+      checks: [checkRun("validate"), checkRunWithApp("verify:full", 15368), selfCheckRun],
+    }),
+  );
+  expect(matchingProtectionApp.outputs.state).toBe("ELIGIBLE");
+});
+
+test("self-check exclusion uses exact workflow identity, not basename", async () => {
+  const otherWorkflow = checkRun("other-automerge", {
+    conclusion: "FAILURE",
+    checkSuite: {
+      app: { databaseId: 15368, slug: "github-actions" },
+      workflowRun: {
+        workflow: {
+          databaseId: 888,
+          name: "other",
+          resourcePath: "/agent-federation/.github/actions/workflows/other/automerge.yml",
+        },
+      },
+    },
+  });
+  const result = await runScenario(
+    makeScenario({ checks: [checkRun("validate"), otherWorkflow, selfCheckRun] }),
+  );
+  expect(result.outputs.state).toBe("INELIGIBLE");
+  expect(result.outputs.eligible).toBe("false");
+  expect(result.stdout).toContain('check "other-automerge" is not green');
+
+  const previousSelfRun = checkRun("automerge / automerge", {
+    conclusion: "CANCELLED",
+    detailsUrl: `https://github.com/${repo}/actions/runs/123/job/1`,
+    checkSuite: {
+      app: { databaseId: 15368, slug: "github-actions" },
+      workflowRun: {
+        workflow: {
+          databaseId: 777,
+          name: "automerge",
+          resourcePath: "/agent-federation/.github/actions/workflows/automerge-caller.yml",
+        },
+      },
+    },
+  });
+  const excluded = await runScenario(
+    makeScenario({ checks: [checkRun("validate"), previousSelfRun, selfCheckRun] }),
+  );
+  expect(excluded.outputs.state).toBe("ELIGIBLE");
+});
+
+test("ambiguous self-workflow identity needs review and ref fallback stays exact", async () => {
+  const ambiguous = await runScenario(makeScenario(), { runId: "", workflowRef: "" });
+  expect(ambiguous.outputs.state).toBe("NEEDS_REVIEW");
+  expect(ambiguous.outputs.eligible).toBe("false");
+  expect(ambiguous.stdout).toContain("auto-merge workflow identity");
+
+  const fallback = await runScenario(makeScenario(), { runId: "998" });
+  expect(fallback.outputs.state).toBe("ELIGIBLE");
+  expect(fallback.outputs.eligible).toBe("true");
 });

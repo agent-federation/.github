@@ -8,17 +8,27 @@
 
 ## Auto-merge eligibility
 
-The reusable workflow merges a pull request with squash, deletes the branch, and uses
-`GITHUB_TOKEN` (`contents: write`, `pull-requests: write`, plus read access to actions, checks,
-and statuses). Every condition below must hold; otherwise it reports the reason and leaves the
-pull request untouched:
+The reusable workflow reports exactly one of three outcomes:
+
+- **ELIGIBLE** — every required piece of evidence is available and all policy conditions hold;
+- **INELIGIBLE** — evidence is available and a policy condition is violated;
+- **NEEDS_REVIEW** — required evidence is unavailable, incomplete, ambiguous, or cannot be
+  verified (for example an inaccessible branch-protection endpoint, a malformed or missing
+  status rollup, an unverifiable App identity, or an ambiguous self-workflow identity).
+
+Only **ELIGIBLE** reaches the merge step. The workflow merges a pull request with squash, deletes
+the branch, and uses `GITHUB_TOKEN` (`contents: write`, `pull-requests: write`, plus read access
+to actions, checks, and statuses). Every condition below must hold; otherwise it reports the
+outcome, the reason, and leaves the pull request untouched:
 
 - the pull request is open, not a draft, and its head is in the same repository;
 - the `automerge` label is present and the `needs-human` label is absent;
 - every required status check from repository rules or branch protection is green, and every
   check run and commit status on the head commit is complete and successful — a missing,
   pending, skipped, or neutral check is not a pass (this includes `verify:full` when a repository
-  runs it);
+  runs it). Required checks bound to an integration/App identity must be satisfied by a check
+  from that same App; an unreadable branch-protection source or unverifiable App identity is
+  NEEDS_REVIEW rather than an empty required-check set;
 - every review thread is resolved (`reviewThreads.nodes[].isResolved` through GraphQL);
 - the head branch is up to date with the base branch and has no merge conflicts;
 - no changed file (including a rename's previous path) matches the protected paths.
@@ -33,14 +43,16 @@ Protected paths:
   `.releaserc*`, `release.config.*`, `.goreleaser*`, `release.toml`);
 - engine locks (`engine.lock.json`, `engine.lock`, and `engine-lock*` variants).
 
-The workflow ignores its own check run when it evaluates checks, so a queued or running
-auto-merge workflow does not block itself. The manual merge path is unchanged: a person can
-still merge any pull request.
+The workflow excludes its own check run by exact current workflow identity (workflow ID and
+full workflow resource path), not by filename alone, so a queued or running auto-merge workflow
+does not block itself while an unrelated workflow with a similar filename still counts as a
+normal check. The manual merge path is unchanged: a person can still merge any pull request.
 
 ### Dry run
 
 Run the reusable workflow directly with a pull request number and `dry_run: true` (the dispatch
-default). It reports eligibility and every refusal reason without merging:
+default). It reports the outcome (`ELIGIBLE`, `INELIGIBLE`, or `NEEDS_REVIEW`) and every reason
+without merging:
 
 ```bash
 gh workflow run automerge.yml --repo agent-federation/.github \
