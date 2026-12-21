@@ -201,18 +201,27 @@ its retrieval URL follows the fixed rule for its `home_domain`.
 
 **Status:** Open; **not satisfied** by the control-plane schema change. This PR demonstrates
 document validation, canonical hashing, fixture evidence, and retrieval-URL construction only; it
-does not claim that staging retrieval has occurred.
+does not claim that staging retrieval or gateway registration rejection has occurred.
 
 - **Owner:** `agent-federation/trust-aware-agent-gateway#86` (gateway registration and profile
   retrieval scope), with the staging `home_domain` deployment owned by the participant host.
-- **Completion condition:** A staging `home_domain` for `superagent-agent-federation` serves
-  `https://<home_domain>/.well-known/agent-federation/profile.json` with the example profile over
-  HTTPS; the gateway fetches it using the §4 policy (HTTPS only, no redirects, resolve-then-pin,
-  blocked address ranges, bounded size/time, `application/json`), validates it against the v0
-  schema, and computes the same JCS + SHA-256 URN recorded in §3.2. The successful retrieval
-  evidence (URL, timestamp, digest, and gateway run/PR reference) MUST be recorded in
-  `trust-aware-agent-gateway#86` and linked from `#78` before this acceptance criterion is marked
-  met.
+- **Completion condition:** all of the following MUST be demonstrated and their evidence links
+  recorded in `trust-aware-agent-gateway#86` and linked from `#78` before this gate is marked met:
+  1. **Staging retrieval and hash reproduction:** a staging `home_domain` for
+     `superagent-agent-federation` serves
+     `https://<home_domain>/.well-known/agent-federation/profile.json` with the example profile
+     over HTTPS; the gateway fetches it using the §4 policy (HTTPS only, no redirects,
+     resolve-then-pin, blocked address ranges, bounded size/time, `application/json`), validates
+     it against the v0 schema, and computes the same JCS + SHA-256 URN recorded in §3.2. Evidence
+     MUST include the retrieval URL, timestamp, digest, and gateway run/PR reference.
+  2. **Gateway hash-mismatch rejection:** gateway registration rejects a profile whose fetched
+     document's canonical JCS + SHA-256 URN does not match the reference declared in
+     `declared_protocols`, with the distinct profile-hash-mismatch rejection reason and evidence
+     (test/fixture and gateway run/PR reference).
+  3. **Gateway unknown-field rejection:** gateway registration rejects a profile containing an
+     unknown field using the v0 schema, with the schema-rejection reason and evidence
+     (test/fixture and gateway run/PR reference).
+- **Issue #78 remains open** until all three completion conditions are demonstrated and linked.
 
 ## 6. Versioning and changelog
 
