@@ -134,7 +134,7 @@ any unknown field.
 3. Compute **SHA-256** over the UTF-8 bytes of the canonical form, written as 64 lowercase
    hexadecimal characters.
 4. The resulting 64-character lowercase hexadecimal digest is the `profile_ref.hash.value` for
-   the profile (§1). The legacy URN alias renders the same digest as
+   the profile (§1). The legacy URN alias formats the same digest as
    `urn:agent-federation:profile:sha256:<lowercase-hex>` (§1.1).
 
 The media type of a profile document is `application/json`, matching `profile_ref.media_type`.
@@ -158,7 +158,7 @@ Known-answer fixtures live in `specs/profile/fixtures/`:
 | `superagent-agent-federation` example | `specs/examples/superagent-agent-federation.profile.json` | `b30d08ca7f507c85a7f57960d05e8a6fd72f8443de3ecbf484f2463555f2b8ee` | `urn:agent-federation:profile:sha256:b30d08ca7f507c85a7f57960d05e8a6fd72f8443de3ecbf484f2463555f2b8ee` |
 
 Each fixture's normative `profile_ref.hash.value` is the SHA-256 digest shown in the table; the
-legacy URN alias column carries the same lowercase hex digest. The
+legacy URN alias column formats that digest as a URN. The
 `specs/profile/fixtures/known-answers.json` fixture records each canonical form, SHA-256 digest,
 and legacy URN alias.
 The digests were independently checked against `sha256sum` of the recorded canonical bytes. In
@@ -218,11 +218,11 @@ The gateway fetch during registration MUST enforce:
   be `application/json`.
 - **Strict validation and hash check**: decode UTF-8, parse strict JSON, validate the v0 schema
   and declaration-boundary rules, canonicalize with RFC 8785 JCS, compute SHA-256 (§3), and compare
-  the resulting digest with the descriptor's attachment reference: the normative
-  `profile_ref.hash.value` (§1) or, during the deprecation window, the legacy URN alias in
-  `declared_protocols` (§1.1). A hash mismatch, unknown field, schema error, size/depth violation,
-  or fetch-policy violation is a **rejection**, not a warning. There is no fallback URL and no
-  acceptance of unvalidated bytes.
+  the resulting digest directly with the normative `profile_ref.hash.value` (§1) or, during the
+  deprecation window, with the digest extracted from the legacy URN alias in `declared_protocols`
+  (§1.1). A hash mismatch, unknown field, schema error, size/depth violation, or fetch-policy
+  violation is a **rejection**, not a warning. There is no fallback URL and no acceptance of
+  unvalidated bytes.
 
 The gateway records profile-fetch failure and hash mismatch as distinct rejection reasons
 (`#77`, `trust-aware-agent-gateway#86`).
@@ -231,7 +231,7 @@ The gateway records profile-fetch failure and hash mismatch as distinct rejectio
 
 `specs/examples/superagent-agent-federation.profile.json` is an example declaration for the
 `superagent-agent-federation` instance. It validates, its canonical digest matches the known-answer
-value in §3.2 for attachment through `profile_ref` (the legacy URN alias names the same digest),
+value in §3.2 for attachment through `profile_ref` (the legacy URN alias formats the same digest),
 and its retrieval URL follows the fixed rule for its `home_domain`.
 
 ### 5.1 Deferred mandatory integration gate: `PROFILE-STAGING-RETRIEVAL`
@@ -253,8 +253,9 @@ does not claim that staging retrieval or gateway registration rejection has occu
      attachment through `profile_ref`. Evidence MUST include the retrieval URL, timestamp, digest,
      and gateway run/PR reference.
   2. **Gateway hash-mismatch rejection:** gateway registration rejects a profile whose fetched
-     document's canonical JCS + SHA-256 digest does not match the descriptor's `profile_ref` (or
-     the legacy URN alias in `declared_protocols` during the deprecation window), with the distinct
+     document's canonical JCS + SHA-256 digest does not match the descriptor's
+     `profile_ref.hash.value` (or the digest extracted from the legacy URN alias in
+     `declared_protocols` during the deprecation window), with the distinct
      profile-hash-mismatch rejection reason and evidence (test/fixture and gateway run/PR
      reference).
   3. **Gateway unknown-field rejection:** gateway registration rejects a profile containing an
