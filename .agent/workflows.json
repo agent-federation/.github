@@ -189,7 +189,7 @@
         "Every relative link resolves.",
         "Every docs/federation page is linked from README.md.",
         "llms.txt lists exactly the core repository projects in the architecture registry.",
-        "The federation status page copies compat-spec.json pins, contracts and gates exactly."
+        "The federation status page copies compat-spec.json pins, provides, consumes and integration gates exactly."
       ],
       "failureConditions": [
         "A relative link does not resolve.",
