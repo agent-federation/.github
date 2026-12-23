@@ -69,6 +69,16 @@
       "relatedComponents": ["compat-spec"]
     },
     {
+      "id": "check-docs",
+      "name": "Documentation guard",
+      "path": "scripts/check-docs.ts",
+      "type": "file",
+      "purpose": "Checks relative documentation links, federation page indexing, the llms.txt inventory and the exactness of the federation status tables against their authoritative sources.",
+      "authoritativeFor": ["documentation link resolution", "federation status-table exactness"],
+      "verificationCommands": ["bun run docs:guard", "bun run test:docs-guard"],
+      "relatedComponents": ["compat-spec", "llms", "package", "control-plane-workflow"]
+    },
+    {
       "id": "package",
       "name": "Package manifest",
       "path": "package.json",

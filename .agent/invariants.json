@@ -69,6 +69,16 @@
       "enforcement": "specs/profile.schema.json strict schema and scripts/validate-participant-profile.ts forbidden-content checks",
       "verification": "bun run validate:profile",
       "status": "enforced-by-tooling"
+    },
+    {
+      "id": "INV-DOCS-STATUS-EXACT",
+      "statement": "The federation status page copies compat-spec.json pins, provides, consumes and integration gates exactly; it does not paraphrase or omit them.",
+      "scope": "documentation",
+      "rationale": "A reader or downstream agent must be able to trust the status view without diffing it against the compatibility manifest.",
+      "source": "compat-spec.json",
+      "enforcement": "scripts/check-docs.ts, run by ci:static and the control-plane workflow",
+      "verification": "bun run docs:guard",
+      "status": "enforced-by-ci"
     }
   ]
 }
