@@ -247,8 +247,9 @@ a wrong hash returned `422 profile_hash_mismatch`, and an unknown field returned
 
 This evidence covers the legacy URN alias in `declared_protocols`. It does **not** demonstrate
 `profile_ref` under UIA-CORE-001 Rev 0.4.0, Projection v2, or a consumer pinned to
-`UIA-CORE-001@0.3.3` accepting the newer descriptor shape. Gateway/control-plane adoption and the
-compatibility pin upgrade remain follow-up work
+`UIA-CORE-001@0.3.3` accepting the newer descriptor shape: a 0.3.3 consumer fails closed on the
+unknown field, and the legacy URN is a federation-specific convention that a generic consumer may
+ignore. Gateway/control-plane adoption and the compatibility pin upgrade remain follow-up work
 ([`uia#95`](https://github.com/agent-federation/uia/issues/95),
 [`uia#98`](https://github.com/agent-federation/uia/pull/98)).
 

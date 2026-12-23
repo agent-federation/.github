@@ -54,9 +54,9 @@ The profile is a strict JSON declaration, described by [Participant Profile v0](
 **Attachment has a migration boundary.**
 
 - **Normative target:** `profile_ref` on a UIA `IdentityVersionDescriptor` (UIA-CORE-001 Rev 0.4.0 §3.2.1).
-- **Currently pinned compatibility path:** the compatibility manifest pins `UIA-CORE-001@0.3.3`. A consumer pinned to 0.3.3 is not required to accept `profile_ref` or Projection v2; during the deprecation window it accepts the legacy `urn:agent-federation:profile:sha256:<hash>` alias in `declared_protocols`.
+- **Currently pinned compatibility path:** the compatibility manifest pins `UIA-CORE-001@0.3.3`. A 0.3.3 consumer fails closed on a descriptor that carries `profile_ref` (unknown field). Publishers targeting 0.3.3-compatible integrations must use the legacy `urn:agent-federation:profile:sha256:<hash>` alias in `declared_protocols` during the deprecation window. This does not imply that generic UIA 0.3.3 consumers understand or process the federation-specific URN; profile-aware consumers must explicitly implement its migration semantics.
 - **Not yet implied by this documentation:** gateway/control-plane adoption of `profile_ref`, the Projection v2 reference-library runtime implementation, and upgrading the federation compatibility pin. Those are separate follow-up work ([UIA #95](https://github.com/agent-federation/uia/issues/95), [UIA PR #98](https://github.com/agent-federation/uia/pull/98)).
-- **What to do today:** attach through `profile_ref` when you target 0.4.0. If your consumer is pinned to 0.3.3, the only path it is required to accept during the deprecation window is the legacy URN alias. Do not present `profile_ref` as a capability that every currently pinned integration already accepts.
+- **What to do today:** publish the profile and attach through `profile_ref` when you target 0.4.0. If you need a 0.3.3-compatible integration, use the legacy URN during the deprecation window and do not assume a generic 0.3.3 consumer will understand or process it; profile-aware consumers must implement the migration semantics. Do not present `profile_ref` as a capability that every currently pinned integration already accepts.
 
 Validate your profile, and hash it if you need the digest:
 
