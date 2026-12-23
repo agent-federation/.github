@@ -16,23 +16,23 @@ This page is a **view**, not a source of truth. [`compat-spec.json`](../../compa
 
 ## Pinned repositories
 
-Five repositories are in the compatibility manifest. Short pins are shown for readability; the full values are in [`compat-spec.json`](../../compat-spec.json).
+Five repositories are in the compatibility manifest. The `Provides` and `Consumes` columns are the exact strings from [`compat-spec.json`](../../compat-spec.json), with an empty list shown as `—`; the `Pin` column is shortened for readability and the full values are in that file.
 
 | Repository | Role | Pin | Version | Provides | Consumes | Gates |
 |---|---|---|---|---|---|---|
-| [contract-builder](https://github.com/agent-federation/contract-builder) | Specification | `feafdfd3b41b` | `0.1.0` | CORE-000 spec, PAP v0.1 packer (`pack:core000`), trust policy and gate | — | `GATE-2`, `GATE-3` |
-| [uia](https://github.com/agent-federation/uia) | Specification | `ffe2e91c0331` | `UIA-CORE-001@0.3.3` | UIA-CORE-001 reference implementation, engine lock for the CORE-001 build | contract-builder engine `d44f585481bd` | `GATE-1`, `GATE-3` |
-| [pap-verifier](https://github.com/agent-federation/pap-verifier) | Offline assurance | `4cd1d8d2edf5` | PAP v0.1 and v0.2 verifier (Tier B) | Offline PAP v0.1 and v0.2 verification (`pap verify`) | contract-builder PAP v0.1 packages | `GATE-2` |
-| [contract-builder-independent](https://github.com/agent-federation/contract-builder-independent) | Offline assurance | `c568051f6a4b` | Phase 2a blind interop harness | Blind interop harness (`prepare_blind_run` / `verify_snapshot`) | contract-builder PAP v0.1 packages, pap-verifier | — (pinned; no gate) |
-| [trust-aware-agent-gateway](https://github.com/agent-federation/trust-aware-agent-gateway) | Runtime enforcement | `c27fab7d40b1` | `MCP evaluate_delegation` / `discover_agents`, `demo.strict@0.1` | MCP `evaluate_delegation`, MCP `discover_agents`, hosted demo | contract-builder `feafdfd3b41b`, uia `ffe2e91c0331` | `GATE-3` |
+| [contract-builder](https://github.com/agent-federation/contract-builder) | Specification | feafdfd3b41b | 0.1.0 | CORE-000 spec, PAP v0.1 packer (pack:core000), trust policy + gate | — | GATE-2, GATE-3 |
+| [uia](https://github.com/agent-federation/uia) | Specification | ffe2e91c0331 | UIA-CORE-001@0.3.3 | UIA-CORE-001 reference implementation, engine lock for CORE-001 build | contract-builder engine (d44f585481bdbfcea9852d45f1b7eacb05baf750) | GATE-1, GATE-3 |
+| [pap-verifier](https://github.com/agent-federation/pap-verifier) | Offline assurance | 4cd1d8d2edf5 | PAP v0.1 and v0.2 verifier (Tier B) | offline PAP v0.1 and v0.2 verification (pap verify) | contract-builder PAP v0.1 packages | GATE-2 |
+| [contract-builder-independent](https://github.com/agent-federation/contract-builder-independent) | Offline assurance | c568051f6a4b | Phase 2a blind interop harness | blind interop harness (prepare_blind_run / verify_snapshot) | contract-builder PAP v0.1 packages, pap-verifier | — (pinned; no gate) |
+| [trust-aware-agent-gateway](https://github.com/agent-federation/trust-aware-agent-gateway) | Runtime enforcement | c27fab7d40b1 | MCP evaluate_delegation / discover_agents, demo.strict@0.1 | MCP evaluate_delegation, MCP discover_agents, hosted demo (https://gateway.zae.life) | contract-builder (feafdfd3b41b7b0c67bf1410fadf3ad38f18ef33), uia (ffe2e91c033100c84ecf6414ab180a45b32ed058) | GATE-3 |
 
 ## Integration gates
 
-| Gate | Name | Repositories | What it proves |
+| Gate | Name | Repositories | Description (from `compat-spec.json`) |
 |---|---|---|---|
-| `GATE-1` | UIA CORE-001 check | uia, contract-builder | The UIA CORE-001 draft builds and verifies against the pinned contract-builder engine. |
-| `GATE-2` | CB to PAP pack and verify roundtrip | contract-builder, pap-verifier | A CORE-000 PAP v0.1 package packed by contract-builder verifies with the independent pap-verifier. |
-| `GATE-3` | Gateway end-to-end demo | trust-aware-agent-gateway, contract-builder, uia | The gateway demo runs against real pinned contract-builder and uia checkouts. |
+| GATE-1 | UIA CORE-001 check | uia, contract-builder | Build and verify the UIA CORE-001 draft against the pinned contract-builder engine. |
+| GATE-2 | CB->PAP pack & verify roundtrip | contract-builder, pap-verifier | Pack a CORE-000 PAP v0.1 package with contract-builder and verify it with pap-verifier. |
+| GATE-3 | Gateway end-to-end demo | trust-aware-agent-gateway, contract-builder, uia | Run the trust-aware-agent-gateway demo against real pinned CB and UIA checkouts. |
 
 Run `bun run verify:full` for strict pins plus all gates. `bun run verify:all` runs only the gates and assumes strict pin verification has already passed. A skip signal fails closed.
 
