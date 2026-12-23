@@ -247,5 +247,11 @@ jobs:
       - name: Architecture registry check
         run: bun run registry:check
 
+      - name: Docs guard
+        run: bun run docs:guard
+
+      - name: Test docs guard
+        run: bun run test:docs-guard
+
       - name: Test architecture registry
         run: bun run test:registry
