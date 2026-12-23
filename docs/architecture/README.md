@@ -17,7 +17,7 @@ Do not edit these by hand:
   `location` (`kind` distinguishes `repository` from `external`), `relationships` with their
   evidence, and `provenance`, so a consumer can rebuild the architecture graph and explain the
   basis of every record without reading the source registry.
-- [`profile/README.md`](../profile/README.md) project groups (between the generated markers) —
+- [`profile/README.md`](../../profile/README.md) project groups (between the generated markers) —
   the organization profile's project inventory.
 
 ## Commands
