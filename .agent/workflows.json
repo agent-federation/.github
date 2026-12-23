@@ -175,6 +175,42 @@
         "profile-schema",
         "participant-profile-fixtures"
       ]
+    },
+    {
+      "id": "docs-guard",
+      "purpose": "Keep hand-written documentation links, navigation and federation status tables consistent with their authoritative sources.",
+      "prerequisites": ["Bun 1.4 or newer"],
+      "steps": [
+        "Run the documentation guard locally and through ci:static.",
+        "Run the guard's unit tests, including the status-table, llms inventory and local-link fixtures."
+      ],
+      "commands": ["bun run docs:guard", "bun run test:docs-guard"],
+      "expectedOutcomes": [
+        "Every relative link resolves.",
+        "Every docs/federation page is linked from README.md.",
+        "llms.txt lists exactly the core repository projects in the architecture registry.",
+        "The federation status page copies compat-spec.json pins, contracts and gates exactly."
+      ],
+      "failureConditions": [
+        "A relative link does not resolve.",
+        "A federation page is not linked from README.md.",
+        "llms.txt and the architecture registry disagree.",
+        "The status page paraphrases or omits a compat-spec.json field."
+      ],
+      "authoritativeReferences": [
+        "compat-spec.json",
+        "architecture-registry.json",
+        "llms.txt",
+        "docs/federation/status.md",
+        "package.json"
+      ],
+      "relatedComponents": [
+        "check-docs",
+        "compat-spec",
+        "llms",
+        "package",
+        "control-plane-workflow"
+      ]
     }
   ]
 }
