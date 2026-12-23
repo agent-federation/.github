@@ -20,7 +20,7 @@ Five repositories are in the compatibility manifest. The `Provides` and `Consume
 
 | Repository | Role | Pin | Version | Provides | Consumes | Gates |
 |---|---|---|---|---|---|---|
-| [contract-builder](https://github.com/agent-federation/contract-builder) | Specification | feafdfd3b41b | 0.1.0 | CORE-000 spec, PAP v0.1 packer (pack:core000), trust policy + gate | — | GATE-2, GATE-3 |
+| [contract-builder](https://github.com/agent-federation/contract-builder) | Specification | feafdfd3b41b | 0.1.0 | CORE-000 spec, PAP v0.1 packer (pack:core000), trust policy + gate | — | GATE-1, GATE-2, GATE-3 |
 | [uia](https://github.com/agent-federation/uia) | Specification | ffe2e91c0331 | UIA-CORE-001@0.3.3 | UIA-CORE-001 reference implementation, engine lock for CORE-001 build | contract-builder engine (d44f585481bdbfcea9852d45f1b7eacb05baf750) | GATE-1, GATE-3 |
 | [pap-verifier](https://github.com/agent-federation/pap-verifier) | Offline assurance | 4cd1d8d2edf5 | PAP v0.1 and v0.2 verifier (Tier B) | offline PAP v0.1 and v0.2 verification (pap verify) | contract-builder PAP v0.1 packages | GATE-2 |
 | [contract-builder-independent](https://github.com/agent-federation/contract-builder-independent) | Offline assurance | c568051f6a4b | Phase 2a blind interop harness | blind interop harness (prepare_blind_run / verify_snapshot) | contract-builder PAP v0.1 packages, pap-verifier | — (pinned; no gate) |
