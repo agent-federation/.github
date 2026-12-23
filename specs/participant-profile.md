@@ -236,14 +236,27 @@ and its retrieval URL follows the fixed rule for its `home_domain`.
 
 ### 5.1 Deferred mandatory integration gate: `PROFILE-STAGING-RETRIEVAL`
 
-**Status:** Open; **not satisfied** by the control-plane schema change. This PR demonstrates
-document validation, canonical hashing, fixture evidence, and retrieval-URL construction only; it
-does not claim that staging retrieval or gateway registration rejection has occurred.
+**Status:** the v0 pilot gate was met on the legacy URN path on 2026-12-21; the normative `profile_ref`
+path is pending. The evidence is recorded in
+[`agent-federation/.github#78`](https://github.com/agent-federation/.github/issues/78#issuecomment-7921871176):
+the staging profile at `https://agents.zae.life/.well-known/agent-federation/profile.json` returned
+`200 application/json`, the gateway and an independent JCS + SHA-256 calculation agreed on
+`urn:agent-federation:profile:sha256:cfa775de058fe8ed4d1849532353716035768f83f40aa04eb268db9e76459aee`,
+a wrong hash returned `422 profile_hash_mismatch`, and an unknown field returned
+`422 profile_schema_invalid`.
+
+This evidence covers the legacy URN alias in `declared_protocols`. It does **not** demonstrate
+`profile_ref` under UIA-CORE-001 Rev 0.4.0, Projection v2, or a consumer pinned to
+`UIA-CORE-001@0.3.3` accepting the newer descriptor shape. Gateway/control-plane adoption and the
+compatibility pin upgrade remain follow-up work
+([`uia#95`](https://github.com/agent-federation/uia/issues/95),
+[`uia#98`](https://github.com/agent-federation/uia/pull/98)).
 
 - **Owner:** `agent-federation/trust-aware-agent-gateway#86` (gateway registration and profile
   retrieval scope), with the staging `home_domain` deployment owned by the participant host.
-- **Completion condition:** all of the following MUST be demonstrated and their evidence links
-  recorded in `trust-aware-agent-gateway#86` and linked from `#78` before this gate is marked met:
+- **Completion condition for the normative path:** all of the following MUST be demonstrated and
+  their evidence links recorded in `trust-aware-agent-gateway#86` and linked from `#78` before the
+  `profile_ref` gate is marked met:
   1. **Staging retrieval and hash reproduction:** a staging `home_domain` for
      `superagent-agent-federation` serves
      `https://<home_domain>/.well-known/agent-federation/profile.json` with the example profile
@@ -261,7 +274,12 @@ does not claim that staging retrieval or gateway registration rejection has occu
   3. **Gateway unknown-field rejection:** gateway registration rejects a profile containing an
      unknown field using the v0 schema, with the schema-rejection reason and evidence
      (test/fixture and gateway run/PR reference).
-- **Issue #78 remains open** until all three completion conditions are demonstrated and linked.
+
+Conditions 1–3 were demonstrated for the v0 pilot on the legacy URN path; the `profile_ref`
+attachment in condition 1 and the Projection v2 path remain to be demonstrated.
+
+- **Issue #78** is closed for the v0 pilot. The `profile_ref` adoption tail remains in the UIA and
+  gateway workstreams.
 
 ## 6. Versioning and changelog
 

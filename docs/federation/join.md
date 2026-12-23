@@ -50,7 +50,13 @@ The profile is a strict JSON declaration, described by [Participant Profile v0](
 - A declared capability is a claim, not a grant. An interface is declared, not probed.
 - The canonical form is RFC 8785 JCS; the digest is SHA-256 over the canonical UTF-8 bytes. The document is capped at 16,384 bytes and eight containers of nesting.
 - A consumer fetches it from the fixed path `https://<home_domain>/.well-known/agent-federation/profile.json`, with HTTPS only, no redirects, resolve-then-pin, blocked address ranges, a five-second budget and `application/json`.
-- Attach it through `profile_ref` on a UIA `IdentityVersionDescriptor` (UIA-CORE-001 Rev 0.4.0 §3.2.1). The legacy `urn:agent-federation:profile:sha256:<hash>` form is a deprecated alias.
+
+**Attachment has a migration boundary.**
+
+- **Normative target:** `profile_ref` on a UIA `IdentityVersionDescriptor` (UIA-CORE-001 Rev 0.4.0 §3.2.1).
+- **Currently pinned compatibility path:** the compatibility manifest pins `UIA-CORE-001@0.3.3`. A consumer pinned to 0.3.3 is not required to accept `profile_ref` or Projection v2; during the deprecation window it accepts the legacy `urn:agent-federation:profile:sha256:<hash>` alias in `declared_protocols`.
+- **Not yet implied by this documentation:** gateway/control-plane adoption of `profile_ref`, the Projection v2 reference-library runtime implementation, and upgrading the federation compatibility pin. Those are separate follow-up work ([UIA #95](https://github.com/agent-federation/uia/issues/95), [UIA PR #98](https://github.com/agent-federation/uia/pull/98)).
+- **What to do today:** attach through `profile_ref` when you target 0.4.0. If your consumer is pinned to 0.3.3, the only path it is required to accept during the deprecation window is the legacy URN alias. Do not present `profile_ref` as a capability that every currently pinned integration already accepts.
 
 Validate your profile, and hash it if you need the digest:
 
@@ -63,7 +69,7 @@ bun scripts/validate-participant-profile.ts --hash path/to/profile.json
 
 The example [`specs/examples/superagent-agent-federation.profile.json`](../../specs/examples/superagent-agent-federation.profile.json) shows the shape, and the known-answer fixtures are in [`specs/profile/fixtures/`](../../specs/profile/fixtures/).
 
-The retrieval side is not demonstrated end to end yet: the `PROFILE-STAGING-RETRIEVAL` gate is open, so staging retrieval and gateway rejection of a wrong hash or an unknown field are still to be shown. See [Participant Profile v0 §5.1](../../specs/participant-profile.md#51-deferred-mandatory-integration-gate-profile-staging-retrieval).
+The **v0 pilot** retrieval gate was demonstrated on 2026-12-21 on the legacy URN path: `https://agents.zae.life/.well-known/agent-federation/profile.json` returned `200 application/json`, the gateway and an independent JCS + SHA-256 calculation agreed on `urn:agent-federation:profile:sha256:cfa775de058fe8ed4d1849532353716035768f83f40aa04eb268db9e76459aee`, a wrong hash returned `422 profile_hash_mismatch`, and an unknown field returned `422 profile_schema_invalid` ([#78 evidence](https://github.com/agent-federation/.github/issues/78#issuecomment-7921871176)). This does not demonstrate the normative `profile_ref` path under UIA-CORE-001 Rev 0.4.0, Projection v2, or a 0.3.3 consumer accepting the newer descriptor shape; the compatibility pin remains `UIA-CORE-001@0.3.3`.
 
 ### 3.3 Add the participant to the ecosystem inventory
 
