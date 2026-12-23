@@ -47,6 +47,11 @@ test("status tables reject a paraphrased provides cell", () => {
   expect(errors.some((error) => error.includes("provides mismatch"))).toBe(true);
 });
 
+test("status tables reject an empty pin", () => {
+  const errors = statusTableErrors(spec, markdown.replace("aaaaaaaaaaaa", ""));
+  expect(errors.some((error) => error.includes("pin"))).toBe(true);
+});
+
 test("llms inventory lists every core repository and nothing else", () => {
   const registry: Registry = {
     projects: [

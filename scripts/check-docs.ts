@@ -36,6 +36,7 @@ export interface Registry {
 }
 
 function markdownFiles(directory: string): string[] {
+  if (!existsSync(directory)) return [];
   return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
     const path = join(directory, entry.name);
     if (entry.isDirectory()) return markdownFiles(path);
@@ -92,7 +93,7 @@ export function llmsInventoryErrors(registry: Registry, llms: string): string[] 
   const section = llms.split(/^## Repositories\s*$/m)[1]?.split(/^## /m)[0] ?? "";
   const listed = new Set<string>();
   for (const line of section.split(/\r?\n/)) {
-    const match = line.match(/^\s*-\s+[^:]+:\s+(https:\/\/github\.com\/[^/\s]+\/[^/\s]+)\s*$/);
+    const match = line.match(/^\s*-\s+[^:]+:\s+(https:\/\/github\.com\/[^/\s]+\/[^/\s]+)\/?\s*$/);
     if (match) listed.add(match[1]!.replace(/\/$/, ""));
   }
   const errors: string[] = [];
@@ -129,7 +130,7 @@ export function statusTableErrors(spec: CompatSpec, markdown: string): string[] 
     const provides = row[4] ?? "";
     const consumes = row[5] ?? "";
     const gates = row[6] ?? "";
-    if (!repository.pinnedSha.startsWith(pin)) {
+    if (!pin || !repository.pinnedSha.startsWith(pin)) {
       errors.push(
         `status.md: ${name} pin ${pin || "(empty)"} is not a prefix of ${repository.pinnedSha}`,
       );
@@ -169,7 +170,9 @@ export function statusTableErrors(spec: CompatSpec, markdown: string): string[] 
     if (description !== gate.description) {
       errors.push(`status.md: ${gate.id} description mismatch: ${description}`);
     }
-    if (JSON.stringify(repos) !== JSON.stringify(gate.repos)) {
+    const sortedRepos = [...repos].sort();
+    const sortedGateRepos = [...gate.repos].sort();
+    if (JSON.stringify(sortedRepos) !== JSON.stringify(sortedGateRepos)) {
       errors.push(
         `status.md: ${gate.id} repositories ${repos.join(", ")} != ${gate.repos.join(", ")}`,
       );
