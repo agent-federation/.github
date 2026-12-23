@@ -23,6 +23,10 @@ No single project here answers all three. The groups below say where each projec
 - Verification is not authorization.
 - A local policy decision is contextual, not a universal trust verdict.
 
+## Map and onboarding
+
+New here? Start with the [federation map](https://github.com/agent-federation/.github/blob/main/docs/federation/README.md): what each project does, how the projects connect, and what is actually integrated. The [integration status](https://github.com/agent-federation/.github/blob/main/docs/federation/status.md) is a view over [`compat-spec.json`](https://github.com/agent-federation/.github/blob/main/compat-spec.json) and the architecture registry. To read, contribute, or join as a participant, follow the [join path](https://github.com/agent-federation/.github/blob/main/docs/federation/join.md).
+
 ## Projects
 
 The groups below describe where each project fits. They are not a pipeline and not a maturity ladder: a project can be useful on its own, and being listed here is not a claim that it is integrated with, endorsed by, or trusted by the others. Maturity is project maturity only, not specification, conformance, release or deployment status. The grouping is generated from `architecture-registry.json`.

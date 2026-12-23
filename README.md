@@ -24,6 +24,7 @@ bun run verify:full   # strict pins + GATE-1/GATE-2/GATE-3
 - `scripts/check-pins.ts` — detects pin drift across sibling checkouts.
 - `scripts/doctor.ts` — diagnoses the local environment before `verify:full` (siblings, pins, dependencies, Bun version, engine worktree).
 - `scripts/verify-federation.ts` — runs the cross-repo integration gates.
+- `docs/federation/` — the [federation map](./docs/federation/README.md), [integration status](./docs/federation/status.md) and [join path](./docs/federation/join.md).
 - `.agent/contribution/README.md` — Contribution Evidence Package format (claims, checks, provenance, limitations).
 - `AGENTS.md`, `CONTRIBUTING.md`, `SECURITY.md` — org-wide governance defaults.
 - `.github/workflows/` — static validation and integration workflows.

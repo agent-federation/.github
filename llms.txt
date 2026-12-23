@@ -20,16 +20,26 @@
 ## Root witness
 - https://zae.life (observer-map, telemetry-only; not an authority)
 
-## Core repositories
+## Start here
+- Federation map: https://github.com/agent-federation/.github/blob/main/docs/federation/README.md
+- Integration status: https://github.com/agent-federation/.github/blob/main/docs/federation/status.md
+- Join path: https://github.com/agent-federation/.github/blob/main/docs/federation/join.md
+- Participant Profile v0: https://github.com/agent-federation/.github/blob/main/specs/participant-profile.md
+
+## Repositories
+- Control plane: https://github.com/agent-federation/.github
 - contract-builder: https://github.com/agent-federation/contract-builder
 - uia: https://github.com/agent-federation/uia
 - pap-verifier: https://github.com/agent-federation/pap-verifier
 - contract-builder-independent: https://github.com/agent-federation/contract-builder-independent
 - trust-aware-agent-gateway: https://github.com/agent-federation/trust-aware-agent-gateway
+- dsh-superagent-prototype: https://github.com/agent-federation/dsh-superagent-prototype
+- tagw-conformance-blind: https://github.com/agent-federation/tagw-conformance-blind
+- Full inventory: https://github.com/agent-federation/.github/blob/main/docs/architecture/projects.md
+- Pins and gates: https://github.com/agent-federation/.github/blob/main/compat-spec.json
 
 ## Agent calling rules
 - On `rejected`: request `explain_conformance: true`.
 - On `needs_review`: escalate to a human.
 - Discovery metadata is self-asserted and never grants authority.
 - Verify offline with PAP v0.1 before trusting any claim.
-EOF
