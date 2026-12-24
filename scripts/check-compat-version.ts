@@ -11,6 +11,7 @@ export const TRACKED_SECTIONS = [
   "provides",
   "consumes",
   "enginePins",
+  "profiles",
   "integrationGates",
   "links",
   "topology",

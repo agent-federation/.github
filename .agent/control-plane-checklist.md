@@ -6,8 +6,8 @@ This checklist is a quick reference, not a source of authority.
 ## Layout
 
 - `compat-spec.json` — authoritative cross-repo pins (`repositories`, `enginePins`),
-  contract boundaries (`provides`/`consumes`), `integrationGates`, `links`, and
-  `topology`. Schema: `specs/compat-spec.schema.json`.
+  normative profiles (`profiles`), contract boundaries (`provides`/`consumes`),
+  `integrationGates`, `links`, and `topology`. Schema: `specs/compat-spec.schema.json`.
 - `architecture-registry.json` — ecosystem inventory behind the profile project
   groups; references `compat-spec.json` and must not restate pin fields. See
   `docs/architecture/README.md`.
@@ -16,7 +16,9 @@ This checklist is a quick reference, not a source of authority.
 - `specs/` — compat-spec schema, discovery schema and example
   (`specs/examples/gateway.agent-federation.json`), Participant Profile v0
   schema/spec/fixtures (`specs/profile.schema.json`, `specs/participant-profile.md`),
-  protocol alignment spec.
+  skill-manifest.v0.1 schema (`specs/profiles/skill-manifest.v0.1.schema.json`) with
+  fixtures under `specs/examples/skills/`, protocol alignment spec; skill-manifest
+  semantics are documented in `docs/profiles/skill-manifest-v0.1.md`.
 - `scripts/` — verification and validation tooling (`check-pins.ts`,
   `verify-federation.ts`, `validate-compat-spec.ts`, `validate-specs.ts`,
   `doctor.ts`, `architecture-registry.ts`, `generate-profile-docs.ts`,
@@ -82,9 +84,9 @@ This checklist is a quick reference, not a source of authority.
 ## When `compat-spec.json` may change
 
 - Only when deliberately adopting or updating a cross-repo pin, contract boundary
-  (`provides`/`consumes`, `contractVersion`), `enginePins`, `integrationGates`,
-  `links`, or `topology` — in the same PR as the corresponding sibling change or
-  decision.
+  (`provides`/`consumes`, `contractVersion`), `profiles`, `enginePins`,
+  `integrationGates`, `links`, or `topology` — in the same PR as the corresponding
+  sibling change or decision.
 - Do not change pins merely to make a local failing check pass; first decide whether
   the pin or the checkout is stale.
 - After any change: bump `version`, sync the example manifest digest, regenerate

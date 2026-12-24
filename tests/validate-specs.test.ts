@@ -179,6 +179,21 @@ test("rejects non-HTTP URI values", () => {
   expect(validateJsonSchema(schema, "https://example.com")).toEqual([]);
 });
 
+test("schema document validation recurses into if/then/else", () => {
+  expect(
+    validateSchemaDocument({ if: { anyOf: [] } }).some((error: string) =>
+      error.includes("unsupported JSON Schema keyword anyOf"),
+    ),
+  ).toBe(true);
+  // biome-ignore lint/suspicious/noThenProperty: JSON Schema keyword under test
+  const malformedThen = { then: "not a schema" };
+  expect(
+    validateSchemaDocument(malformedThen).some((error: string) =>
+      error.includes("then must be a schema object"),
+    ),
+  ).toBe(true);
+});
+
 test("supports conditional if/then/else", () => {
   const schema = {
     type: "object",

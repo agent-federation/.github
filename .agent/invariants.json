@@ -79,6 +79,16 @@
       "enforcement": "scripts/check-docs.ts, run by ci:static and the control-plane workflow",
       "verification": "bun run docs:guard",
       "status": "enforced-by-ci"
+    },
+    {
+      "id": "INV-SKILL-MANIFEST-DECLARATION",
+      "statement": "A skill-manifest.v0.1 is a self-declared component declaration, not an attestation or security certification: schema validity, artifact digests, and declared capabilities do not establish trust, runtime safety, or enforcement.",
+      "scope": "skill-manifest.v0.1 profile",
+      "rationale": "Preserves the boundary between declaration, static integrity checking, trust assessment, and runtime enforcement.",
+      "source": "docs/profiles/skill-manifest-v0.1.md",
+      "enforcement": "specs/profiles/skill-manifest.v0.1.schema.json strict schema and scripts/validate-skill-manifest.ts semantic and package-inventory checks",
+      "verification": "bun run validate:skill-manifest",
+      "status": "enforced-by-tooling"
     }
   ]
 }

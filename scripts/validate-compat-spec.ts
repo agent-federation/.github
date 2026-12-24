@@ -8,6 +8,8 @@ const DEFAULT_SPEC_PATH = resolve(ROOT, "compat-spec.json");
 const SCHEMA_PATH = resolve(ROOT, "specs/compat-spec.schema.json");
 
 const SLUG_PATTERN = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
+const PROFILE_ID_PATTERN = /^[a-z][a-z0-9-]*(?:\.[a-z0-9][a-z0-9-]*)+$/;
+const REPOSITORY_RELATIVE_PATH_PATTERN = /^[A-Za-z0-9._-]+(?:\/[A-Za-z0-9._-]+)+$/;
 // The control-plane repository hosts compat-spec.json itself, so topology
 // nodes may reference it even though it is not a pinned sibling repository.
 const CONTROL_PLANE_REPOSITORY_SLUG = "agent-federation/.github";
@@ -82,6 +84,26 @@ function validateCompatSpecSemantics(spec: Record<string, unknown>): string[] {
         if (!Object.hasOwn(repositories, repositoryKey)) {
           errors.push(
             `$.${section}.${repositoryKey}: unknown repository ${JSON.stringify(repositoryKey)} (not declared in repositories)`,
+          );
+        }
+      }
+    }
+  }
+
+  const profiles = spec.profiles;
+  if (isObject(profiles)) {
+    for (const [profileId, profile] of Object.entries(profiles)) {
+      if (!PROFILE_ID_PATTERN.test(profileId)) {
+        errors.push(
+          `$.profiles.${profileId}: malformed profile identifier; expected lower-case dotted identifier with a version segment`,
+        );
+      }
+      if (!isObject(profile)) continue;
+      for (const field of ["schema", "specification"] as const) {
+        const value = profile[field];
+        if (typeof value === "string" && !REPOSITORY_RELATIVE_PATH_PATTERN.test(value)) {
+          errors.push(
+            `$.profiles.${profileId}.${field}: must be a repository-relative path, got ${JSON.stringify(value)}`,
           );
         }
       }

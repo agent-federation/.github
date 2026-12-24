@@ -6,7 +6,7 @@ This repository is the organization showcase and workspace control plane for
 `agent-federation`. It owns:
 
 - `profile/README.md` — public organization landing page.
-- `compat-spec.json` — single source of truth for cross-repo pins and integration gates.
+- `compat-spec.json` — single source of truth for cross-repo pins, normative profiles, and integration gates.
 - `scripts/` — cross-repo verification tooling (Bun 1.4+, zero runtime deps).
 - Governance files inherited by org repos lacking their own.
 
@@ -179,8 +179,8 @@ Reference issues with `Closes #N` in the PR body.
 ## Version discipline
 
 - Any change to `repositories` (including per-repository `provides`/`consumes`),
-  `provides`, `consumes`, `enginePins`, `integrationGates`, `links`, or `topology`
-  must increase `compat-spec.json.version` in the same PR. `bun run check:compat-version`
+  `profiles`, `provides`, `consumes`, `enginePins`, `integrationGates`, `links`, or
+  `topology` must increase `compat-spec.json.version` in the same PR. `bun run check:compat-version`
   enforces this in CI against the PR base SHA, naming the changed sections and the
   current version; `bun run test:compat-version` covers its pure helpers.
 - Run `bun run check:compat-version --base <ref>` locally. `bun run ci:static` also

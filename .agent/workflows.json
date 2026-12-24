@@ -211,6 +211,40 @@
         "package",
         "control-plane-workflow"
       ]
+    },
+    {
+      "id": "skill-manifest-validation",
+      "purpose": "Validate the skill-manifest.v0.1 schema dialect, semantic constraints, reference fixtures, compat-spec registration, and package inventory verification.",
+      "prerequisites": ["Bun 1.4 or newer"],
+      "steps": [
+        "Run the skill manifest validator self-check over the schema, registration, and fixtures.",
+        "Run the skill manifest test suite covering negative schema, path, capability, egress, and inventory cases."
+      ],
+      "commands": ["bun run validate:skill-manifest", "bun run test:skill-manifest"],
+      "expectedOutcomes": [
+        "The schema declares and uses urn:agent-federation:json-schema-subset:0.1 with only supported keywords.",
+        "Valid fixtures validate, the contradictory fixture is rejected for capability overlap naming the offending path, and compat-spec registration matches.",
+        "Package inventory verification computes actual bytes and digests, rejects missing, extra, mismatched, symlinked, or non-regular artifacts, and verifies no self-hash."
+      ],
+      "failureConditions": [
+        "The schema declares an unsupported dialect or unsupported schema construct.",
+        "A valid fixture fails or an invalid fixture is accepted for the wrong reason.",
+        "A conformance error does not name the offending path.",
+        "A package artifact is missing, unlisted, mismatched, or reached through a symlink."
+      ],
+      "authoritativeReferences": [
+        "specs/profiles/skill-manifest.v0.1.schema.json",
+        "docs/profiles/skill-manifest-v0.1.md",
+        "scripts/validate-skill-manifest.ts",
+        "tests/skill-manifest.test.ts",
+        "specs/examples/skills/valid-readonly-skill.json"
+      ],
+      "relatedComponents": [
+        "skill-manifest-schema",
+        "skill-manifest-spec",
+        "skill-manifest-fixtures",
+        "skill-manifest-validator"
+      ]
     }
   ]
 }

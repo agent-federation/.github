@@ -1,6 +1,6 @@
 {
   "schema": "agent-federation/compat-spec/0.1",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Single source of truth for cross-repo pins, contract boundaries, and integration gates across the agent-federation organization.",
   "repositories": {
     "contract-builder": {
@@ -68,6 +68,13 @@
       "commit": "d44f585481bdbfcea9852d45f1b7eacb05baf750",
       "version": "0.1.0",
       "source": "uia/contracts/core-001/engine.lock.json"
+    }
+  },
+  "profiles": {
+    "skill-manifest.v0.1": {
+      "schema": "specs/profiles/skill-manifest.v0.1.schema.json",
+      "specification": "docs/profiles/skill-manifest-v0.1.md",
+      "version": "0.1.0"
     }
   },
   "provides": {

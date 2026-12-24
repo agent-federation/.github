@@ -181,6 +181,9 @@ jobs:
       - name: Validate participant profile specs
         run: bun run validate:profile
 
+      - name: Validate skill manifest specs
+        run: bun run validate:skill-manifest
+
       - name: Validate agent knowledge map
         run: bun run validate:agent-map
 
@@ -213,6 +216,9 @@ jobs:
 
       - name: Test participant profile validator
         run: bun run test:profile
+
+      - name: Test skill manifest validator
+        run: bun run test:skill-manifest
 
       - name: Test compat-spec version guard
         run: bun run test:compat-version

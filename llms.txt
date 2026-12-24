@@ -25,6 +25,7 @@
 - Integration status: https://github.com/agent-federation/.github/blob/main/docs/federation/status.md
 - Join path: https://github.com/agent-federation/.github/blob/main/docs/federation/join.md
 - Participant Profile v0: https://github.com/agent-federation/.github/blob/main/specs/participant-profile.md
+- Skill Manifest v0.1: https://github.com/agent-federation/.github/blob/main/docs/profiles/skill-manifest-v0.1.md
 
 ## Repositories
 - Control plane: https://github.com/agent-federation/.github
