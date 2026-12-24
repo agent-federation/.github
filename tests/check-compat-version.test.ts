@@ -16,6 +16,7 @@ type MutableSpec = {
   provides: Record<string, string[]>;
   consumes: Record<string, string[]>;
   enginePins: Record<string, { version: string; [key: string]: unknown }>;
+  profiles: Record<string, { schema: string; specification: string; version: string }>;
   integrationGates: Array<{ id: string; name: string; [key: string]: unknown }>;
   links: { demo: string; mcp: string };
   topology: {
@@ -57,6 +58,9 @@ const mutations: Record<(typeof TRACKED_SECTIONS)[number], (spec: MutableSpec) =
   },
   enginePins: (spec) => {
     spec.enginePins["uia-core-001"]!.version = "9.9.9";
+  },
+  profiles: (spec) => {
+    spec.profiles["skill-manifest.v0.1"]!.version = "9.9.9";
   },
   integrationGates: (spec) => {
     spec.integrationGates[0]!.name = "changed gate";

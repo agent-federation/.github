@@ -2,7 +2,7 @@
 
 What is pinned, what is gated, and what is still only a plan.
 
-This page is a **view**, not a source of truth. [`compat-spec.json`](../../compat-spec.json) is canonical for pins, `provides`/`consumes` and gates; [`architecture-registry.json`](../../architecture-registry.json) is canonical for the ecosystem inventory and its relationships. If this page and either file disagree, the file wins and this page is a bug.
+This page is a **view**, not a source of truth. [`compat-spec.json`](../../compat-spec.json) is canonical for pins, `profiles`, `provides`/`consumes` and gates; [`architecture-registry.json`](../../architecture-registry.json) is canonical for the ecosystem inventory and its relationships. If this page and either file disagree, the file wins and this page is a bug.
 
 ## How to read the status
 
@@ -59,7 +59,7 @@ The registry deliberately keeps several dimensions apart. Do not collapse them i
 ## Refreshing this page
 
 1. Change [`compat-spec.json`](../../compat-spec.json) or [`architecture-registry.json`](../../architecture-registry.json) first, in the same pull request.
-2. A change to pins, `provides`/`consumes`, gates or topology must bump `compat-spec.json.version`; `bun run check:compat-version` enforces it.
+2. A change to pins, `profiles`, `provides`/`consumes`, gates or topology must bump `compat-spec.json.version`; `bun run check:compat-version` enforces it.
 3. Run `bun run registry:generate` and `bun run docs:generate` if a generated view changes.
 4. Run `bun run check:pins`, `bun run validate:compat-spec`, `bun run validate:specs`, `bun run registry:check`, `bun run docs:check`, and `bun run verify:full`.
 5. Update this page in the same pull request. Do not mark a pin or a gate current on this page while the JSON says otherwise.

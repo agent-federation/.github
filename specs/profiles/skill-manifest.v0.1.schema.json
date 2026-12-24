@@ -1,0 +1,209 @@
+{
+  "$schema": "urn:agent-federation:json-schema-subset:0.1",
+  "$id": "https://zae.life/specs/profiles/skill-manifest.v0.1.schema.json",
+  "title": "Agent Federation Skill Manifest v0.1 (skill-manifest.v0.1)",
+  "description": "Strict schema for skill-manifest.v0.1, a portable self-declared component manifest. It is not an attestation, security certification, trust verdict, or runtime enforcement contract. Static artifact integrity can be checked against listed bytes and SHA-256 digests; runtime safety is not proven. Unknown fields are rejected at every object level. The declared schema dialect is urn:agent-federation:json-schema-subset:0.1, a restricted keyword subset validated by scripts/validate-skill-manifest.ts; it is not Draft 2020-12 JSON Schema.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["profile", "skill", "artifacts", "declaredCapabilities", "epistemicDisclaimer"],
+  "properties": {
+    "profile": {
+      "const": "skill-manifest.v0.1",
+      "description": "Profile identifier and version. The only accepted value is skill-manifest.v0.1."
+    },
+    "skill": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "version", "kind", "entrypoint", "uiaIdentityVersion"],
+      "description": "Component identity, kind, package entrypoint, and UIA identity model version reference.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+          "description": "Stable component identifier. Case-sensitive; no normalization is applied."
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[0-9A-Za-z][0-9A-Za-z._+-]*$",
+          "description": "Author-declared component version. Opaque version string, not a trust signal."
+        },
+        "kind": {
+          "enum": ["claude-skill", "mcp-server", "opencode-plugin"],
+          "description": "Portable component kind."
+        },
+        "entrypoint": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "description": "Canonical package-relative path to the component entry artifact. It MUST also appear in artifacts[].path."
+        },
+        "uiaIdentityVersion": {
+          "type": "string",
+          "pattern": "^UIA-CORE-001@(?:0|[1-9][0-9]*)\\.(?:0|[1-9][0-9]*)\\.(?:0|[1-9][0-9]*)$",
+          "description": "Version of the UIA identity model/profile, formatted as UIA-CORE-001@MAJOR.MINOR.PATCH. It is a version reference, not a content digest."
+        }
+      }
+    },
+    "artifacts": {
+      "type": "array",
+      "minItems": 1,
+      "description": "Non-empty static inventory of package files. Paths are canonical package-relative paths and must be unique after Unicode NFC normalization. The manifest file skill-manifest.json MUST NOT be listed.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["path", "role", "sha256", "bytes"],
+        "properties": {
+          "path": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512,
+            "description": "Canonical package-relative POSIX path under the package root."
+          },
+          "role": {
+            "enum": ["prompt-instruction", "executable-script", "mcp-manifest", "schema"],
+            "description": "Declared artifact role."
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "description": "SHA-256 of the artifact's actual bytes, as 64 lowercase hexadecimal characters without a prefix."
+          },
+          "bytes": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Declared byte length of the artifact's actual bytes."
+          }
+        }
+      }
+    },
+    "declaredCapabilities": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "toolsRequired",
+        "toolsForbidden",
+        "networkEgress",
+        "filesystemAccess",
+        "envVarsRequired"
+      ],
+      "description": "Declared capability boundaries. These are descriptive declarations for host policy, not grants, permissions, or enforcement.",
+      "properties": {
+        "toolsRequired": {
+          "type": "array",
+          "description": "Namespaced, versioned, platform-neutral capability identifiers the component declares it requires.",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256,
+            "pattern": "^[a-z][a-z0-9-]*(?:\\.[a-z][a-z0-9-]*)*/[a-z][a-z0-9-]*(?:\\.[a-z][a-z0-9-]*)*@(?:0|[1-9][0-9]*)\\.(?:0|[1-9][0-9]*)\\.(?:0|[1-9][0-9]*)$",
+            "description": "Capability identifier of the form namespace/name@MAJOR.MINOR.PATCH. Unknown identifiers carry no implied meaning."
+          }
+        },
+        "toolsForbidden": {
+          "type": "array",
+          "description": "Namespaced, versioned, platform-neutral capability identifiers the component declares must not be granted. Must be disjoint from toolsRequired.",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256,
+            "pattern": "^[a-z][a-z0-9-]*(?:\\.[a-z][a-z0-9-]*)*/[a-z][a-z0-9-]*(?:\\.[a-z][a-z0-9-]*)*@(?:0|[1-9][0-9]*)\\.(?:0|[1-9][0-9]*)\\.(?:0|[1-9][0-9]*)$",
+            "description": "Capability identifier of the form namespace/name@MAJOR.MINOR.PATCH. Unknown identifiers carry no implied meaning."
+          }
+        },
+        "networkEgress": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["mode", "allowedHosts"],
+          "description": "Declared network egress boundary. mode none requires an empty allowedHosts list; mode allowlist requires a non-empty list; mode unrestricted requires an empty list.",
+          "properties": {
+            "mode": {
+              "enum": ["none", "allowlist", "unrestricted"],
+              "description": "Declared egress mode."
+            },
+            "allowedHosts": {
+              "type": "array",
+              "maxItems": 256,
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 253,
+                "description": "Exact hostname, leading-label wildcard *.domain.tld, canonical IPv4 literal, or bracketed IPv6 literal. No scheme, port, path, userinfo, or trailing dot."
+              },
+              "description": "Host allowlist entries used when mode is allowlist; must be empty for none and unrestricted."
+            }
+          }
+        },
+        "filesystemAccess": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["read", "write"],
+          "description": "Declared filesystem access boundaries as canonical package-relative paths. Descriptive only; not grants or enforcement.",
+          "properties": {
+            "read": {
+              "type": "array",
+              "maxItems": 256,
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512,
+                "description": "Canonical package-relative path declaration."
+              },
+              "description": "Declared read paths."
+            },
+            "write": {
+              "type": "array",
+              "maxItems": 256,
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512,
+                "description": "Canonical package-relative path declaration."
+              },
+              "description": "Declared write paths."
+            }
+          }
+        },
+        "envVarsRequired": {
+          "type": "array",
+          "maxItems": 256,
+          "description": "Environment variable names the component declares it requires. Names only; values and secrets are never part of the manifest.",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[A-Za-z_][A-Za-z0-9_]*$",
+            "description": "Portable environment variable name."
+          }
+        }
+      }
+    },
+    "epistemicDisclaimer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["selfDeclared", "staticIntegrityCheckable", "runtimeSafetyProven", "statement"],
+      "description": "Explicit epistemic boundary: the manifest is a self-declared declaration, static integrity may be checked, and runtime safety is not proven.",
+      "properties": {
+        "selfDeclared": {
+          "const": true,
+          "description": "The manifest is self-declared."
+        },
+        "staticIntegrityCheckable": {
+          "const": true,
+          "description": "Static artifact integrity can be checked against actual bytes and declared digests."
+        },
+        "runtimeSafetyProven": {
+          "const": false,
+          "description": "Runtime safety, behavior, and trust are not proven by this manifest."
+        },
+        "statement": {
+          "const": "This manifest is a self-declared component declaration, not an attestation or security certification. Static artifact integrity can be checked against the listed bytes and digests, but runtime safety and trust are not proven.",
+          "description": "Normative epistemic disclaimer statement."
+        }
+      }
+    }
+  }
+}

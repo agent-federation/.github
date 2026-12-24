@@ -10,6 +10,7 @@ interface SpecShape {
   description: unknown;
   repositories: Record<string, Record<string, unknown>>;
   enginePins: Record<string, Record<string, unknown>>;
+  profiles: Record<string, Record<string, unknown>>;
   provides: Record<string, unknown>;
   consumes: Record<string, unknown>;
   integrationGates: Array<Record<string, unknown>>;
@@ -77,6 +78,40 @@ test("malformed repository and engine pins fail with field-level messages", () =
   const duplicateSlug = cloneSpec();
   duplicateSlug.repositories.uia!.slug = duplicateSlug.repositories["contract-builder"]!.slug;
   expectFieldError(duplicateSlug, "$.repositories.uia.slug", "duplicate repository slug");
+});
+
+test("profile registrations fail with field-level messages", () => {
+  const badId = cloneSpec();
+  badId.profiles["Not A Profile"] = {
+    schema: "specs/profiles/example.schema.json",
+    specification: "docs/profiles/example.md",
+    version: "0.1.0",
+  };
+  expectFieldError(badId, "$.profiles.Not A Profile", "malformed profile identifier");
+
+  const badPath = cloneSpec();
+  badPath.profiles["skill-manifest.v0.1"]!.schema = "/absolute/schema.json";
+  expectFieldError(
+    badPath,
+    "$.profiles.skill-manifest.v0.1.schema",
+    "must be a repository-relative path",
+  );
+
+  const missingVersion = cloneSpec();
+  delete missingVersion.profiles["skill-manifest.v0.1"]!.version;
+  expectFieldError(
+    missingVersion,
+    "$.profiles.skill-manifest.v0.1",
+    "missing required property version",
+  );
+
+  const unknownField = cloneSpec();
+  unknownField.profiles["skill-manifest.v0.1"]!.dialect = "custom";
+  expectFieldError(
+    unknownField,
+    "$.profiles.skill-manifest.v0.1",
+    "additional property dialect is not allowed",
+  );
 });
 
 test("malformed integration gates fail with field-level messages", () => {

@@ -1,0 +1,37 @@
+{
+  "profile": "skill-manifest.v0.1",
+  "skill": {
+    "id": "example/network-skill",
+    "version": "1.0.0",
+    "kind": "mcp-server",
+    "entrypoint": "manifest.json",
+    "uiaIdentityVersion": "UIA-CORE-001@0.3.3"
+  },
+  "artifacts": [
+    {
+      "path": "manifest.json",
+      "role": "mcp-manifest",
+      "sha256": "11489f22e199af2b5d8b533b187eed7748de8eda440a761fc4890fcdf6f11182",
+      "bytes": 45
+    }
+  ],
+  "declaredCapabilities": {
+    "toolsRequired": ["agent-federation/network.http@1.0.0"],
+    "toolsForbidden": [],
+    "networkEgress": {
+      "mode": "allowlist",
+      "allowedHosts": ["api.example.com", "*.cdn.example.com"]
+    },
+    "filesystemAccess": {
+      "read": ["manifest.json"],
+      "write": []
+    },
+    "envVarsRequired": ["EXAMPLE_API_BASE"]
+  },
+  "epistemicDisclaimer": {
+    "selfDeclared": true,
+    "staticIntegrityCheckable": true,
+    "runtimeSafetyProven": false,
+    "statement": "This manifest is a self-declared component declaration, not an attestation or security certification. Static artifact integrity can be checked against the listed bytes and digests, but runtime safety and trust are not proven."
+  }
+}

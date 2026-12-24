@@ -4,15 +4,21 @@ import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 /**
- * Supported JSON Schema profile (intentionally limited, not full Draft 2020-12):
- * supported keywords: $schema, $id, title, description, type, required,
+ * Supported JSON Schema subset (intentionally limited, not full Draft 2020-12).
+ * Profiles that declare this exact subset use the explicit dialect identifier
+ * `urn:agent-federation:json-schema-subset:0.1`.
+ *
+ * Supported keywords: $schema, $id, title, description, type, required,
  * additionalProperties, properties, const, enum, minLength, maxLength,
- * minimum, maximum, pattern, format, items, minItems, maxItems, uniqueItems.
- * intentionally unsupported: $ref, allOf/anyOf/oneOf/not, dependentSchemas,
- * unevaluatedProperties, contains, prefixItems, and other Draft 2020-12
- * features. Schemas using unsupported keywords are rejected.
- * URI format accepts only HTTP(S) URLs.
+ * minimum, maximum, pattern, format, items, minItems, maxItems, uniqueItems,
+ * if, then, else.
+ * Intentionally unsupported: $ref, $defs, allOf/anyOf/oneOf/not,
+ * dependentSchemas, dependentRequired, unevaluatedProperties, contains,
+ * prefixItems, propertyNames, and other Draft 2020-12 features. Schemas using
+ * unsupported keywords are rejected. URI format accepts only HTTP(S) URLs.
  */
+export const SUPPORTED_SCHEMA_DIALECT = "urn:agent-federation:json-schema-subset:0.1";
+
 const ROOT = resolve(import.meta.dir, "..");
 const COMPAT_SPEC_PATH = resolve(ROOT, "compat-spec.json");
 const SCHEMA_PATH = resolve(ROOT, "specs/well-known-agent-federation.schema.json");
@@ -145,6 +151,15 @@ export function validateSchemaDocument(schema: unknown, path = "$schema"): strin
       errors.push(`${path}: items must be a schema object`);
     } else {
       errors.push(...validateSchemaDocument(schema.items, `${path}.items`));
+    }
+  }
+
+  for (const keyword of ["if", "then", "else"] as const) {
+    if (schema[keyword] === undefined) continue;
+    if (!isObject(schema[keyword])) {
+      errors.push(`${path}: ${keyword} must be a schema object`);
+    } else {
+      errors.push(...validateSchemaDocument(schema[keyword], `${path}.${keyword}`));
     }
   }
 

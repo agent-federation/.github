@@ -104,7 +104,8 @@
         "check-pins",
         "validate-specs",
         "compat-spec-validator",
-        "participant-profile-validator"
+        "participant-profile-validator",
+        "skill-manifest-validator"
       ]
     },
     {
@@ -289,6 +290,62 @@
         "profile-schema",
         "participant-profile-spec",
         "participant-profile-fixtures",
+        "scripts",
+        "package"
+      ]
+    },
+    {
+      "id": "skill-manifest-schema",
+      "name": "Skill Manifest v0.1 schema",
+      "path": "specs/profiles/skill-manifest.v0.1.schema.json",
+      "type": "specification",
+      "purpose": "Restricted-profile JSON Schema for the self-declared skill-manifest.v0.1 component declaration.",
+      "relatedComponents": [
+        "skill-manifest-spec",
+        "skill-manifest-fixtures",
+        "skill-manifest-validator"
+      ]
+    },
+    {
+      "id": "skill-manifest-spec",
+      "name": "Skill Manifest v0.1 specification",
+      "path": "docs/profiles/skill-manifest-v0.1.md",
+      "type": "specification",
+      "purpose": "Normative skill-manifest.v0.1 contract: explicit schema subset, canonical paths and inventory verification, capability and egress semantics, and epistemic boundary.",
+      "authoritativeFor": [
+        "skill manifest document shape and semantics",
+        "canonical package-relative path and artifact inventory rules",
+        "skill capability and network egress declarations"
+      ],
+      "relatedComponents": [
+        "skill-manifest-schema",
+        "skill-manifest-fixtures",
+        "skill-manifest-validator"
+      ]
+    },
+    {
+      "id": "skill-manifest-fixtures",
+      "name": "Skill Manifest v0.1 fixtures",
+      "path": "specs/examples/skills",
+      "type": "directory",
+      "purpose": "Valid read-only and allowlist-network manifests plus the contradictory-capability rejection fixture. Validity does not imply trust.",
+      "relatedComponents": [
+        "skill-manifest-schema",
+        "skill-manifest-spec",
+        "skill-manifest-validator"
+      ]
+    },
+    {
+      "id": "skill-manifest-validator",
+      "name": "Skill Manifest validator",
+      "path": "scripts/validate-skill-manifest.ts",
+      "type": "file",
+      "purpose": "Zero-dependency dialect, schema, semantic, registration, host-normalization, and package-inventory validator for skill-manifest.v0.1; it issues no trust verdicts.",
+      "verificationCommands": ["bun run validate:skill-manifest", "bun run test:skill-manifest"],
+      "relatedComponents": [
+        "skill-manifest-schema",
+        "skill-manifest-spec",
+        "skill-manifest-fixtures",
         "scripts",
         "package"
       ]

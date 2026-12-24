@@ -1,0 +1,37 @@
+{
+  "profile": "skill-manifest.v0.1",
+  "skill": {
+    "id": "example/readonly-skill",
+    "version": "1.0.0",
+    "kind": "claude-skill",
+    "entrypoint": "SKILL.md",
+    "uiaIdentityVersion": "UIA-CORE-001@0.3.3"
+  },
+  "artifacts": [
+    {
+      "path": "SKILL.md",
+      "role": "prompt-instruction",
+      "sha256": "baf1df76ba329ef1c90dbaae074f1bc25cd7c75a7093fa5ea928366f34c68016",
+      "bytes": 71
+    }
+  ],
+  "declaredCapabilities": {
+    "toolsRequired": [],
+    "toolsForbidden": [],
+    "networkEgress": {
+      "mode": "none",
+      "allowedHosts": []
+    },
+    "filesystemAccess": {
+      "read": [],
+      "write": []
+    },
+    "envVarsRequired": []
+  },
+  "epistemicDisclaimer": {
+    "selfDeclared": true,
+    "staticIntegrityCheckable": true,
+    "runtimeSafetyProven": false,
+    "statement": "This manifest is a self-declared component declaration, not an attestation or security certification. Static artifact integrity can be checked against the listed bytes and digests, but runtime safety and trust are not proven."
+  }
+}
