@@ -1,0 +1,25 @@
+{
+  "format": "agent-federation-contribution-evidence",
+  "formatVersion": "0.1.0",
+  "document": "invariant-checks",
+  "taskId": "PAP-VERIFIER-DOCS-SCHEMA-INDEX-EXAMPLE",
+  "epistemicBoundary": {
+    "selfAsserted": true,
+    "grantsAuthority": false,
+    "verificationNote": "Contributor claims only; this package is not independent verification, trust, or approval."
+  },
+  "checks": [
+    {
+      "invariantId": "INV-PASS-NOT-INDEPENDENT",
+      "status": "not-checked",
+      "method": "Independent review is not performed by the contributor; it is recorded outside this package by a reviewer.",
+      "evidence": ["repo:docs/contribution-protocol/04-execute-and-verify.md"]
+    },
+    {
+      "invariantId": "INV-SKIP-NOT-SUCCESS",
+      "status": "pass",
+      "method": "Checked tests.json: every passed required result has exitCode 0; the one not-run required result is counted as not passed and disclosed in limitations.json.",
+      "evidence": ["repo:docs/contribution-protocol/examples/pap-verifier-evidence/tests.json"]
+    }
+  ]
+}

@@ -1,0 +1,79 @@
+{
+  "format": "agent-federation-contribution-protocol-binding",
+  "formatVersion": "0.1.0",
+  "protocol": "AGENT-FEDERATION-CONTROL-PLANE-002",
+  "protocolVersion": "0.1.0",
+  "repository": "agent-federation/.github",
+  "stages": {
+    "discover": {
+      "artifacts": [
+        "AGENTS.md",
+        "README.md",
+        "CONTRIBUTING.md",
+        ".agent/README.md",
+        ".agent/control-plane-checklist.md",
+        ".github/CODEOWNERS"
+      ]
+    },
+    "understand": {
+      "artifacts": [
+        ".agent/manifest.json",
+        ".agent/map.json",
+        ".agent/invariants.json",
+        ".agent/workflows.json",
+        ".agent/schemas/manifest.schema.json",
+        ".agent/schemas/map.schema.json",
+        ".agent/schemas/invariants.schema.json",
+        ".agent/schemas/workflows.schema.json"
+      ],
+      "commands": ["bun run validate:agent-map"]
+    },
+    "contract": {
+      "artifacts": [
+        ".agent/tasks/README.md",
+        ".agent/tasks/task.schema.json",
+        ".agent/tasks/examples/valid-bounded-change-task.json"
+      ],
+      "commands": ["bun run validate:agent-tasks", "bun run test:agent-tasks"]
+    },
+    "execute": {
+      "artifacts": ["AGENTS.md", ".agent/workflows.json", ".agent/control-plane-checklist.md"]
+    },
+    "verify": {
+      "artifacts": [
+        "AGENTS.md",
+        ".agent/workflows.json",
+        ".github/workflows/control-plane.yml",
+        ".github/workflows/integration.yml"
+      ],
+      "commands": ["bun run ci:static", "bun run verify:full"]
+    },
+    "report": {
+      "artifacts": [
+        ".agent/contribution/README.md",
+        ".agent/contribution/schemas/task.schema.json",
+        ".agent/contribution/examples/valid-full/task.json"
+      ],
+      "commands": ["bun run validate:contribution", "bun run test:contribution"]
+    }
+  },
+  "knownGaps": [
+    {
+      "stage": "discover",
+      "description": "Owners and review routes are published in .github/CODEOWNERS rather than in the machine-readable knowledge map; the knowledge-map schemas have no owner field.",
+      "reference": ".github/CODEOWNERS"
+    },
+    {
+      "stage": "cross-stage",
+      "description": "This binding schema and the protocol documents are not validated by CI in this slice; CI wiring is an open question.",
+      "reference": "docs/contribution-protocol/open-questions.md"
+    },
+    {
+      "stage": "verify",
+      "description": "Independent verification is recorded in the repository review channel; no automated validator issues an acceptance verdict.",
+      "reference": "docs/contribution-protocol/04-execute-and-verify.md"
+    }
+  ],
+  "lastReviewed": "2026-12-24",
+  "notes": "Optional reference binding for this control plane. It is descriptive discovery metadata, grants no authority, and does not prove that any stage works as described."
+}

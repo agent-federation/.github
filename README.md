@@ -26,6 +26,7 @@ bun run verify:full   # strict pins + GATE-1/GATE-2/GATE-3
 - `scripts/doctor.ts` — diagnoses the local environment before `verify:full` (siblings, pins, dependencies, Bun version, engine worktree).
 - `scripts/verify-federation.ts` — runs the cross-repo integration gates.
 - `docs/federation/` — the [federation map](./docs/federation/README.md), [integration status](./docs/federation/status.md) and [join path](./docs/federation/join.md).
+- [`docs/contribution-protocol/`](./docs/contribution-protocol/README.md) — AGENT-FEDERATION-CONTROL-PLANE-002 contribution protocol slice: discover, understand, contract, execute/verify, report, trust boundary, worked example and open questions.
 - [`docs/maturity/README.md`](./docs/maturity/README.md) — canonical project maturity vocabulary, orthogonal status dimensions, and the [project status schema](./docs/maturity/project-status.schema.json) with a valid example; validated by `bun run validate:maturity`.
 - `.agent/contribution/README.md` — Contribution Evidence Package format (claims, checks, provenance, limitations).
 - `AGENTS.md`, `CONTRIBUTING.md`, `SECURITY.md` — org-wide governance defaults.

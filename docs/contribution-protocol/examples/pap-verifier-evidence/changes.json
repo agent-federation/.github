@@ -1,0 +1,20 @@
+{
+  "format": "agent-federation-contribution-evidence",
+  "formatVersion": "0.1.0",
+  "document": "changes",
+  "taskId": "PAP-VERIFIER-DOCS-SCHEMA-INDEX-EXAMPLE",
+  "epistemicBoundary": {
+    "selfAsserted": true,
+    "grantsAuthority": false,
+    "verificationNote": "Contributor claims only; this package is not independent verification, trust, or approval."
+  },
+  "changes": [
+    {
+      "path": "README.md",
+      "operation": "modified",
+      "description": "Add a short section indexing the normative JSON Schemas under schemas/ and state that changing the CLI, exit-code contract, or report schema requires a separate decision record.",
+      "evidence": ["repo:README.md"]
+    }
+  ],
+  "scopeDeviations": []
+}

@@ -1,0 +1,25 @@
+{
+  "format": "agent-federation-contribution-evidence",
+  "formatVersion": "0.1.0",
+  "document": "provenance",
+  "taskId": "PAP-VERIFIER-DOCS-SCHEMA-INDEX-EXAMPLE",
+  "epistemicBoundary": {
+    "selfAsserted": true,
+    "grantsAuthority": false,
+    "verificationNote": "Contributor claims only; this package is not independent verification, trust, or approval."
+  },
+  "entries": [
+    {
+      "id": "PROV-CONTRIBUTOR",
+      "subject": "Contributor identity",
+      "assurance": "self-reported",
+      "statement": "The contributor states that they are the author of this illustrative package."
+    },
+    {
+      "id": "PROV-EXAMPLE",
+      "subject": "Package purpose",
+      "assurance": "self-reported",
+      "statement": "This package is an instructional example for docs/contribution-protocol/worked-example.md; it is not evidence of an actual change to pap-verifier."
+    }
+  ]
+}
