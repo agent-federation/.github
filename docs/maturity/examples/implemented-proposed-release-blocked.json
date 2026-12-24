@@ -1,0 +1,26 @@
+{
+  "schema": "agent-federation/project-status/0.1",
+  "project": "example-implemented-project",
+  "repository": "https://github.com/agent-federation/example-project",
+  "maturity": "implemented",
+  "maturityEvidence": ["https://example.org/agent-federation/example-project/implementation"],
+  "status": {
+    "specification": {
+      "state": "proposed",
+      "ref": "https://example.org/agent-federation/example-project/specification-proposal"
+    },
+    "conformance": {
+      "state": "unverified",
+      "ref": "https://example.org/agent-federation/example-project/conformance-status"
+    },
+    "release": {
+      "state": "blocked",
+      "ref": "https://example.org/agent-federation/example-project/release-blocker"
+    },
+    "deployment": {
+      "state": "local",
+      "ref": "https://example.org/agent-federation/example-project/run-locally"
+    }
+  },
+  "notes": "Illustrative fixture only; it does not assert the status of any real agent-federation project."
+}

@@ -245,6 +245,39 @@
         "skill-manifest-fixtures",
         "skill-manifest-validator"
       ]
+    },
+    {
+      "id": "project-maturity-validation",
+      "purpose": "Validate the project maturity vocabulary schema, canonical enum values, the valid project status example, and the validator test suite.",
+      "prerequisites": ["Bun 1.4 or newer"],
+      "steps": [
+        "Run the project maturity validator over the schema and valid examples.",
+        "Run the project maturity test suite covering vocabulary, evidence, dimension separation and rejection cases."
+      ],
+      "commands": ["bun run validate:maturity", "bun run test:maturity"],
+      "expectedOutcomes": [
+        "The project status schema uses the supported JSON Schema subset and encodes the canonical maturity and dimension enums.",
+        "The valid example showing implemented + proposed specification + blocked release passes.",
+        "Unknown maturity values, unknown dimensions, missing evidence, empty status blocks, and Blocked/Deprecated without required guidance are rejected."
+      ],
+      "failureConditions": [
+        "The schema or example is invalid or out of date with the canonical vocabulary.",
+        "An unknown value or unsupported composite status is accepted.",
+        "A required blocker or migration guidance is missing or an evidence reference is not an https URL."
+      ],
+      "authoritativeReferences": [
+        "docs/maturity/README.md",
+        "docs/maturity/project-status.schema.json",
+        "docs/maturity/examples/implemented-proposed-release-blocked.json",
+        "scripts/validate-maturity.ts",
+        "tests/validate-maturity.test.ts"
+      ],
+      "relatedComponents": [
+        "project-maturity-vocabulary",
+        "project-status-schema",
+        "project-status-example",
+        "project-maturity-validator"
+      ]
     }
   ]
 }

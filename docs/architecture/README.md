@@ -73,10 +73,15 @@ does not mean verified behaviour or conformance.
 
 ## Status dimensions
 
-Project maturity uses the vocabulary proposed in #35 (`implemented`, `experimental`, `proposed`,
-`research`, `blocked`, `deprecated`). It is deliberately **not** specification status, conformance,
-release or deployment status; those dimensions are orthogonal and are not collapsed into this
-field.
+Project maturity uses the canonical vocabulary defined in
+[Federation project maturity and status vocabulary](../maturity/README.md)
+(`implemented`, `experimental`, `proposed`, `research`, `blocked`, `deprecated`).
+That document is normative for project maturity and for the separate
+specification, conformance, release and deployment dimensions; it also defines
+the allowed dimension values, required evidence, and non-implications. Project
+maturity is deliberately **not** specification status, conformance, release or
+deployment status; those dimensions are orthogonal and are not collapsed into
+this field.
 
 A record may carry an optional `status` block with those orthogonal dimensions, each an entry
 `{state, ref?}`:
@@ -96,3 +101,18 @@ A record may carry an optional `status` block with those orthogonal dimensions, 
 - State vocabularies belong to their dimension and are descriptive, not proofs: `operating` or
   `hosted-demo` says what is deployed, not that it conforms or is secure, and never becomes a
   federation-wide trust verdict.
+
+### Vocabulary integration boundary
+
+The registry already consumes the canonical maturity identifiers above. The
+registry's current `status` states are provisional and free-form
+(`hosted-demo`, `operating`, `blind-snapshot`); they have not been relabeled.
+Enforcing the canonical dimension state enums from
+[the vocabulary document](../maturity/README.md) in
+`scripts/architecture-registry.ts` and migrating existing records with
+per-record evidence is **out of scope** for the vocabulary change (#35) and is
+left as follow-up. The current rule that rejects any state repeating a maturity
+word (including `proposed` and `blocked`) is likewise provisional: the
+canonical dimension vocabularies are scoped by dimension and intentionally use
+`proposed` for specification status and `blocked` for conformance and release
+status.

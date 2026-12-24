@@ -107,6 +107,7 @@ This page is a narrative, not a new source of truth. If this page and the files 
 |---|---|---|
 | [`compat-spec.json`](../../compat-spec.json) | Pins, `provides`/`consumes`, integration gates, topology | Canonical for the compatibility manifest. Do not restate its pins in prose or in the registry. |
 | [`architecture-registry.json`](../../architecture-registry.json) | One record per ecosystem project: purpose, classification, domain, maturity, relationships, provenance | Canonical for the inventory. It must not duplicate compat-spec fields. |
+| [`docs/maturity/README.md`](../maturity/README.md) | Canonical project maturity vocabulary and orthogonal status dimensions, with schema and example | Normative definitions; the registry consumes the maturity identifiers. |
 | [`specs/participant-profile.md`](../../specs/participant-profile.md) | The declaration a participant publishes, its canonical form and retrieval | A declaration, never a credential or an authority. |
 | [`docs/operating-model.md`](../operating-model.md) | Roles, flow, merge policy, labels and escalation | A process, not a trust verdict. |
 | [`profile/README.md`](../../profile/README.md) | The public landing page; the project groups and repository index are generated | Do not hand-edit the generated blocks. |

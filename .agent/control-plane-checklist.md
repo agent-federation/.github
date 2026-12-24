@@ -27,6 +27,9 @@ This checklist is a quick reference, not a source of authority.
   `ontology-*.ts`); Bun 1.4+, zero runtime dependencies.
 - `docs/architecture/` — registry documentation and generated views
   (`projects.md`, `projects.json`).
+- `docs/maturity/` — normative project maturity vocabulary, orthogonal status
+  dimensions, JSON Schema (`project-status.schema.json`) and a valid example;
+  validated with `bun run validate:maturity`.
 - `docs/ontology/` — generated read-only inventory (`inventory.json`) and ontology
   docs; `ontology:environment` diagnostics are never committed.
 - `llms.txt` — machine-readable index; must mention the live gateway.
