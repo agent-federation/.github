@@ -10,6 +10,7 @@ import {
   END_MARKER,
   LLMS_BEGIN_MARKER,
   LLMS_END_MARKER,
+  readPathArg,
   renderRepositoryIndex,
   renderRepositoryInventory,
 } from "../scripts/generate-profile-docs.js";
@@ -530,5 +531,50 @@ describe("llms CLI check semantics", () => {
     expect(readFileSync(llmsPath, "utf8")).toContain("- a: https://github.com/o/a");
     const check = spawnSync("bun", [...args, "--check"], { encoding: "utf8" });
     expect(check.status).toBe(0);
+  });
+});
+
+describe("path argument parsing", () => {
+  test("returns a flag value only when it is present and not another flag", () => {
+    expect(readPathArg(["--llms", "/tmp/llms.txt"], "--llms", "/default")).toBe("/tmp/llms.txt");
+    expect(readPathArg(["--llms", "--check"], "--llms", "/default")).toBe("/default");
+    expect(readPathArg(["--llms"], "--llms", "/default")).toBe("/default");
+    expect(readPathArg(["--check"], "--llms", "/default")).toBe("/default");
+  });
+});
+
+describe("partial write protection", () => {
+  test("a marker failure in one target leaves all targets unchanged", () => {
+    const dir = mkdtempSync(join(tmpdir(), "gpd-atomic-"));
+    const specPath = join(dir, "spec.json");
+    const readmePath = join(dir, "README.md");
+    const llmsPath = join(dir, "llms.txt");
+    writeFileSync(
+      specPath,
+      JSON.stringify({
+        repositories: { a: { slug: "o/a", role: "R", provides: [], consumes: [] } },
+      }),
+    );
+    const staleReadme = `# T\n${BEGIN_MARKER}\nstale\n${END_MARKER}\n`;
+    const noMarkersLlms = "## Repositories\n- original\n";
+    writeFileSync(readmePath, staleReadme);
+    writeFileSync(llmsPath, noMarkersLlms);
+    const result = spawnSync(
+      "bun",
+      [
+        resolve("scripts/generate-profile-docs.ts"),
+        "--spec",
+        specPath,
+        "--readme",
+        readmePath,
+        "--llms",
+        llmsPath,
+      ],
+      { encoding: "utf8" },
+    );
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain(llmsPath);
+    expect(readFileSync(readmePath, "utf8")).toBe(staleReadme);
+    expect(readFileSync(llmsPath, "utf8")).toBe(noMarkersLlms);
   });
 });

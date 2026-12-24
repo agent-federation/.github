@@ -144,6 +144,13 @@ export function applyGeneratedBlock(
   return `${before}\n${generated}\n${after}`;
 }
 
+export function readPathArg(args: string[], flag: string, fallback: string): string {
+  const idx = args.indexOf(flag);
+  if (idx < 0) return fallback;
+  const value = args[idx + 1];
+  return value && !value.startsWith("-") ? value : fallback;
+}
+
 function loadSpec(path: string): CompatSpec {
   let raw: string;
   try {
@@ -164,12 +171,11 @@ function loadSpec(path: string): CompatSpec {
 function main(): void {
   const args = process.argv.slice(2);
   const check = args.includes("--check");
-  const specIdx = args.indexOf("--spec");
-  const specPath = specIdx >= 0 ? (args[specIdx + 1] ?? DEFAULT_SPEC) : DEFAULT_SPEC;
+  const specPath = readPathArg(args, "--spec", DEFAULT_SPEC);
   const readmeIdx = args.indexOf("--readme");
   const llmsIdx = args.indexOf("--llms");
-  const readmePath = readmeIdx >= 0 ? (args[readmeIdx + 1] ?? DEFAULT_README) : DEFAULT_README;
-  const llmsPath = llmsIdx >= 0 ? (args[llmsIdx + 1] ?? DEFAULT_LLMS) : DEFAULT_LLMS;
+  const readmePath = readPathArg(args, "--readme", DEFAULT_README);
+  const llmsPath = readPathArg(args, "--llms", DEFAULT_LLMS);
   const explicitTargets = readmeIdx >= 0 || llmsIdx >= 0;
   const includeReadme = explicitTargets ? readmeIdx >= 0 : true;
   const includeLlms = explicitTargets ? llmsIdx >= 0 : true;
@@ -203,6 +209,7 @@ function main(): void {
       : []),
   ];
 
+  const updates: { path: string; content: string }[] = [];
   let stale = false;
   for (const target of targets) {
     const document = readFileSync(target.path, "utf8");
@@ -219,7 +226,7 @@ function main(): void {
       );
       stale = true;
     } else {
-      writeFileSync(target.path, expected);
+      updates.push({ path: target.path, content: expected });
     }
   }
 
@@ -227,6 +234,9 @@ function main(): void {
     if (stale) process.exit(1);
     console.log("docs:check passed");
     return;
+  }
+  for (const update of updates) {
+    writeFileSync(update.path, update.content);
   }
   for (const target of targets) {
     console.log("docs:generate wrote", target.path);
