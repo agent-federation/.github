@@ -51,9 +51,9 @@ This section separates what is demonstrated from the remaining gaps, so a reader
 
 The registry deliberately keeps several dimensions apart. Do not collapse them into one word:
 
-- **Maturity** (`implemented`, `experimental`, `proposed`, `research`, `blocked`, `deprecated`) is project maturity. It is not specification, conformance, release or deployment status.
+- **Maturity** (`implemented`, `experimental`, `proposed`, `research`, `blocked`, `deprecated`) is project maturity. It is not specification, conformance, release or deployment status. The canonical definitions, required evidence and non-implications are in the [project maturity and status vocabulary](../maturity/README.md).
 - **Provenance** (`verified`, `declared`, `provisional`) describes the basis of the record's metadata, not the quality or behaviour of the project. `verified` metadata does not mean verified behaviour or conformance.
-- **Status block** dimensions (`specification`, `conformance`, `release`, `deployment`) are orthogonal and descriptive. `hosted-demo` says what is deployed, not that it conforms or is secure.
+- **Status block** dimensions (`specification`, `conformance`, `release`, `deployment`) are orthogonal and descriptive. Their canonical allowed values are defined in the [project maturity and status vocabulary](../maturity/README.md); the registry's current states remain provisional until migrated. `hosted-demo` says what is deployed, not that it conforms or is secure.
 - **Pinned and gated** say what the control plane checks. They do not say that a project is trusted, endorsed, or safe to delegate to.
 
 ## Refreshing this page

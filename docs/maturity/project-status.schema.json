@@ -1,0 +1,148 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://zae.life/specs/project-status.schema.json",
+  "title": "Agent Federation project status",
+  "description": "A project maturity claim with separate orthogonal specification, conformance, release and deployment dimensions. Structural validity is not a trust, quality, conformance or readiness verdict.",
+  "type": "object",
+  "required": ["schema", "project", "repository", "maturity", "maturityEvidence"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {
+      "const": "agent-federation/project-status/0.1"
+    },
+    "project": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+    },
+    "repository": {
+      "type": "string",
+      "format": "uri",
+      "pattern": "^https://"
+    },
+    "maturity": {
+      "description": "Canonical project maturity machine identifier (lower-kebab). Display labels in prose and generated views: Implemented, Experimental, Proposed, Research, Blocked, Deprecated.",
+      "enum": ["implemented", "experimental", "proposed", "research", "blocked", "deprecated"]
+    },
+    "maturityEvidence": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "format": "uri",
+        "pattern": "^https://"
+      }
+    },
+    "blocker": {
+      "type": "string",
+      "format": "uri",
+      "pattern": "^https://"
+    },
+    "migration": {
+      "type": "string",
+      "minLength": 1
+    },
+    "status": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "specification": {
+          "type": "object",
+          "required": ["state", "ref"],
+          "additionalProperties": false,
+          "properties": {
+            "state": {
+              "enum": ["draft", "proposed", "ratified", "superseded", "withdrawn"]
+            },
+            "ref": {
+              "type": "string",
+              "format": "uri",
+              "pattern": "^https://"
+            }
+          }
+        },
+        "conformance": {
+          "type": "object",
+          "required": ["state", "ref"],
+          "additionalProperties": false,
+          "properties": {
+            "state": {
+              "enum": [
+                "conformant",
+                "partially-conformant",
+                "non-conformant",
+                "not-covered",
+                "unverified",
+                "blocked"
+              ]
+            },
+            "ref": {
+              "type": "string",
+              "format": "uri",
+              "pattern": "^https://"
+            }
+          }
+        },
+        "release": {
+          "type": "object",
+          "required": ["state", "ref"],
+          "additionalProperties": false,
+          "properties": {
+            "state": {
+              "enum": ["unreleased", "pre-release", "released", "blocked", "yanked"]
+            },
+            "ref": {
+              "type": "string",
+              "format": "uri",
+              "pattern": "^https://"
+            }
+          }
+        },
+        "deployment": {
+          "type": "object",
+          "required": ["state", "ref"],
+          "additionalProperties": false,
+          "properties": {
+            "state": {
+              "enum": ["local", "demo", "hosted", "unavailable"]
+            },
+            "ref": {
+              "type": "string",
+              "format": "uri",
+              "pattern": "^https://"
+            }
+          }
+        }
+      }
+    },
+    "notes": {
+      "type": "string",
+      "minLength": 1
+    }
+  },
+  "if": {
+    "required": ["maturity"],
+    "properties": {
+      "maturity": {
+        "enum": ["blocked", "deprecated"]
+      }
+    }
+  },
+  "then": {
+    "if": {
+      "required": ["maturity"],
+      "properties": {
+        "maturity": {
+          "const": "blocked"
+        }
+      }
+    },
+    "then": {
+      "required": ["blocker"]
+    },
+    "else": {
+      "required": ["migration"]
+    }
+  }
+}

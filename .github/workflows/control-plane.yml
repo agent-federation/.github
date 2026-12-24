@@ -184,6 +184,9 @@ jobs:
       - name: Validate skill manifest specs
         run: bun run validate:skill-manifest
 
+      - name: Validate project maturity vocabulary
+        run: bun run validate:maturity
+
       - name: Validate agent knowledge map
         run: bun run validate:agent-map
 
@@ -219,6 +222,9 @@ jobs:
 
       - name: Test skill manifest validator
         run: bun run test:skill-manifest
+
+      - name: Test project maturity validator
+        run: bun run test:maturity
 
       - name: Test compat-spec version guard
         run: bun run test:compat-version

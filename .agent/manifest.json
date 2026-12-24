@@ -29,6 +29,11 @@
       "id": "profile",
       "path": "profile/README.md",
       "role": "public organization showcase"
+    },
+    {
+      "id": "project-maturity",
+      "path": "docs/maturity/README.md",
+      "role": "canonical project maturity vocabulary, orthogonal status dimensions, evidence rules and non-implications"
     }
   ],
   "lastReviewed": "2026-12-24"

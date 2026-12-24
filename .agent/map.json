@@ -349,6 +349,62 @@
         "scripts",
         "package"
       ]
+    },
+    {
+      "id": "project-maturity-vocabulary",
+      "name": "Project maturity and status vocabulary",
+      "path": "docs/maturity/README.md",
+      "type": "specification",
+      "purpose": "Normative definitions, required evidence, non-implications and update rules for the six project maturity values and the orthogonal specification, conformance, release and deployment dimensions.",
+      "authoritativeFor": [
+        "project maturity values",
+        "orthogonal status dimension semantics",
+        "status evidence and change-review rules"
+      ],
+      "relatedComponents": [
+        "project-status-schema",
+        "project-status-example",
+        "project-maturity-validator"
+      ]
+    },
+    {
+      "id": "project-status-schema",
+      "name": "Project status schema",
+      "path": "docs/maturity/project-status.schema.json",
+      "type": "specification",
+      "purpose": "Machine-readable schema for one project maturity claim and optional orthogonal status dimensions; rejects unknown values, missing evidence, an empty status block, and Blocked/Deprecated without their required guidance.",
+      "relatedComponents": [
+        "project-maturity-vocabulary",
+        "project-status-example",
+        "project-maturity-validator"
+      ]
+    },
+    {
+      "id": "project-status-example",
+      "name": "Project status valid example",
+      "path": "docs/maturity/examples/implemented-proposed-release-blocked.json",
+      "type": "file",
+      "purpose": "Synthetic valid record showing an implemented project whose specification is proposed, conformance unverified, release blocked and deployment local; it asserts no real project status.",
+      "relatedComponents": [
+        "project-maturity-vocabulary",
+        "project-status-schema",
+        "project-maturity-validator"
+      ]
+    },
+    {
+      "id": "project-maturity-validator",
+      "name": "Project maturity validator",
+      "path": "scripts/validate-maturity.ts",
+      "type": "file",
+      "purpose": "Validates the project status schema, canonical vocabulary enums, valid example records and schema-inexpressible status semantics without issuing trust verdicts.",
+      "verificationCommands": ["bun run validate:maturity", "bun run test:maturity"],
+      "relatedComponents": [
+        "project-maturity-vocabulary",
+        "project-status-schema",
+        "project-status-example",
+        "scripts",
+        "package"
+      ]
     }
   ],
   "repositoryRelationships": [
