@@ -1,0 +1,109 @@
+{
+  "format": "agent-federation-contributor-task",
+  "contractVersion": "0.1.0",
+  "taskId": "PAP-VERIFIER-DOCS-SCHEMA-INDEX-EXAMPLE",
+  "objective": "Add a short section to README.md that indexes the normative JSON Schemas under schemas/ and states that changing the CLI, exit-code contract, or report schema requires a separate decision record.",
+  "scope": {
+    "allowedPaths": ["README.md"],
+    "forbiddenPaths": [
+      "src/**",
+      "schemas/**",
+      "fixtures/**",
+      "tests/**",
+      "scripts/**",
+      "bin/**",
+      "docs/**",
+      ".github/**",
+      "AGENTS.md",
+      "package.json",
+      "bun.lock"
+    ]
+  },
+  "invariants": ["INV-PASS-NOT-INDEPENDENT", "INV-SKIP-NOT-SUCCESS"],
+  "permissions": {
+    "declaredOperations": [
+      "read-repository-files",
+      "modify-files-in-scope",
+      "execute-verification-commands",
+      "create-commits"
+    ],
+    "enforcementStatement": "Declared operations describe intent only. The execution host, CI, or runtime is responsible for granting and enforcing actual permissions."
+  },
+  "acceptanceCriteria": [
+    {
+      "id": "AC-SCHEMA-INDEX",
+      "description": "README.md lists every schema file under schemas/ with its purpose and states that changing the CLI, exit-code contract, or report schema requires a separate decision record.",
+      "verificationMode": "human-reviewed",
+      "reference": "Review the README.md diff against the schemas/ listing at the reviewed revision."
+    },
+    {
+      "id": "AC-SCOPE",
+      "description": "The contribution changes README.md and no other path.",
+      "verificationMode": "machine-checkable",
+      "reference": "git diff --name-only $(git merge-base HEAD origin/main)..HEAD"
+    },
+    {
+      "id": "AC-CHECKS",
+      "description": "Every required verification plan item passes on the reviewed head revision.",
+      "verificationMode": "machine-checkable",
+      "reference": "VP-INSTALL, VP-TYPECHECK, VP-LINT, VP-FORMAT, VP-TEST, VP-DIFF"
+    }
+  ],
+  "verificationPlan": [
+    {
+      "id": "VP-INSTALL",
+      "commandOrCheck": "bun install --frozen-lockfile",
+      "expectedOutcome": "Dependencies install from the lockfile with no changes.",
+      "required": true
+    },
+    {
+      "id": "VP-TYPECHECK",
+      "commandOrCheck": "bun run typecheck",
+      "expectedOutcome": "No type errors.",
+      "required": true
+    },
+    {
+      "id": "VP-LINT",
+      "commandOrCheck": "bun run lint",
+      "expectedOutcome": "Biome reports no errors.",
+      "required": true
+    },
+    {
+      "id": "VP-FORMAT",
+      "commandOrCheck": "bun run format:check",
+      "expectedOutcome": "Formatting is clean.",
+      "required": true
+    },
+    {
+      "id": "VP-TEST",
+      "commandOrCheck": "bun run test",
+      "expectedOutcome": "The whole test suite passes.",
+      "required": true
+    },
+    {
+      "id": "VP-DIFF",
+      "commandOrCheck": "git diff --name-only $(git merge-base HEAD origin/main)..HEAD",
+      "expectedOutcome": "The output contains only README.md.",
+      "required": true
+    },
+    {
+      "id": "VP-REVIEW",
+      "commandOrCheck": "Independent review of the final head against the task scope and acceptance criteria",
+      "expectedOutcome": "A reviewer who is not the contributor records whether each criterion is satisfied and states any limitations.",
+      "required": true
+    }
+  ],
+  "constraints": [
+    "Target repository: agent-federation/pap-verifier at 4cd1d8d2edf5e87eef8f00d8cdf99314db788135 (the compat-spec.json pin).",
+    "This is an instructional worked example, not an authorization for a change in pap-verifier.",
+    "Do not change the CLI, exit-code contract, report schema, source code, or any schema file.",
+    "Do not publish, tag, or open a release.",
+    "Do not merge or enable auto-merge; per pap-verifier docs/governance.md a human maintainer merges every pull request.",
+    "A passing script does not satisfy the human-reviewed AC-SCHEMA-INDEX criterion.",
+    "If the contract is ambiguous or the scope is insufficient, stop and request authorization instead of expanding scope."
+  ],
+  "dependencies": ["pap-verifier files at pinned SHA 4cd1d8d2edf5e87eef8f00d8cdf99314db788135"],
+  "unresolvedQuestions": [
+    "Whether README.md is the maintainer-preferred location for the schema index; if not, the scope requires a new task contract."
+  ]
+}

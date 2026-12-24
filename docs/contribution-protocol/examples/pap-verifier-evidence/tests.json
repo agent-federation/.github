@@ -1,0 +1,120 @@
+{
+  "format": "agent-federation-contribution-evidence",
+  "formatVersion": "0.1.0",
+  "document": "tests",
+  "taskId": "PAP-VERIFIER-DOCS-SCHEMA-INDEX-EXAMPLE",
+  "epistemicBoundary": {
+    "selfAsserted": true,
+    "grantsAuthority": false,
+    "verificationNote": "Contributor claims only; this package is not independent verification, trust, or approval."
+  },
+  "results": [
+    {
+      "id": "RESULT-VP-INSTALL",
+      "verificationItemId": "VP-INSTALL",
+      "required": true,
+      "status": "passed",
+      "commandOrCheck": "bun install --frozen-lockfile",
+      "exitCode": 0,
+      "startedAt": "2026-12-24T10:30:00Z",
+      "finishedAt": "2026-12-24T10:30:04Z",
+      "environment": {
+        "platform": "linux",
+        "runtime": "bun 1.4.4"
+      },
+      "note": "Illustrative result values; not an actual run."
+    },
+    {
+      "id": "RESULT-VP-TYPECHECK",
+      "verificationItemId": "VP-TYPECHECK",
+      "required": true,
+      "status": "passed",
+      "commandOrCheck": "bun run typecheck",
+      "exitCode": 0,
+      "startedAt": "2026-12-24T10:30:05Z",
+      "finishedAt": "2026-12-24T10:30:10Z",
+      "environment": {
+        "platform": "linux",
+        "runtime": "bun 1.4.4"
+      },
+      "note": "Illustrative result values; not an actual run."
+    },
+    {
+      "id": "RESULT-VP-LINT",
+      "verificationItemId": "VP-LINT",
+      "required": true,
+      "status": "passed",
+      "commandOrCheck": "bun run lint",
+      "exitCode": 0,
+      "startedAt": "2026-12-24T10:30:11Z",
+      "finishedAt": "2026-12-24T10:30:15Z",
+      "environment": {
+        "platform": "linux",
+        "runtime": "bun 1.4.4"
+      },
+      "note": "Illustrative result values; not an actual run."
+    },
+    {
+      "id": "RESULT-VP-FORMAT",
+      "verificationItemId": "VP-FORMAT",
+      "required": true,
+      "status": "passed",
+      "commandOrCheck": "bun run format:check",
+      "exitCode": 0,
+      "startedAt": "2026-12-24T10:30:16Z",
+      "finishedAt": "2026-12-24T10:30:18Z",
+      "environment": {
+        "platform": "linux",
+        "runtime": "bun 1.4.4"
+      },
+      "note": "Illustrative result values; not an actual run."
+    },
+    {
+      "id": "RESULT-VP-TEST",
+      "verificationItemId": "VP-TEST",
+      "required": true,
+      "status": "passed",
+      "commandOrCheck": "bun run test",
+      "exitCode": 0,
+      "startedAt": "2026-12-24T10:30:19Z",
+      "finishedAt": "2026-12-24T10:32:40Z",
+      "environment": {
+        "platform": "linux",
+        "runtime": "bun 1.4.4"
+      },
+      "note": "Illustrative result values; not an actual run."
+    },
+    {
+      "id": "RESULT-VP-DIFF",
+      "verificationItemId": "VP-DIFF",
+      "acceptanceCriterionIds": ["AC-SCOPE"],
+      "required": true,
+      "status": "passed",
+      "commandOrCheck": "git diff --name-only $(git merge-base HEAD origin/main)..HEAD",
+      "exitCode": 0,
+      "startedAt": "2026-12-24T10:32:41Z",
+      "finishedAt": "2026-12-24T10:32:41Z",
+      "environment": {
+        "platform": "linux",
+        "runtime": "git"
+      },
+      "stdout": "README.md",
+      "note": "Illustrative result values; not an actual run."
+    },
+    {
+      "id": "RESULT-VP-REVIEW",
+      "verificationItemId": "VP-REVIEW",
+      "required": true,
+      "status": "not-run",
+      "commandOrCheck": "Independent review of the final head against the task scope and acceptance criteria",
+      "note": "Not run by the contributor: independent review is recorded outside this package by a reviewer who is not the contributor."
+    }
+  ],
+  "summary": {
+    "passed": 6,
+    "failed": 0,
+    "skipped": 0,
+    "notRun": 1,
+    "requiredChecksPassed": false
+  }
+}

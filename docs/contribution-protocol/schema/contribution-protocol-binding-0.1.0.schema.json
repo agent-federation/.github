@@ -1,0 +1,150 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://agent-federation.github.io/schemas/contribution-protocol-binding-0.1.0.json",
+  "title": "Contribution Protocol Binding 0.1.0",
+  "description": "Optional machine-readable map from AGENT-FEDERATION-CONTROL-PLANE-002 stages to a repository's artifacts and commands. A binding declares where information lives; it is not authorization, a conformance verdict, or proof that any stage works correctly.",
+  "type": "object",
+  "required": [
+    "format",
+    "formatVersion",
+    "protocol",
+    "protocolVersion",
+    "repository",
+    "stages",
+    "lastReviewed"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "format": { "const": "agent-federation-contribution-protocol-binding" },
+    "formatVersion": { "const": "0.1.0" },
+    "protocol": { "const": "AGENT-FEDERATION-CONTROL-PLANE-002" },
+    "protocolVersion": { "const": "0.1.0" },
+    "repository": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$"
+    },
+    "stages": {
+      "type": "object",
+      "required": ["discover", "understand", "contract", "execute", "verify", "report"],
+      "additionalProperties": false,
+      "properties": {
+        "discover": {
+          "type": "object",
+          "required": ["artifacts"],
+          "additionalProperties": false,
+          "properties": {
+            "artifacts": {
+              "type": "array",
+              "items": { "type": "string", "minLength": 1 }
+            },
+            "commands": {
+              "type": "array",
+              "items": { "type": "string", "minLength": 1 }
+            }
+          }
+        },
+        "understand": {
+          "type": "object",
+          "required": ["artifacts"],
+          "additionalProperties": false,
+          "properties": {
+            "artifacts": {
+              "type": "array",
+              "items": { "type": "string", "minLength": 1 }
+            },
+            "commands": {
+              "type": "array",
+              "items": { "type": "string", "minLength": 1 }
+            }
+          }
+        },
+        "contract": {
+          "type": "object",
+          "required": ["artifacts"],
+          "additionalProperties": false,
+          "properties": {
+            "artifacts": {
+              "type": "array",
+              "items": { "type": "string", "minLength": 1 }
+            },
+            "commands": {
+              "type": "array",
+              "items": { "type": "string", "minLength": 1 }
+            }
+          }
+        },
+        "execute": {
+          "type": "object",
+          "required": ["artifacts"],
+          "additionalProperties": false,
+          "properties": {
+            "artifacts": {
+              "type": "array",
+              "items": { "type": "string", "minLength": 1 }
+            },
+            "commands": {
+              "type": "array",
+              "items": { "type": "string", "minLength": 1 }
+            }
+          }
+        },
+        "verify": {
+          "type": "object",
+          "required": ["artifacts"],
+          "additionalProperties": false,
+          "properties": {
+            "artifacts": {
+              "type": "array",
+              "items": { "type": "string", "minLength": 1 }
+            },
+            "commands": {
+              "type": "array",
+              "items": { "type": "string", "minLength": 1 }
+            }
+          }
+        },
+        "report": {
+          "type": "object",
+          "required": ["artifacts"],
+          "additionalProperties": false,
+          "properties": {
+            "artifacts": {
+              "type": "array",
+              "items": { "type": "string", "minLength": 1 }
+            },
+            "commands": {
+              "type": "array",
+              "items": { "type": "string", "minLength": 1 }
+            }
+          }
+        }
+      }
+    },
+    "knownGaps": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["stage", "description"],
+        "additionalProperties": false,
+        "properties": {
+          "stage": {
+            "enum": [
+              "discover",
+              "understand",
+              "contract",
+              "execute",
+              "verify",
+              "report",
+              "cross-stage"
+            ]
+          },
+          "description": { "type": "string", "minLength": 1 },
+          "reference": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "lastReviewed": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+    "notes": { "type": "string", "minLength": 1 }
+  }
+}

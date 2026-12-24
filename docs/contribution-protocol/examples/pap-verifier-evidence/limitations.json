@@ -1,0 +1,48 @@
+{
+  "format": "agent-federation-contribution-evidence",
+  "formatVersion": "0.1.0",
+  "document": "limitations",
+  "taskId": "PAP-VERIFIER-DOCS-SCHEMA-INDEX-EXAMPLE",
+  "epistemicBoundary": {
+    "selfAsserted": true,
+    "grantsAuthority": false,
+    "verificationNote": "Contributor claims only; this package is not independent verification, trust, or approval."
+  },
+  "limitations": [
+    {
+      "id": "LIM-REVIEW",
+      "kind": "not-run-check",
+      "reference": "RESULT-VP-REVIEW",
+      "description": "The required independent review item has not been run by the contributor; it must be completed by a reviewer who is not the contributor and recorded outside this package.",
+      "status": "open"
+    },
+    {
+      "id": "LIM-AC-INDEX",
+      "kind": "incomplete-acceptance-criterion",
+      "reference": "AC-SCHEMA-INDEX",
+      "description": "The human-reviewed schema-index criterion has no independent reviewer assessment yet; a passing script does not satisfy it.",
+      "status": "open"
+    },
+    {
+      "id": "LIM-AC-CHECKS",
+      "kind": "incomplete-acceptance-criterion",
+      "reference": "AC-CHECKS",
+      "description": "AC-CHECKS requires every required verification item to pass; VP-REVIEW is not-run, so the criterion is not yet satisfied.",
+      "status": "open"
+    },
+    {
+      "id": "LIM-INV-INDEPENDENCE",
+      "kind": "invariant-not-checked",
+      "reference": "INV-PASS-NOT-INDEPENDENT",
+      "description": "Independent verification of this contribution has not been performed; the contributor's own results are not independent verification.",
+      "status": "open"
+    },
+    {
+      "id": "LIM-OPEN-QUESTION",
+      "kind": "unresolved-issue",
+      "reference": "docs/contribution-protocol/open-questions.md",
+      "description": "Whether README.md is the maintainer-preferred location for the schema index remains an open question in the task contract.",
+      "status": "open"
+    }
+  ]
+}
