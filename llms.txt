@@ -30,11 +30,13 @@
 
 ## Repositories
 - Control plane: https://github.com/agent-federation/.github
+<!-- BEGIN GENERATED REPOSITORY INVENTORY -->
 - contract-builder: https://github.com/agent-federation/contract-builder
-- uia: https://github.com/agent-federation/uia
-- pap-verifier: https://github.com/agent-federation/pap-verifier
 - contract-builder-independent: https://github.com/agent-federation/contract-builder-independent
+- pap-verifier: https://github.com/agent-federation/pap-verifier
 - trust-aware-agent-gateway: https://github.com/agent-federation/trust-aware-agent-gateway
+- uia: https://github.com/agent-federation/uia
+<!-- END GENERATED REPOSITORY INVENTORY -->
 - dsh-superagent-prototype: https://github.com/agent-federation/dsh-superagent-prototype
 - tagw-conformance-blind: https://github.com/agent-federation/tagw-conformance-blind
 - Full inventory: https://github.com/agent-federation/.github/blob/main/docs/architecture/projects.md

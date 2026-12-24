@@ -5,9 +5,12 @@ import { resolve } from "node:path";
 const ROOT = resolve(import.meta.dir, "..");
 const DEFAULT_SPEC = resolve(ROOT, "compat-spec.json");
 const DEFAULT_README = resolve(ROOT, "profile", "README.md");
+const DEFAULT_LLMS = resolve(ROOT, "llms.txt");
 
 export const BEGIN_MARKER = "<!-- BEGIN GENERATED REPOSITORY INDEX -->";
 export const END_MARKER = "<!-- END GENERATED REPOSITORY INDEX -->";
+export const LLMS_BEGIN_MARKER = "<!-- BEGIN GENERATED REPOSITORY INVENTORY -->";
+export const LLMS_END_MARKER = "<!-- END GENERATED REPOSITORY INVENTORY -->";
 
 interface RepositoryRecord {
   slug: unknown;
@@ -93,13 +96,17 @@ function repositoryRows(
   return rows;
 }
 
+function repositoryName(slug: string): string {
+  return slug.split("/").pop() ?? slug;
+}
+
 export function renderRepositoryIndex(spec: CompatSpec): string {
   const rows = repositoryRows(spec);
   const lines: string[] = [];
   lines.push("| Repository | Role | Provides | Consumes |");
   lines.push("|---|---|---|---|");
   for (const r of rows) {
-    const name = r.slug.split("/").pop() ?? r.slug;
+    const name = repositoryName(r.slug);
     const link = `[${escapeCell(name)}](https://github.com/${r.slug})`;
     const provides = r.provides.map(escapeCell).join(", ");
     const consumes = r.consumes.map(escapeCell).join(", ");
@@ -108,21 +115,32 @@ export function renderRepositoryIndex(spec: CompatSpec): string {
   return lines.join("\n");
 }
 
-export function applyGeneratedBlock(readme: string, generated: string): string {
-  const beginCount = readme.split(BEGIN_MARKER).length - 1;
-  const endCount = readme.split(END_MARKER).length - 1;
+export function renderRepositoryInventory(spec: CompatSpec): string {
+  return repositoryRows(spec)
+    .map((r) => `- ${repositoryName(r.slug)}: https://github.com/${r.slug}`)
+    .join("\n");
+}
+
+export function applyGeneratedBlock(
+  document: string,
+  generated: string,
+  beginMarker: string = BEGIN_MARKER,
+  endMarker: string = END_MARKER,
+): string {
+  const beginCount = document.split(beginMarker).length - 1;
+  const endCount = document.split(endMarker).length - 1;
   if (beginCount !== 1 || endCount !== 1) {
     throw new Error(
-      `README must contain exactly one BEGIN and one END marker (found ${beginCount} begin, ${endCount} end)`,
+      `document must contain exactly one BEGIN marker (${beginMarker}) and one END marker (${endMarker}) (found ${beginCount} begin, ${endCount} end)`,
     );
   }
-  const beginIdx = readme.indexOf(BEGIN_MARKER);
-  const endIdx = readme.indexOf(END_MARKER);
+  const beginIdx = document.indexOf(beginMarker);
+  const endIdx = document.indexOf(endMarker);
   if (beginIdx > endIdx) {
-    throw new Error("BEGIN marker must precede END marker");
+    throw new Error(`BEGIN marker (${beginMarker}) must precede END marker (${endMarker})`);
   }
-  const before = readme.slice(0, beginIdx + BEGIN_MARKER.length);
-  const after = readme.slice(endIdx);
+  const before = document.slice(0, beginIdx + beginMarker.length);
+  const after = document.slice(endIdx);
   return `${before}\n${generated}\n${after}`;
 }
 
@@ -149,23 +167,70 @@ function main(): void {
   const specIdx = args.indexOf("--spec");
   const specPath = specIdx >= 0 ? (args[specIdx + 1] ?? DEFAULT_SPEC) : DEFAULT_SPEC;
   const readmeIdx = args.indexOf("--readme");
+  const llmsIdx = args.indexOf("--llms");
   const readmePath = readmeIdx >= 0 ? (args[readmeIdx + 1] ?? DEFAULT_README) : DEFAULT_README;
+  const llmsPath = llmsIdx >= 0 ? (args[llmsIdx + 1] ?? DEFAULT_LLMS) : DEFAULT_LLMS;
+  const explicitTargets = readmeIdx >= 0 || llmsIdx >= 0;
+  const includeReadme = explicitTargets ? readmeIdx >= 0 : true;
+  const includeLlms = explicitTargets ? llmsIdx >= 0 : true;
 
   const spec = loadSpec(specPath);
-  const generated = renderRepositoryIndex(spec);
-  const readme = readFileSync(readmePath, "utf8");
-  const expected = applyGeneratedBlock(readme, generated);
+  const generatedIndex = renderRepositoryIndex(spec);
+  const generatedInventory = renderRepositoryInventory(spec);
+
+  const targets = [
+    ...(includeReadme
+      ? [
+          {
+            path: readmePath,
+            kind: "index",
+            generated: generatedIndex,
+            begin: BEGIN_MARKER,
+            end: END_MARKER,
+          },
+        ]
+      : []),
+    ...(includeLlms
+      ? [
+          {
+            path: llmsPath,
+            kind: "inventory",
+            generated: generatedInventory,
+            begin: LLMS_BEGIN_MARKER,
+            end: LLMS_END_MARKER,
+          },
+        ]
+      : []),
+  ];
+
+  let stale = false;
+  for (const target of targets) {
+    const document = readFileSync(target.path, "utf8");
+    let expected: string;
+    try {
+      expected = applyGeneratedBlock(document, target.generated, target.begin, target.end);
+    } catch (err) {
+      throw new Error(`${target.path}: ${(err as Error).message}`);
+    }
+    if (document === expected) continue;
+    if (check) {
+      console.error(
+        `docs:check failed — ${target.path}: generated repository ${target.kind} is stale or malformed; run bun run docs:generate`,
+      );
+      stale = true;
+    } else {
+      writeFileSync(target.path, expected);
+    }
+  }
 
   if (check) {
-    if (readme !== expected) {
-      console.error("docs:check failed — generated repository index is stale or malformed");
-      process.exit(1);
-    }
+    if (stale) process.exit(1);
     console.log("docs:check passed");
     return;
   }
-  writeFileSync(readmePath, expected);
-  console.log("docs:generate wrote", readmePath);
+  for (const target of targets) {
+    console.log("docs:generate wrote", target.path);
+  }
 }
 
 if (import.meta.main) {
