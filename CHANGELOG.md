@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.3.0](https://github.com/agent-federation/.github/compare/v0.2.0...v0.3.0) (2026-12-24)
+
+
+### Features
+
+* **ci:** enforce auto-merge eligibility workflow ([#76](https://github.com/agent-federation/.github/issues/76)) ([b0aee9d](https://github.com/agent-federation/.github/commit/b0aee9d3245c11d0f677deceb8fd352a88d316bf79bef40a73768e818e2d75af))
+* **control-plane:** add Participant Profile v0 schema and validator ([#79](https://github.com/agent-federation/.github/issues/79)) ([239e48f](https://github.com/agent-federation/.github/commit/239e48f78e342c5bf3805757b89f0e04d5dfa0a892405a3f37e129701f3d5981))
+* **control-plane:** define project maturity vocabulary ([#86](https://github.com/agent-federation/.github/issues/86)) ([35661a7](https://github.com/agent-federation/.github/commit/35661a76d8f0dc15865257d5de0a6f62edd32e1402a94a054699917d9230397e))
+* **control-plane:** define skill-manifest.v0.1 schema and validation ([#85](https://github.com/agent-federation/.github/issues/85)) ([7571d94](https://github.com/agent-federation/.github/commit/7571d94421cb7ec4881543171185b5c998324b1497728ed43d7f499070ce2a11))
+* **control-plane:** generate llms.txt repository inventory from compat-spec.json ([#89](https://github.com/agent-federation/.github/issues/89)) ([146f4c4](https://github.com/agent-federation/.github/commit/146f4c48435f8bc3db60fe49041597565679846bb695e3b0ac9a23b41b6f786c))
+
+
+### Bug Fixes
+
+* **ci:** validate checkout ref lazily and handle tag refs ([#71](https://github.com/agent-federation/.github/issues/71)) ([05bc1d8](https://github.com/agent-federation/.github/commit/05bc1d84768dd0e06fc49533c049bbb34de3413ffbd168355a80f7d79baf53bb))
+
 ## [0.2.0](https://github.com/agent-federation/.github/compare/v0.1.0...v0.2.0) (2026-12-20)
 
 
