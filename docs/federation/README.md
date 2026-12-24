@@ -111,7 +111,7 @@ This page is a narrative, not a new source of truth. If this page and the files 
 | [`specs/participant-profile.md`](../../specs/participant-profile.md) | The declaration a participant publishes, its canonical form and retrieval | A declaration, never a credential or an authority. |
 | [`docs/operating-model.md`](../operating-model.md) | Roles, flow, merge policy, labels and escalation | A process, not a trust verdict. |
 | [`profile/README.md`](../../profile/README.md) | The public landing page; the project groups and repository index are generated | Do not hand-edit the generated blocks. |
-| [`llms.txt`](../../llms.txt) | A compact machine-readable entry point | Keep it aligned with the inventory. |
+| [`llms.txt`](../../llms.txt) | A compact machine-readable entry point; its marked repository inventory block is generated from `compat-spec.json` via `bun run docs:generate` | Keep it aligned with the inventory; preserve the hand-curated sections and pointer lines outside the block. |
 
 ## Maintaining this map
 

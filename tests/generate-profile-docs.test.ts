@@ -8,7 +8,11 @@ import {
   applyGeneratedBlock,
   BEGIN_MARKER,
   END_MARKER,
+  LLMS_BEGIN_MARKER,
+  LLMS_END_MARKER,
+  readPathArg,
   renderRepositoryIndex,
+  renderRepositoryInventory,
 } from "../scripts/generate-profile-docs.js";
 
 const spec: CompatSpec = {
@@ -282,5 +286,295 @@ describe("CLI check semantics", () => {
     const out = readFileSync(readmePath, "utf8");
     expect(out.startsWith("BEFORE\n")).toBe(true);
     expect(out.endsWith("AFTER")).toBe(true);
+  });
+});
+
+describe("llms repository inventory rendering", () => {
+  test("renders sorted name-to-URL bullets", () => {
+    expect(renderRepositoryInventory(spec)).toBe(
+      ["- a: https://github.com/o/a", "- b: https://github.com/o/b"].join("\n"),
+    );
+  });
+
+  test("different object input orders produce identical output", () => {
+    const s1: CompatSpec = {
+      repositories: {
+        a: { slug: "o/a", role: "R", provides: [], consumes: [] },
+        b: { slug: "o/b", role: "R2", provides: [], consumes: [] },
+      },
+    };
+    const s2: CompatSpec = {
+      repositories: {
+        b: { slug: "o/b", role: "R2", provides: [], consumes: [] },
+        a: { slug: "o/a", role: "R", provides: [], consumes: [] },
+      },
+    };
+    expect(renderRepositoryInventory(s1)).toBe(renderRepositoryInventory(s2));
+  });
+
+  test("rejects malformed slugs", () => {
+    for (const slug of ["not-a-slug", "o/", "/repo", "o/..", "o/a|b"]) {
+      const s: CompatSpec = {
+        repositories: { a: { slug, role: "R", provides: [], consumes: [] } },
+      };
+      expect(() => renderRepositoryInventory(s)).toThrow();
+    }
+  });
+
+  test("rejects duplicate slugs", () => {
+    const s: CompatSpec = {
+      repositories: [
+        { slug: "o/x", role: "R", provides: [], consumes: [] },
+        { slug: "o/x", role: "R2", provides: [], consumes: [] },
+      ],
+    };
+    expect(() => renderRepositoryInventory(s)).toThrow(/duplicate repository slug/);
+  });
+});
+
+describe("llms generated inventory block", () => {
+  const curated = [
+    "# agent-federation",
+    "",
+    "## Live node",
+    "- Gateway: https://gateway.zae.life",
+    "",
+    "## Repositories",
+    "- Control plane: https://github.com/agent-federation/.github",
+    LLMS_BEGIN_MARKER,
+    "old",
+    LLMS_END_MARKER,
+    "- Full inventory: https://github.com/agent-federation/.github/blob/main/docs/architecture/projects.md",
+    "",
+    "## Agent calling rules",
+    "- On `rejected`: request `explain_conformance: true`.",
+    "",
+  ].join("\n");
+
+  test("replaces only the marked block and preserves curated sections", () => {
+    const out = applyGeneratedBlock(
+      curated,
+      "- a: https://github.com/o/a",
+      LLMS_BEGIN_MARKER,
+      LLMS_END_MARKER,
+    );
+    expect(out).toContain("## Live node\n- Gateway: https://gateway.zae.life");
+    expect(out).toContain("- Control plane: https://github.com/agent-federation/.github");
+    expect(out).toContain(
+      "- Full inventory: https://github.com/agent-federation/.github/blob/main/docs/architecture/projects.md",
+    );
+    expect(out).toContain(
+      "## Agent calling rules\n- On `rejected`: request `explain_conformance: true`.",
+    );
+    expect(out).toContain(`${LLMS_BEGIN_MARKER}\n- a: https://github.com/o/a\n${LLMS_END_MARKER}`);
+    expect(out).not.toContain("\nold\n");
+  });
+
+  test("missing markers fail", () => {
+    expect(() =>
+      applyGeneratedBlock(
+        "## Repositories\n- a: https://github.com/o/a\n",
+        "- a: https://github.com/o/a",
+        LLMS_BEGIN_MARKER,
+        LLMS_END_MARKER,
+      ),
+    ).toThrow();
+  });
+
+  test("duplicate and reversed markers fail", () => {
+    const duplicate = `${LLMS_BEGIN_MARKER}\n${LLMS_BEGIN_MARKER}\n${LLMS_END_MARKER}\n${LLMS_END_MARKER}`;
+    expect(() => applyGeneratedBlock(duplicate, "x", LLMS_BEGIN_MARKER, LLMS_END_MARKER)).toThrow();
+    const reversed = `${LLMS_END_MARKER}\n${LLMS_BEGIN_MARKER}`;
+    expect(() => applyGeneratedBlock(reversed, "x", LLMS_BEGIN_MARKER, LLMS_END_MARKER)).toThrow();
+  });
+});
+
+const curatedLlms = [
+  "# agent-federation",
+  "",
+  "## Live node",
+  "- Gateway: https://gateway.zae.life",
+  "",
+  "## Repositories",
+  "- Control plane: https://github.com/agent-federation/.github",
+  LLMS_BEGIN_MARKER,
+  "stale",
+  LLMS_END_MARKER,
+  "- Full inventory: https://github.com/agent-federation/.github/blob/main/docs/architecture/projects.md",
+  "",
+  "## Agent calling rules",
+  "- On `rejected`: request `explain_conformance: true`.",
+  "",
+].join("\n");
+
+function llmsFixture(initial: string) {
+  const dir = mkdtempSync(join(tmpdir(), "gpd-llms-"));
+  const specPath = join(dir, "spec.json");
+  const llmsPath = join(dir, "llms.txt");
+  writeFileSync(
+    specPath,
+    JSON.stringify({
+      repositories: {
+        b: { slug: "o/b", role: "R2", provides: ["p2"], consumes: [] },
+        a: { slug: "o/a", role: "R1", provides: ["p1"], consumes: ["c1"] },
+      },
+    }),
+  );
+  writeFileSync(llmsPath, initial);
+  const run = (...extra: string[]) =>
+    spawnSync(
+      "bun",
+      [
+        resolve("scripts/generate-profile-docs.ts"),
+        "--spec",
+        specPath,
+        "--llms",
+        llmsPath,
+        ...extra,
+      ],
+      { encoding: "utf8" },
+    );
+  return { llmsPath, specPath, run };
+}
+
+describe("llms CLI check semantics", () => {
+  test("generate writes sorted inventory, is idempotent, and preserves curated sections", () => {
+    const f = llmsFixture(curatedLlms);
+    const firstRun = f.run();
+    expect(firstRun.status).toBe(0);
+    const generated = readFileSync(f.llmsPath, "utf8");
+    expect(generated).toContain(
+      `${LLMS_BEGIN_MARKER}\n- a: https://github.com/o/a\n- b: https://github.com/o/b\n${LLMS_END_MARKER}`,
+    );
+    expect(generated).toContain("## Live node\n- Gateway: https://gateway.zae.life");
+    expect(generated).toContain("- Control plane: https://github.com/agent-federation/.github");
+    expect(generated).toContain(
+      "- Full inventory: https://github.com/agent-federation/.github/blob/main/docs/architecture/projects.md",
+    );
+    expect(generated).toContain(
+      "## Agent calling rules\n- On `rejected`: request `explain_conformance: true`.",
+    );
+    expect(generated).not.toContain("stale");
+
+    const secondRun = f.run();
+    expect(secondRun.status).toBe(0);
+    expect(readFileSync(f.llmsPath, "utf8")).toBe(generated);
+
+    const check = f.run("--check");
+    expect(check.status).toBe(0);
+    expect(check.stdout).toContain("docs:check passed");
+    expect(readFileSync(f.llmsPath, "utf8")).toBe(generated);
+  });
+
+  test("changed slug fails check with a useful message and does not write", () => {
+    const f = llmsFixture(curatedLlms);
+    expect(f.run().status).toBe(0);
+    const before = readFileSync(f.llmsPath, "utf8");
+    const spec = JSON.parse(readFileSync(f.specPath, "utf8"));
+    spec.repositories.a.slug = "o/renamed";
+    writeFileSync(f.specPath, JSON.stringify(spec));
+    const check = f.run("--check");
+    expect(check.status).not.toBe(0);
+    expect(check.stderr).toContain(f.llmsPath);
+    expect(check.stderr).toContain("stale");
+    expect(check.stderr).toContain("docs:generate");
+    expect(readFileSync(f.llmsPath, "utf8")).toBe(before);
+  });
+
+  test("missing repository fails check with a useful message", () => {
+    const f = llmsFixture(curatedLlms);
+    expect(f.run().status).toBe(0);
+    const spec = JSON.parse(readFileSync(f.specPath, "utf8"));
+    delete spec.repositories.b;
+    writeFileSync(f.specPath, JSON.stringify(spec));
+    const check = f.run("--check");
+    expect(check.status).not.toBe(0);
+    expect(check.stderr).toContain(f.llmsPath);
+    expect(check.stderr).toContain("stale");
+    expect(check.stderr).toContain("docs:generate");
+  });
+
+  test("missing markers fail generate without modifying the file", () => {
+    const f = llmsFixture("## Repositories\n- original\n");
+    const before = readFileSync(f.llmsPath, "utf8");
+    const result = f.run();
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain(f.llmsPath);
+    expect(readFileSync(f.llmsPath, "utf8")).toBe(before);
+  });
+
+  test("both targets update together when both paths are given", () => {
+    const dir = mkdtempSync(join(tmpdir(), "gpd-both-"));
+    const specPath = join(dir, "spec.json");
+    const readmePath = join(dir, "README.md");
+    const llmsPath = join(dir, "llms.txt");
+    writeFileSync(
+      specPath,
+      JSON.stringify({
+        repositories: { a: { slug: "o/a", role: "R", provides: [], consumes: [] } },
+      }),
+    );
+    writeFileSync(readmePath, `# T\n${BEGIN_MARKER}\nstale\n${END_MARKER}\n`);
+    writeFileSync(llmsPath, curatedLlms);
+    const args = [
+      resolve("scripts/generate-profile-docs.ts"),
+      "--spec",
+      specPath,
+      "--readme",
+      readmePath,
+      "--llms",
+      llmsPath,
+    ];
+    const generate = spawnSync("bun", args, { encoding: "utf8" });
+    expect(generate.status).toBe(0);
+    expect(readFileSync(readmePath, "utf8")).toContain("o/a");
+    expect(readFileSync(llmsPath, "utf8")).toContain("- a: https://github.com/o/a");
+    const check = spawnSync("bun", [...args, "--check"], { encoding: "utf8" });
+    expect(check.status).toBe(0);
+  });
+});
+
+describe("path argument parsing", () => {
+  test("returns a flag value only when it is present and not another flag", () => {
+    expect(readPathArg(["--llms", "/tmp/llms.txt"], "--llms", "/default")).toBe("/tmp/llms.txt");
+    expect(readPathArg(["--llms", "--check"], "--llms", "/default")).toBe("/default");
+    expect(readPathArg(["--llms"], "--llms", "/default")).toBe("/default");
+    expect(readPathArg(["--check"], "--llms", "/default")).toBe("/default");
+  });
+});
+
+describe("partial write protection", () => {
+  test("a marker failure in one target leaves all targets unchanged", () => {
+    const dir = mkdtempSync(join(tmpdir(), "gpd-atomic-"));
+    const specPath = join(dir, "spec.json");
+    const readmePath = join(dir, "README.md");
+    const llmsPath = join(dir, "llms.txt");
+    writeFileSync(
+      specPath,
+      JSON.stringify({
+        repositories: { a: { slug: "o/a", role: "R", provides: [], consumes: [] } },
+      }),
+    );
+    const staleReadme = `# T\n${BEGIN_MARKER}\nstale\n${END_MARKER}\n`;
+    const noMarkersLlms = "## Repositories\n- original\n";
+    writeFileSync(readmePath, staleReadme);
+    writeFileSync(llmsPath, noMarkersLlms);
+    const result = spawnSync(
+      "bun",
+      [
+        resolve("scripts/generate-profile-docs.ts"),
+        "--spec",
+        specPath,
+        "--readme",
+        readmePath,
+        "--llms",
+        llmsPath,
+      ],
+      { encoding: "utf8" },
+    );
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain(llmsPath);
+    expect(readFileSync(readmePath, "utf8")).toBe(staleReadme);
+    expect(readFileSync(llmsPath, "utf8")).toBe(noMarkersLlms);
   });
 });

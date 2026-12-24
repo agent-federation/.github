@@ -96,11 +96,13 @@ references it.
    `provides`, `consumes`, `contractVersion`, `papVersion`, `checkout`,
    `trackingRef`) in the registry record; reference compat-spec values with
    evidence instead.
-4. Do not hand-edit `profile/README.md`: its project groups come from the
-   architecture registry via `bun run registry:generate`, and its repository index
-   from `compat-spec.json` via `bun run docs:generate`. Update any gate that uses
-   the repository and wire CI if `.github/workflows/integration.yml` must clone and
-   install the new sibling.
+4. Do not hand-edit generated views. `profile/README.md` project groups come
+   from the architecture registry via `bun run registry:generate`; its repository
+   index and the marked repository inventory block in `llms.txt` come from
+   `compat-spec.json` via `bun run docs:generate`. Preserve the hand-curated
+   `llms.txt` sections and non-compat-spec repository pointers outside the marked
+   block. Update any gate that uses the repository and wire CI if
+   `.github/workflows/integration.yml` must clone and install the new sibling.
 5. Run the validators above; `registry:check` requires every compat-spec
    repository to appear in the registry.
 

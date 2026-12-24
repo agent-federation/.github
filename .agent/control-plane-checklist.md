@@ -32,7 +32,8 @@ This checklist is a quick reference, not a source of authority.
   validated with `bun run validate:maturity`.
 - `docs/ontology/` — generated read-only inventory (`inventory.json`) and ontology
   docs; `ontology:environment` diagnostics are never committed.
-- `llms.txt` — machine-readable index; must mention the live gateway.
+- `llms.txt` — machine-readable index; must mention the live gateway, and its
+  marked repository inventory block is generated from `compat-spec.json`.
 - `.agent/` — repository knowledge map (`manifest.json`, `map.json`,
   `invariants.json`, `workflows.json`), contribution evidence format under
   `.agent/contribution/`, contributor task contracts under `.agent/tasks/`, and
@@ -103,7 +104,7 @@ This checklist is a quick reference, not a source of authority.
   private Feishu content in files, logs, issues, or PRs.
 - Never hand-edit generated artifacts: `docs/architecture/projects.md`,
   `docs/architecture/projects.json`, `docs/ontology/inventory.json`, or the
-  generated blocks in `profile/README.md`; regenerate them with
+  generated blocks in `profile/README.md` and `llms.txt`; regenerate them with
   `bun run registry:generate`, `bun run ontology:generate`, or
   `bun run docs:generate`. Never commit `ontology:environment` diagnostics.
 - Never hand-edit `lib/`-style build outputs or generated/locked artifacts in
