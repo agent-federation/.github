@@ -35,9 +35,17 @@ into one list, one score or one membership rule. The machine-readable form is
 `INV-SURFACES-NOT-MERGED` in [`.agent/invariants.json`](.agent/invariants.json); the design that
 motivated it is `docs/MEMBER-DISCOVERY.md` in `trust-aware-agent-gateway`.
 
-The machine-readable non-negotiables live in [`.agent/invariants.json`](.agent/invariants.json) and
-are validated by `bun run validate:agent-map`. Read them before proposing a rule that no tooling
-enforces.
+### When to read the knowledge files
+
+The [`.agent/`](.agent/) knowledge map is normative, not decoration, and `bun run validate:agent-map`
+keeps it schema-valid. Read the right file before the change, not after:
+
+| Before you | Read |
+|---|---|
+| change a component, a script or its wiring | [`.agent/map.json`](.agent/map.json) — components and repository relationships |
+| add or change a workflow, a check or a gate | [`.agent/workflows.json`](.agent/workflows.json) and `.github/workflows/` |
+| claim a rule, or add one | [`.agent/invariants.json`](.agent/invariants.json) — and record the new rule there |
+| plan a cross-repository change | `compat-spec.json` and [`.agent/map.json`](.agent/map.json) |
 
 ## Control-plane checklist
 
