@@ -1,8 +1,9 @@
 # PAP v0.2 delta proposal
 
-Status: **proposal for ratification**. No implementation is authorized by this
-document. It follows the Spike B mapping study (`docs/ontology/spike-b/MAPPING.md`)
-and its CONTINUE decision.
+Status: **RATIFIED by ODR-PAP-011 on 2026-12-25**. The contract text is ratified;
+implementation and v0.2 release preparation are authorized under that record. The
+delta follows the Spike B mapping study (`docs/ontology/spike-b/MAPPING.md`) and
+its CONTINUE decision.
 
 Sources read at the pinned checkouts:
 
