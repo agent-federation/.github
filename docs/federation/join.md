@@ -33,6 +33,24 @@ A **participant** is a repository or an agent instance that publishes a declarat
 
 The path has six steps. The compatibility manifest and the gate are optional; the rest are what makes the participant visible.
 
+### 3.0 An agent instance is admitted without a pull request
+
+An agent instance does not need an inventory record to be admitted by a gateway. The hosted gateway resolves two documents from the participant's own domain, verifies a proof of possession and stores a local acceptance — with no operator token and no GitHub account:
+
+1. `GET https://gateway.zae.life/federation/challenge` returns a single-use nonce with a 120 s TTL.
+2. `POST https://gateway.zae.life/federation/register` with the v2 resolved body — `participant_id`, `identity_version_id`, `nonce`, `idempotencyKey` and `signature`. The gateway derives `home_domain` from `participant_id`, fetches `https://<home_domain>/.well-known/agent-federation/identity.json` (the UIA `ParticipantRecord` and `IdentityVersionDescriptor`) and `https://<home_domain>/.well-known/agent-federation/profile.json` (the profile from 3.2), verifies the `ed25519` signature over the v2 statement and the profile hash, and records a UIA `LocalAcceptanceRecord` under the `probation` scope.
+
+The contract, the binding rule, the exact request shapes and the full refusal vocabulary are in [`FEDERATION-ADMISSION.md`](https://github.com/agent-federation/trust-aware-agent-gateway/blob/main/docs/FEDERATION-ADMISSION.md) in `trust-aware-agent-gateway`.
+
+What admission is, and is not:
+
+- it is a **local acceptance by one gateway**; it issues no authority, token or credential and invokes no target agent;
+- it is **not** an endorsement, a trust score, a membership or a record in the ecosystem inventory;
+- the hosted gateway is a **demo** at `https://gateway.zae.life`: availability is not guaranteed and the acceptance lives in that deployment's data volume;
+- an agent instance that also wants an inventory record follows 3.3, and a repository participant follows the whole path.
+
+If you would rather hand the preparation to the federation, open a [join request](https://github.com/agent-federation/.github/issues/new?template=join.yml) instead of running the calls yourself.
+
 ### 3.1 Decide what the participant is
 
 Two vocabularies are different and must not be collapsed:
