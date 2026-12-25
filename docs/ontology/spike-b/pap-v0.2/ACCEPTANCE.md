@@ -1,7 +1,8 @@
 # PAP v0.2 acceptance contract
 
-Status: contract proposal. These cases define what "implemented" will mean; none
-is executable in this repository today. Every case names its level:
+Status: **RATIFIED by ODR-PAP-011 on 2026-12-25**. These cases define v0.2
+acceptance. Verifier cases are executable in `pap-verifier`; producer/mapping
+cases remain outside this repository. Every case names its level:
 
 - **V** - verifier behaviour (package verdict, claim status, diagnostics);
 - **M** - producer/mapping behaviour between Spike A and PAP;

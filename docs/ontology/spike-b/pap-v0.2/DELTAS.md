@@ -1,7 +1,7 @@
 # PAP v0.2 schema text: deltas
 
-Status: **contract proposal**, ratified in direction by the PAP v0.2 delta
-proposal, not yet accepted by the owning repositories. No implementation.
+Status: **RATIFIED by ODR-PAP-011 on 2026-12-25**. The schema text is the normative
+v0.2 delta; implementation and release preparation are authorized under that record.
 
 Base version: PAP v0.1 schemas in `pap-verifier` at
 `03e47a588849e8a42b8a1249d63a74911a3cd898` (`schemas/*.schema.json`).

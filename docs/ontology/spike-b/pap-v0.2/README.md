@@ -1,9 +1,9 @@
 # PAP v0.2 contract package
 
-Status: **contract proposal**. The direction is ratified by the PAP v0.2 delta
-proposal (`docs/ontology/spike-b/PAP-V0.2-DELTA.md`), but the contract itself is
-not yet accepted by the owning repositories, and **no implementation is
-authorized**. A separate decision is required after this contract is reviewed.
+Status: **RATIFIED by ODR-PAP-011 on 2026-12-25**. The contract package is accepted
+as the normative v0.2 contract; implementation and release preparation are
+authorized under that record. The record does not authorize a tag, GitHub Release
+or npm publication.
 
 ## What is here
 
