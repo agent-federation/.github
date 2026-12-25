@@ -93,6 +93,48 @@
         }
       }
     },
+    "participantProfile": {
+      "type": "string",
+      "format": "uri",
+      "pattern": "^https?://"
+    },
+    "admission": {
+      "type": "object",
+      "required": ["challenge", "challengeMethod", "register", "registerMethod", "contract"],
+      "additionalProperties": false,
+      "properties": {
+        "challenge": {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https?://"
+        },
+        "challengeMethod": {
+          "const": "GET"
+        },
+        "register": {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https?://"
+        },
+        "registerMethod": {
+          "const": "POST"
+        },
+        "contract": {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https?://"
+        },
+        "joinPath": {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https?://"
+        }
+      }
+    },
+    "demoCaveat": {
+      "type": "string",
+      "minLength": 1
+    },
     "epistemicBoundary": {
       "type": "object",
       "required": ["selfAsserted", "grantsAuthority", "verificationNote"],
