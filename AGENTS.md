@@ -18,6 +18,27 @@ This repository is the organization showcase and workspace control plane for
   consumes, or integration gates) in the same change.
 - Never edit generated/locked artifacts in sibling repos from here; open PRs there.
 
+## Federation surfaces
+
+Discovery in this organization has more than one surface, and each answers a different question:
+
+- **declared** — the Participant Profile v0 (`.github#47`): role, interfaces, capabilities, constraints. A claim.
+- **announced** — the signed announcement v1 (`dsh-superagent-prototype#162`), moved by a transport
+  (`#172`): freshness of a self-assertion. Not admission.
+- **admitted** — a UIA §9.1 `LocalAcceptanceRecord` under `probation`, written by one gateway. Not
+  membership.
+- **dormant or present** — presence, checkpoint and habitat kinds (`dsh-superagent-prototype#223`,
+  design only). Not authority.
+
+A new directory, index or registry surface states which of these it shows, and never merges them
+into one list, one score or one membership rule. The machine-readable form is
+`INV-SURFACES-NOT-MERGED` in [`.agent/invariants.json`](.agent/invariants.json); the design that
+motivated it is `docs/MEMBER-DISCOVERY.md` in `trust-aware-agent-gateway`.
+
+The machine-readable non-negotiables live in [`.agent/invariants.json`](.agent/invariants.json) and
+are validated by `bun run validate:agent-map`. Read them before proposing a rule that no tooling
+enforces.
+
 ## Control-plane checklist
 
 Read [`.agent/control-plane-checklist.md`](.agent/control-plane-checklist.md) before

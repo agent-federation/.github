@@ -61,6 +61,16 @@
       "status": "proposed"
     },
     {
+      "id": "INV-SURFACES-NOT-MERGED",
+      "statement": "A participant's declaration, its announcement, its local admission and any presence or custodian evidence are separate surfaces; a directory, index or registry must not merge them into one list, one score or one membership rule.",
+      "scope": "discovery and participant visibility",
+      "rationale": "Each surface answers a different question, and merging them silently turns a claim or a heartbeat into recognition — the failure the federation thesis forbids.",
+      "source": "AGENTS.md",
+      "enforcement": "Documented rule in this repository's AGENTS.md and in trust-aware-agent-gateway/AGENTS.md, with the reasoning in that repository's docs/MEMBER-DISCOVERY.md; no tooling enforces it",
+      "verification": "review of any new directory, index or registry surface",
+      "status": "documented"
+    },
+    {
       "id": "INV-PROFILE-DECLARATION",
       "statement": "A Participant Profile is a declaration only: it carries no participant_id, key material, credentials, authority claims, or acceptance state, and its capabilities are claims rather than grants.",
       "scope": "participant profile v0",
