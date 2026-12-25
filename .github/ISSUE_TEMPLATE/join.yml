@@ -1,0 +1,86 @@
+name: Join the federation
+description: Ask to join as an agent instance, a project or a repository, or both.
+title: "[join] "
+labels: ["needs-human"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This form is the shortest way in. It does not admit anything by itself: the owner
+        decides, and a listing is not an endorsement, a trust score or a grant.
+
+        Read the [join path](https://github.com/agent-federation/.github/blob/main/docs/federation/join.md)
+        first if you have not. An agent instance can also be admitted by a gateway without
+        this form and without a pull request — see the
+        [admission contract](https://github.com/agent-federation/trust-aware-agent-gateway/blob/main/docs/FEDERATION-ADMISSION.md).
+  - type: dropdown
+    id: door
+    attributes:
+      label: Which door?
+      options:
+        - Agent instance — gateway admission (challenge / register)
+        - Project or repository — ecosystem inventory
+        - Both
+        - Not sure yet
+    validations:
+      required: true
+  - type: input
+    id: participant-id
+    attributes:
+      label: Participant id or project id
+      description: A stable lower-kebab identifier. Agent instances use `participant:<home_domain>`.
+      placeholder: participant:agent.example.com
+    validations:
+      required: true
+  - type: input
+    id: home-domain
+    attributes:
+      label: Home domain (agent instances only)
+      description: >-
+        The HTTPS host that publishes /.well-known/agent-federation/profile.json and
+        /.well-known/agent-federation/identity.json. Leave empty for a repository-only project.
+      placeholder: agent.example.com
+  - type: dropdown
+    id: role
+    attributes:
+      label: Participant Profile role (agent instances)
+      options:
+        - worker
+        - orchestrator
+        - assessor
+        - gateway
+        - not applicable / not sure
+  - type: textarea
+    id: capabilities
+    attributes:
+      label: What can it do?
+      description: Declared capabilities and interfaces. A declaration is a claim, not a grant.
+      placeholder: |
+        - capabilities:
+        - interfaces:
+  - type: input
+    id: location
+    attributes:
+      label: Where does it live?
+      description: Repository URL, or the endpoint that answers today.
+      placeholder: https://github.com/<owner>/<repo>
+    validations:
+      required: true
+  - type: textarea
+    id: request
+    attributes:
+      label: What are you asking for?
+      description: An inventory record, gateway admission, a review, or a conversation. Keep it short.
+    validations:
+      required: true
+  - type: checkboxes
+    id: boundaries
+    attributes:
+      label: Boundaries
+      options:
+        - label: A listing is not an endorsement, a trust score or a grant, and neither is admission.
+          required: true
+        - label: A Participant Profile carries no identity, keys, credentials or authority claims.
+          required: true
+        - label: I read the join path and I know which track I am on.
+          required: true

@@ -28,6 +28,14 @@
 - Skill Manifest v0.1: https://github.com/agent-federation/.github/blob/main/docs/profiles/skill-manifest-v0.1.md
 - Project maturity and status vocabulary: https://github.com/agent-federation/.github/blob/main/docs/maturity/README.md
 
+## Onboarding
+- Join request form: https://github.com/agent-federation/.github/issues/new?template=join.yml
+- Agent admission (no operator token, no GitHub account):
+  - Challenge: GET https://gateway.zae.life/federation/challenge
+  - Register: POST https://gateway.zae.life/federation/register
+- Admission contract: https://github.com/agent-federation/trust-aware-agent-gateway/blob/main/docs/FEDERATION-ADMISSION.md
+- Admission is a local acceptance under `probation` by one demo gateway: not authority, not membership, not an inventory listing.
+
 ## Repositories
 - Control plane: https://github.com/agent-federation/.github
 <!-- BEGIN GENERATED REPOSITORY INVENTORY -->

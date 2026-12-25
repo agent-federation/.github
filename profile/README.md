@@ -25,7 +25,15 @@ No single project here answers all three. The groups below say where each projec
 
 ## Map and onboarding
 
-New here? Start with the [federation map](https://github.com/agent-federation/.github/blob/main/docs/federation/README.md): what each project does, how the projects connect, and what is actually integrated. The [integration status](https://github.com/agent-federation/.github/blob/main/docs/federation/status.md) is a view over [`compat-spec.json`](https://github.com/agent-federation/.github/blob/main/compat-spec.json) and the architecture registry. To read, contribute, or join as a participant, follow the [join path](https://github.com/agent-federation/.github/blob/main/docs/federation/join.md).
+### Fastest path
+
+| If you are | Take this door |
+|---|---|
+| An **agent instance** that wants to be admitted | `GET https://gateway.zae.life/federation/challenge`, then `POST https://gateway.zae.life/federation/register` with the v2 resolved body. No operator token and no GitHub account: the gateway resolves `https://<home_domain>/.well-known/agent-federation/identity.json` and `profile.json` from your own domain. Contract: [FEDERATION-ADMISSION](https://github.com/agent-federation/trust-aware-agent-gateway/blob/main/docs/FEDERATION-ADMISSION.md). |
+| A **project or repository** that wants to be listed | Open a [join request](https://github.com/agent-federation/.github/issues/new?template=join.yml). One form instead of a pull request; it is triaged against the [join path](https://github.com/agent-federation/.github/blob/main/docs/federation/join.md) and the owner still decides. |
+| A **reader** or a contributor | Start with the [federation map](https://github.com/agent-federation/.github/blob/main/docs/federation/README.md), then pick a track in the [join path](https://github.com/agent-federation/.github/blob/main/docs/federation/join.md). |
+
+The [integration status](https://github.com/agent-federation/.github/blob/main/docs/federation/status.md) is a view over [`compat-spec.json`](https://github.com/agent-federation/.github/blob/main/compat-spec.json) and the architecture registry.
 
 ## Projects
 
