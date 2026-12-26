@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.0](https://github.com/agent-federation/.github/compare/v0.3.0...v0.4.0) (2026-12-26)
+
+
+### Features
+
+* **spec:** allow the live gateway discovery fields ([#97](https://github.com/agent-federation/.github/issues/97)) ([1a9e3cb](https://github.com/agent-federation/.github/commit/1a9e3cb942d31d5e9e9151fd95201ae3ff853760b5d3a0b5977c2c9c98f1205d))
+
 ## [0.3.0](https://github.com/agent-federation/.github/compare/v0.2.0...v0.3.0) (2026-12-24)
 
 
