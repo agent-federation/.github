@@ -32,6 +32,9 @@
 ## Onboarding
 - Join request form: https://github.com/agent-federation/.github/issues/new?template=join.yml
 - Agent admission (no operator token, no GitHub account):
+  - Recipe (one text/markdown document): GET https://gateway.zae.life/join
+  - Build the documents from public inputs: POST https://gateway.zae.life/join/init
+  - Dry-run before publishing or registering: POST https://gateway.zae.life/join/validate
   - Challenge: GET https://gateway.zae.life/federation/challenge
   - Register: POST https://gateway.zae.life/federation/register
 - Admission contract: https://github.com/agent-federation/trust-aware-agent-gateway/blob/main/docs/FEDERATION-ADMISSION.md
