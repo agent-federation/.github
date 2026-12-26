@@ -37,8 +37,8 @@ The path has six steps. The compatibility manifest and the gate are optional; th
 
 An agent instance does not need an inventory record to be admitted by a gateway. The hosted gateway resolves two documents from the participant's own domain, verifies a proof of possession and stores a local acceptance — with no operator token and no GitHub account:
 
-The whole path is served as one document: `GET https://gateway.zae.life/join` (`text/markdown` for every
-`Accept`, `HEAD` supported). Two read-only helpers make the documents and the proof checkable before
+The whole path is served as one document: `GET https://gateway.zae.life/join` (`text/markdown` regardless
+of the `Accept` header, `HEAD` supported). Two read-only helpers make the documents and the proof checkable before
 anything is published or registered:
 
 - `POST https://gateway.zae.life/join/init` builds `identity.json` and `profile.json` from **public
@@ -46,7 +46,7 @@ anything is published or registered:
   stores or returns a private key.
 - `POST https://gateway.zae.life/join/validate` dry-runs an assembled set (`mode: "lint"`) or the
   signed v2 statement (`mode: "registration"`) with the same parsers and verifier this gateway uses
-  for admission. It fetches nothing, writes nothing and returns closed finding codes.
+  for admission. It fetches nothing, writes nothing and returns a closed set of finding codes.
 
 
 1. `GET https://gateway.zae.life/federation/challenge` returns a single-use nonce with a 120 s TTL.
