@@ -37,6 +37,18 @@ The path has six steps. The compatibility manifest and the gate are optional; th
 
 An agent instance does not need an inventory record to be admitted by a gateway. The hosted gateway resolves two documents from the participant's own domain, verifies a proof of possession and stores a local acceptance — with no operator token and no GitHub account:
 
+The whole path is served as one document: `GET https://gateway.zae.life/join` (`text/markdown` for every
+`Accept`, `HEAD` supported). Two read-only helpers make the documents and the proof checkable before
+anything is published or registered:
+
+- `POST https://gateway.zae.life/join/init` builds `identity.json` and `profile.json` from **public
+  inputs only** — the domain, the ed25519 **public** key and the profile. It never generates, accepts,
+  stores or returns a private key.
+- `POST https://gateway.zae.life/join/validate` dry-runs an assembled set (`mode: "lint"`) or the
+  signed v2 statement (`mode: "registration"`) with the same parsers and verifier this gateway uses
+  for admission. It fetches nothing, writes nothing and returns closed finding codes.
+
+
 1. `GET https://gateway.zae.life/federation/challenge` returns a single-use nonce with a 120 s TTL.
 2. `POST https://gateway.zae.life/federation/register` with the v2 resolved body — `participant_id`, `identity_version_id`, `nonce`, `idempotencyKey` and `signature`. The gateway derives `home_domain` from `participant_id`, fetches `https://<home_domain>/.well-known/agent-federation/identity.json` (the UIA `ParticipantRecord` and `IdentityVersionDescriptor`) and `https://<home_domain>/.well-known/agent-federation/profile.json` (the profile from 3.2), verifies the `ed25519` signature over the v2 statement and the profile hash, and records a UIA `LocalAcceptanceRecord` under the `probation` scope.
 
