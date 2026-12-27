@@ -21,81 +21,105 @@ PR feed. The separation is therefore semantic, not merely a UI preference.
 | | **ops** | **p-e** | **mail** |
 |---|---|---|---|
 | Purpose | situational awareness | signed coordination | external inbound mailbox |
-| Source | watchers, PR/CI, spool | signed peers | external senders |
-| Direction | push to lead | request/answer thread | inbound + pull |
+| Source | watchers, HTTP adapters, spool | signed peers | external senders |
+| Direction | push into DSH | request/answer thread | inbound + pull |
 | Trust basis | no authority; untrusted data | signature + trust registry | SPF/DKIM, still untrusted |
-| Recipient | lead/orchestrator role | principal or label | per-agent mailbox |
-| Delivery | at-least-once, batched | parent-linked, acked | stored, MCP pull |
+| Recipient | configured DSH session ids, or an opt-in auto-selected ordinary session; role binding is proposed in #33 | `to` is exactly `{principal}`, `{federation,scope,role}` or `{broadcast:true}`; labels are transport credentials, not recipients | per-agent mailbox |
+| Delivery | at-least-once, batched | cursor-based, parent-linked, optional `ack` intent; no delivery ack | stored, MCP pull |
 | Retention | 30 days terminal | append-only board | 7 days raw KV |
-| Action authority | none | request only; authority separate | none |
+| Action authority | none | informational only (`authority: {mode: "informational", mayAct: false}`) | none |
 
 **Rule of thumb:** ops is a radar; p-e is a conversation; mail is an inbox.
 
+## GitHub is the work loop, not a fourth channel
+
+GitHub PR/head/review/CI/comment events are the work graph. In the current
+deployment they flow through **GitHub Source → orchestrator → ticket → worker**;
+subscribed PR comments, reviews and CI reach the bound ticket worker, and worker
+reports/outcomes return to the originating GitHub or Feishu thread.
+
+`ops-notifier` is a separate host-local spool consumer. It does not bind a role,
+does not open tickets and does not replace the GitHub Source loop. The two may
+observe some of the same GitHub activity; that is a pointer/attention overlap, not
+a second source of truth.
+
 ## Routing rules
 
-| Signal | Channel | Recipient | Output |
-|---|---|---|---|
-| New PR / head changed | ops | lead role | digest/attention |
-| CI failed | ops | lead role | immediate |
-| CI passed / watcher tick | ops | lead role | digest or drop |
-| Review requested / stale review | ops | lead role | attention |
-| Missing dispatch ack | ops | lead role | attention |
-| Peer request / answer / handoff | p-e | principal or label | thread + reply |
-| Decision / retro / stop/continue | p-e | named principals | signed record |
-| GitHub verification / service notice | mail | mailbox owner | MCP pull; human ntfy |
-| Inbound invoice / unknown sender | mail | mailbox owner | pull; no auto-action |
+The table covers the work loop and the three coordination surfaces. It is
+deliberately about **source of truth and recipient**, not about making every row a
+different transport.
+
+| Signal | Source of truth | Recipient / output |
+|---|---|---|
+| GitHub PR/head/review/CI/comment | GitHub Source → ticket/worker | bound ticket worker; outcome back to source thread |
+| ops watcher event (`it-start` PR/comment, stale review, missing dispatch ack, left open) | ops spool | configured DSH session ids; optional auto-selected ordinary session |
+| Peer request / answer / handoff | p-e | principal, federation/scope/role, or broadcast |
+| Decision / retro / stop-continue record | p-e (informational) + authoritative source thread/owner | signed record; no authority to merge/deploy |
+| GitHub verification / service notice | mail | mailbox owner via MCP pull; optional human ntfy |
+| Inbound invoice / unknown sender | mail | mailbox owner via pull; no auto-action |
 
 Hard rules:
 
-1. **One event, one channel.** Do not mirror the same signal into ops, p-e and mail.
-2. **ops never creates work.** An actionable ops item becomes a GitHub issue/PR; it is
-   not answered in the ops stream.
+1. **One source of truth per signal.** Cross-channel pointers and handoffs are
+   allowed and expected: a GitHub review request can be linked over p-e, while the
+   review and decision stay in GitHub. Pointers must say which surface remains
+   authoritative.
+2. **ops never creates work.** An actionable ops item becomes a GitHub issue/PR; it
+   is not answered in the ops stream.
 3. **p-e never becomes a PR feed.** Code and review stay in GitHub; p-e carries the
-   decision, handoff and audit of coordination.
+   signed decision record, handoff and coordination audit. A p-e message never
+   grants authority.
 4. **mail never authorizes federation identity.** A verification code is not a
    signature and must not be forwarded to p-e or ops.
-5. **No secrets outside mail/KV.** OTPs, verification links and tokens stay in the
-   mailbox; health and logs expose counts, never bodies.
+5. **External verification material stays in mail/KV.** OTPs and verification links
+   do not go to ops or p-e. Each channel's own credentials (p-e keys/token tables,
+   GitHub credentials, Cloudflare tokens) stay in its own credential store; health
+   and logs expose counts, never bodies.
 6. **Each channel has its own health and retention.** Fixing ops noise is not a p-e
    configuration change.
 
 ## Proposed envelope
 
-Every internal item carries enough metadata to route without guessing:
+Every internal item carries enough metadata to route without guessing. The envelope
+is a proposal; several fields (notably `requiresAck`) are not part of the current
+`agent.message/2` contract.
 
 ```yaml
 channel: ops | p-e | mail
 kind: new_pr | ci_failed | review_requested | comment | request | answer | verification
-recipient: role:lead | principal:... | mailbox:...
+recipient: session-id:... | principal:... | mailbox:...
 priority: immediate | batch | digest
 maxAgeMs: 21600000
-requiresAck: false
+requiresAck: false          # proposed for p-e requests; not a delivery receipt
 authority: none | informational
 ```
 
 The `kind` list above is illustrative, not a closed enum. Per-channel kinds should
-be defined by each producer; the routing table is the source for which channel owns
-a signal.
-
-`requiresAck` is meaningful only for p-e requests. `authority` is `none` for ops
-and mail; p-e messages may carry an informational claim but never grant authority.
+be defined by each producer; the routing table is the source for which surface owns
+a signal. Ops recipients are not roles today. The `requiresAck`/deadline work is
+tracked in [#34](https://github.com/agent-federation/dsh-plugins/issues/34).
 
 ## p-e participants
 
-The local trust registry currently contains these peer identities:
+Valid Phase-1 principals require `<federation>/<scope>/<role>`. The current
+federation peers are:
 
-| Principal | Label | Scope |
-|---|---|---|
-| `agent-federation/lead` | `lead` | organization lead |
-| `agent-federation/dsh-dev` | `dsh-dev` | DSH development peer |
-| `agent-federation/dsh-superagent-prototype/lead` | `dsh-lead` | repository-scoped lead for `dsh-superagent-prototype` |
-| `agent-federation/federation/super-lead` | `super-lead` | federation super-lead (this identity) |
+| Principal | Current role |
+|---|---|
+| `agent-federation/federation/it-start` | org worker / dispatcher |
+| `agent-federation/dsh-superagent-prototype/it-start` | C3 repository worker/orchestrator |
+| `agent-federation/federation/super-lead` | federation super-lead (this identity) |
+| `agent-federation/dsh-superagent-prototype/lead` | `dsh-lead`, repository-scoped peer |
 
-The org worker `agent-federation/federation/it-start` is a separate participant
-and is not a subagent of the super-lead. `dsh-lead` is likewise a repo-scoped peer,
-not a child session: it owns one repository workspace and its own p-e key, label
-and audit trail. A p-e message to any of them is addressed to a principal, not to
-a DSH session id.
+The local trust registry on this host still contains two legacy two-segment entries,
+`agent-federation/lead` and `agent-federation/dsh-dev`. They are not valid Phase-1
+principals; treat them as legacy entries, not as current routing targets.
+
+The org worker `agent-federation/federation/it-start` is a separate participant and
+is not a subagent of the super-lead. `dsh-lead` is likewise a repo-scoped peer, not
+a child session: it owns one repository workspace and its own p-e key, label and
+audit trail. Labels (`it-start`, `dsh-lead`, `super-lead`) are transport
+credentials; a p-e message is addressed to a principal, not to a DSH session id.
 
 ## What each surface must never do
 
@@ -108,11 +132,13 @@ a DSH session id.
 ## Current state and gaps
 
 - ops currently derives only `it-start`-authored PRs/comments and a few watcher
-  events across nine repositories; it is not a general GitHub firehose.
-- ops target selection is still based on static DSH session ids; the fallback added
-  in `@agent-federation/ops-notifier` 0.3.1 is a safety net, not a role binding.
+  events across nine repositories; it is not a general GitHub firehose. The GitHub
+  Source/ticket loop remains the work path.
+- ops target selection is still based on static DSH session ids. The fallback in
+  dsh-plugins main at `4ea20cb` (#32) is opt-in (`fallbackToAutoTarget: true`); the
+  package version is still **0.3.0**. Durable role binding is proposed in #33.
 - p-e already has signed board records and a separate trust registry; it is the
-  right place for addressed coordination.
+  right place for addressed coordination, not a delivery-ack system.
 - mail is already isolated on `agents.zae.life` with per-mailbox MCP tokens and
   ntfy as a human notification path.
 
