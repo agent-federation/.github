@@ -85,19 +85,22 @@ is a proposal; several fields (notably `requiresAck`) are not part of the curren
 `agent.message/2` contract.
 
 ```yaml
-channel: ops | p-e | mail
-kind: new_pr | ci_failed | review_requested | comment | request | answer | verification
-recipient: session-id:... | principal:... | mailbox:...
-priority: immediate | batch | digest
-maxAgeMs: 21600000
+# Sketch only; this is not a machine-readable schema.
+channel: "ops | p-e | mail"
+kind: "new_pr | ci_failed | review_requested | comment | request | answer | verification"
+recipient: "session-id:... | principal:... | mailbox:..."
+priority: "immediate | batch | digest"
+maxAgeMs: null              # default not decided; see open questions
 requiresAck: false          # proposed for p-e requests; not a delivery receipt
-authority: none | informational
+authority: "none | informational"
 ```
 
 The `kind` list above is illustrative, not a closed enum. Per-channel kinds should
 be defined by each producer; the routing table is the source for which surface owns
-a signal. Ops recipients are not roles today. The `requiresAck`/deadline work is
-tracked in [#34](https://github.com/agent-federation/dsh-plugins/issues/34).
+a signal. Ops recipients are not roles today. The example `maxAgeMs` is intentionally
+unset until the owner decides the default. The `requiresAck`/deadline work is tracked
+in [#34](https://github.com/agent-federation/dsh-plugins/issues/34). A machine-facing
+contract would need a JSON Schema rather than this sketch.
 
 ## p-e participants
 
