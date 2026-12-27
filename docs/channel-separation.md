@@ -64,14 +64,18 @@ Hard rules:
 Every internal item carries enough metadata to route without guessing:
 
 ```yaml
-channel: ops | pe | mail
-kind: new_pr | ci_failed | comment | request | answer | verification
+channel: ops | p-e | mail
+kind: new_pr | ci_failed | review_requested | comment | request | answer | verification
 recipient: role:lead | principal:... | mailbox:...
 priority: immediate | batch | digest
 maxAgeMs: 21600000
 requiresAck: false
 authority: none | informational
 ```
+
+The `kind` list above is illustrative, not a closed enum. Per-channel kinds should
+be defined by each producer; the routing table is the source for which channel owns
+a signal.
 
 `requiresAck` is meaningful only for p-e requests. `authority` is `none` for ops
 and mail; p-e messages may carry an informational claim but never grant authority.
